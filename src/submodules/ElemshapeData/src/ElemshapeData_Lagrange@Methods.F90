@@ -194,7 +194,7 @@ CALL LagrangeElemShapeData(obj=obj, quad=quad, nsd=nsd, xidim=xidim, &
 CALL Refelem_GetFaceElemType(elemType=elemType, &
                              localFaceNumber=localFaceNumber, &
                              faceElemType=faceElemType, &
-                             opt=2, tFaceNodes=tFaceNodes)
+                             tFaceNodes=tFaceNodes)
 
 CALL Refelem_RefCoord_(elemType=faceElemType, refElem=domainName, &
                        ans=faceRefelemCoord, nrow=nrow, ncol=ncol)

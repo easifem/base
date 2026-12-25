@@ -975,23 +975,20 @@ END INTERFACE
 ! The caller allocates `faceElemType` and `tFaceNodes`.
 ! Each needs at least four entries.
 !
-! @note
-! `opt` is not used.
-! @endnote
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! See also: [[GetFaceElemType_Quadrangle2]]
 
 INTERFACE GetFaceElemType_Quadrangle
   MODULE PURE SUBROUTINE GetFaceElemType_Quadrangle1(elemType, faceElemType, &
-                                                     opt, tFaceNodes)
+                                                     tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! element type of the quadrangle; default is the linear quadrangle
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! line element type of each face, size at least 4
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! number of nodes in each face, size at least 4
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Quadrangle1
 END INTERFACE GetFaceElemType_Quadrangle
 
@@ -1009,14 +1006,17 @@ END INTERFACE GetFaceElemType_Quadrangle
 ! The type depends on the order of the quadrangle `elemType`.
 !
 ! @note
-! `localFaceNumber` and `opt` are not used.
+! `localFaceNumber` is not used.
 ! @endnote
+!
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! See also: [[GetFaceElemType_Quadrangle1]]
 
 INTERFACE GetFaceElemType_Quadrangle
   MODULE PURE SUBROUTINE GetFaceElemType_Quadrangle2( &
-    elemType, localFaceNumber, faceElemType, opt, tFaceNodes)
+    elemType, localFaceNumber, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type of the quadrangle, for example `Quadrangle4`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -1025,8 +1025,6 @@ INTERFACE GetFaceElemType_Quadrangle
     !! line element type of the face
     INTEGER(I4B), INTENT(INOUT) :: tFaceNodes
     !! number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Quadrangle2
 END INTERFACE GetFaceElemType_Quadrangle
 

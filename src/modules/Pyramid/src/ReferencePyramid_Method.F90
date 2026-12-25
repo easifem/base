@@ -622,7 +622,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-23: Uses `order`. It always wrote only the vertices before.
-!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -753,13 +753,10 @@ END INTERFACE
 ! If `elemType` is absent, the routine uses `Pyramid5`.
 ! For any other `elemType`, the outputs are 0.
 !
-! @note
-! The argument `opt` is not used.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `elemType`. It always returned the faces of
 !     `Pyramid5` before.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -773,15 +770,13 @@ END INTERFACE
 
 INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid1(elemType, faceElemType, &
-                                                  tFaceNodes, opt)
+                                                  tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! `Pyramid5`, `Pyramid13` or `Pyramid14`; default `Pyramid5`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face, size at least 5
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! number of nodes in each face, size at least 5
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Pyramid1
 END INTERFACE GetFaceElemType_Pyramid
 
@@ -800,13 +795,10 @@ END INTERFACE GetFaceElemType_Pyramid
 !
 ! For an unknown `elemType` or face number, the outputs are 0.
 !
-! @note
-! The argument `opt` is not used.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `elemType`. It always returned the faces of
 !     `Pyramid5` before.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -820,7 +812,7 @@ END INTERFACE GetFaceElemType_Pyramid
 
 INTERFACE GetFaceElemType_Pyramid
   MODULE PURE SUBROUTINE GetFaceElemType_Pyramid2( &
-    elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
+    elemType, localFaceNumber, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! `Pyramid5`, `Pyramid13` or `Pyramid14`
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -829,8 +821,6 @@ INTERFACE GetFaceElemType_Pyramid
     !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
   END SUBROUTINE GetFaceElemType_Pyramid2
 END INTERFACE GetFaceElemType_Pyramid
 

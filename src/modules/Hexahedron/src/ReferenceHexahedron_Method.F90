@@ -668,7 +668,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
-!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -820,6 +820,7 @@ END INTERFACE
 ! Changes:
 !   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
 !     `elemType`. Before, they stayed unchanged.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -831,16 +832,13 @@ END INTERFACE
 
 INTERFACE GetFaceElemType_Hexahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Hexahedron1(elemType, faceElemType, &
-                                                     tFaceNodes, opt)
+                                                     tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! element type of the hexahedron, default `Hexahedron8`
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! element type of each face; the routine sets entries 1 to 6
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! number of nodes in each face; the routine sets entries 1 to 6
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
-    !! does not use it
   END SUBROUTINE GetFaceElemType_Hexahedron1
 END INTERFACE GetFaceElemType_Hexahedron
 
@@ -871,6 +869,7 @@ END INTERFACE GetFaceElemType_Hexahedron
 ! Changes:
 !   - 2026-12-10: Added `Hexahedron125`. The outputs are 0 for an unknown
 !     `elemType`. Before, they stayed unchanged.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -882,7 +881,7 @@ END INTERFACE GetFaceElemType_Hexahedron
 
 INTERFACE GetFaceElemType_Hexahedron
   MODULE PURE SUBROUTINE GetFaceElemType_Hexahedron2( &
-    elemType, localFaceNumber, faceElemType, tFaceNodes, opt)
+    elemType, localFaceNumber, faceElemType, tFaceNodes)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type of the hexahedron
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -891,9 +890,6 @@ INTERFACE GetFaceElemType_Hexahedron
     !! element type of the face
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! number of nodes in the face
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
-    !! does not use it
   END SUBROUTINE GetFaceElemType_Hexahedron2
 END INTERFACE GetFaceElemType_Hexahedron
 

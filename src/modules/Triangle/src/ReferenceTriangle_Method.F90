@@ -1585,7 +1585,7 @@ END INTERFACE Area2D_Triangle
 !
 ! Changes:
 !   - 2026-12-10: Fixed the numbers of the edge nodes for order 3 and above
-!  - 2026-12-25: Removed the argument `opt`. The result is the
+!   - 2026-12-25: Removed the argument `opt`. The result is the
 !     one of `opt = 1`, the old default.
 !
 ! Examples
@@ -1755,6 +1755,7 @@ END INTERFACE
 ! Changes:
 !   - 2026-12-10: Added the missing element types, and fixed the faces
 !     of `Triangle21b`
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -1763,15 +1764,13 @@ END INTERFACE
 
 INTERFACE GetFaceElemType_Triangle
   MODULE PURE SUBROUTINE GetFaceElemType_Triangle1(elemType, faceElemType, &
-                                                   opt, tFaceNodes)
+                                                   tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
     !! Element types of the faces. It needs at least 3 entries.
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: tFaceNodes(:)
     !! Number of nodes of each face. It needs at least 3 entries.
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! Not used.
   END SUBROUTINE GetFaceElemType_Triangle1
 END INTERFACE GetFaceElemType_Triangle
 
@@ -1805,12 +1804,13 @@ END INTERFACE GetFaceElemType_Triangle
 ! For any other `elemType`, `faceElemType` and `tFaceNodes` are 0.
 !
 ! @note
-! The routine does not use `localFaceNumber` and `opt`.
+! The routine does not use `localFaceNumber`.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-10: Added the missing element types, fixed the faces of
 !     `Triangle21b`, and made `elemType` truly optional
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -1822,8 +1822,7 @@ END INTERFACE GetFaceElemType_Triangle
 INTERFACE GetFaceElemType_Triangle
   MODULE PURE SUBROUTINE GetFaceElemType_Triangle2(elemType, &
                                                    localFaceNumber, &
-                                                   faceElemType, opt, &
-                                                   tFaceNodes)
+                                                   faceElemType, tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber
@@ -1832,8 +1831,6 @@ INTERFACE GetFaceElemType_Triangle
     !! Element type of the face.
     INTEGER(I4B), INTENT(OUT) :: tFaceNodes
     !! Number of nodes of the face.
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! Not used.
   END SUBROUTINE GetFaceElemType_Triangle2
 END INTERFACE GetFaceElemType_Triangle
 
