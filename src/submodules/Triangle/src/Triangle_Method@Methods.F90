@@ -287,7 +287,13 @@ a(2, 3) = p(2) - t(2, 1)
 !  Solve the linear system.
 !
 CALL r8mat_solve(n=dim_num, rhs_num=rhs_num, a=a, info=info)
-!
+
+! the area of the triangle is zero
+IF (info .NE. 0) THEN
+  xsi = 0.0_DFP
+  RETURN
+END IF
+
 xsi(2) = a(1, 3)
 xsi(3) = a(2, 3)
 xsi(1) = 1.0_DFP - xsi(2) - xsi(3)
@@ -757,11 +763,8 @@ MODULE PROCEDURE triangle_contains_point_2d_1
 INTEGER(i4b), PARAMETER :: dim_num = 2
 REAL(dfp) :: xsi(dim_num + 1)
 xsi = triangle_barycentric_2d(t, p)
-IF (ANY(xsi(1:3) < 0.0D+00)) THEN
-  inside = .FALSE.
-ELSE
-  inside = .TRUE.
-END IF
+! all entries of xsi are 0 if the area of the triangle is zero
+inside = ALL(xsi .GE. 0.0_DFP) .AND. ANY(xsi .GT. 0.0_DFP)
 END PROCEDURE triangle_contains_point_2d_1
 
 !----------------------------------------------------------------------------

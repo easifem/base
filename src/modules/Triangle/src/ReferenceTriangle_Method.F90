@@ -697,7 +697,8 @@ END INTERFACE ArealVector
 !
 ! If `nsd` is 3, the point `x` can be off the plane of the triangle. Then the
 ! result is for the projection of `x` onto that plane.
-! In 3D, all three coordinates are 0 if the area of the triangle is zero.
+!
+! All three coordinates are 0 if the area of the triangle is zero.
 !
 ! Returns:
 !   ans : REAL(DFP) - barycentric coordinates of `x`
@@ -708,6 +709,7 @@ END INTERFACE ArealVector
 ! Changes:
 !
 !   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!   - 2026-12-25: The result is 0 for a triangle of zero area in 2D too
 !
 ! Examples
 !

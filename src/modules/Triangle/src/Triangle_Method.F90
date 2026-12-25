@@ -372,14 +372,17 @@ END INTERFACE
 ! All weights are in the range 0 to 1 when `p` lies inside the triangle.
 ! Otherwise, at least one weight is negative.
 !
-! @warning
-! The triangle must not be degenerate. For a degenerate triangle the
-! result is not valid, and the routine reports no error.
-! @endwarning
+! If the area of the triangle is zero, all weights are 0.
+!
+! @note
+! The routine finds only an area that is exactly zero. If rounding gives a
+! very small area, the weights can be very large.
+! @endnote
 !
 ! Changes:
 !
 ! - 2026-12-10: Weight `i` belongs to vertex `i`. The order was 2, 3, 1.
+! - 2026-12-25: All weights are 0 if the area of the triangle is zero
 !
 ! Formula:
 !   $$ p = \sum_{i=1}^{3} \xi_i v_i,\quad \sum_{i=1}^{3} \xi_i = 1 $$
@@ -788,7 +791,11 @@ END INTERFACE
 !
 ! The routine computes the barycentric coordinates of `p`.
 ! The point is inside if none of them is negative.
-! The triangle must not be degenerate.
+! If the area of the triangle is zero, the result is `.FALSE.`.
+!
+! Changes:
+!
+! - 2026-12-25: The result is `.FALSE.` if the area of the triangle is zero
 !
 ! Returns:
 !   inside : `.TRUE.` if the point lies in the triangle
