@@ -75,7 +75,6 @@ PUBLIC :: GetEdgeConnectivity_Triangle
 PUBLIC :: GetFaceConnectivity_Triangle
 PUBLIC :: RefCoord_Triangle
 PUBLIC :: FacetElements_Triangle
-PUBLIC :: DEFAULT_OPT_TRIANGLE_EDGE_CON
 PUBLIC :: ElementOrder_Triangle
 PUBLIC :: ElementType_Triangle
 PUBLIC :: TotalNodesInElement_Triangle
@@ -84,9 +83,6 @@ PUBLIC :: FacetTopology_Triangle
 PUBLIC :: ElementName_Triangle
 PUBLIC :: FaceShapeMetaData_Triangle
 PUBLIC :: GetFaceElemType_Triangle
-
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_TRIANGLE_EDGE_CON = 2_I4B
-!! This means edges are [1,2], [2,3], [3,1]
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -122,7 +118,7 @@ END INTERFACE
 ! summary: Builds the topology of the three edges of a triangle.
 !
 ! Sets the topology of each edge of the triangle `elemType`.
-! The edges follow the order given by `DEFAULT_OPT_TRIANGLE_EDGE_CON`.
+! The edges are [1,2], [2,3] and [3,1].
 ! Each edge is a line element with the same order as the triangle.
 !
 ! For edge `ii`, `ans(ii)%nptrs` holds the entries of `nptrs` that
@@ -1618,21 +1614,21 @@ END INTERFACE
 ! The routine sets `nrow` to `order + 1` and `ncol` to 3.
 !
 ! @note
-! The routine ignores `opt`. It always uses the Lagrange numbering.
 ! The caller allocates `con` with at least `order + 1` rows and 3
 ! columns.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! See also: [[GetEdgeConnectivity_Triangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Triangle(con, opt, order, &
-                                                      nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Triangle(con, order, nrow, &
+                                                      ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! Face connectivity.
     !! Column `j` holds the local node numbers of face `j`.
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! Not used.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! Polynomial order of the element. Default 1.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

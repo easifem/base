@@ -138,9 +138,7 @@ order = ElementOrder_Triangle(elemType)
 IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(con, order + 1, 3)
-CALL GetFaceConnectivity_Triangle(con=con, &
-                                  opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, &
-                                  order=order)
+CALL GetFaceConnectivity_Triangle(con=con, order=order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 3
@@ -311,9 +309,7 @@ order = ElementOrder_Triangle(elemType)
 IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(facecon, order + 1, 3)
-CALL GetFaceConnectivity_Triangle(con=facecon, &
-                                  opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, &
-                                  order=order)
+CALL GetFaceConnectivity_Triangle(con=facecon, order=order)
 !! The edges are according to gmsh
 !! [1,2], [2,3], [3,1]
 
@@ -397,9 +393,7 @@ obj%topology(1) = ReferenceTopology([1], Point)
 obj%topology(2) = ReferenceTopology([2], Point)
 obj%topology(3) = ReferenceTopology([3], Point)
 
-CALL GetFaceConnectivity_Triangle(con=facecon, &
-                                  opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, &
-                                  order=1)
+CALL GetFaceConnectivity_Triangle(con=facecon, order=1)
 
 DO ii = 1, 3
   obj%topology(3 + ii) = ReferenceTopology(facecon(1:2, ii), Line2)
@@ -460,9 +454,7 @@ DO ii = 1, obj%entityCounts(1)
 END DO
 
 CALL Reallocate(facecon, order + 1, obj%entityCounts(2))
-CALL GetFaceConnectivity_Triangle(con=facecon, &
-                                  opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, &
-                                  order=order)
+CALL GetFaceConnectivity_Triangle(con=facecon, order=order)
 
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 ii = obj%entityCounts(1)

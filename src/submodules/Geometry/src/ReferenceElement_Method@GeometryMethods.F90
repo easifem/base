@@ -301,8 +301,7 @@ CASE (TypeElemNameOpt%triangle)
                                               order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Triangle(con=faceCon, opt=faceOpt, &
-                                              order=order)
+  IF (isok) CALL GetFaceConnectivity_Triangle(con=faceCon, order=order)
 
   CALL GetFaceElemType_Triangle(faceElemType=faceElemType, &
                                 tFaceNodes=tFaceNodes, elemType=elemType)
@@ -578,8 +577,8 @@ CASE (TypeElemNameOpt%line)
 
 CASE (TypeElemNameOpt%triangle)
 
-  CALL GetFaceConnectivity_Triangle(con=con, opt=opt, order=order, &
-                                    nrow=nrow, ncol=ncol)
+  CALL GetFaceConnectivity_Triangle(con=con, order=order, nrow=nrow, &
+                                    ncol=ncol)
 
 CASE (TypeElemNameOpt%quadrangle)
 

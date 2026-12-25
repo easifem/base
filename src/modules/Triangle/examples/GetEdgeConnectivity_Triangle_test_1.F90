@@ -51,7 +51,7 @@ BLOCK
   INTEGER(I4B) :: con(4, 3), face(4, 3)
 
   CALL GetEdgeConnectivity_Triangle(con=con, opt=2_I4B, order=3_I4B)
-  CALL GetFaceConnectivity_Triangle(con=face, opt=1_I4B, order=3_I4B)
+  CALL GetFaceConnectivity_Triangle(con=face, order=3_I4B)
   CALL OK(ALL(con .EQ. face), "face connectivity uses opt=2")
 END BLOCK
 

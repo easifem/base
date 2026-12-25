@@ -24,7 +24,6 @@ They do not validate the affected numerical implementation.
 | `circumradius` | [CircumRadius_test_1.F90](CircumRadius_test_1.F90) |
 | `contains_point_triangle` | [Contains_Point_Triangle_test_1.F90](Contains_Point_Triangle_test_1.F90) |
 | `containsline` | [ContainsLine_test_1.F90](ContainsLine_test_1.F90) |
-| `default_opt_triangle_edge_con` | [ReferenceTriangleMetadata_test_1.F90](ReferenceTriangleMetadata_test_1.F90) |
 | `diameter` | [Diameter_test_1.F90](Diameter_test_1.F90) |
 | `distancefrompoint` | [DistanceFromPoint_test_1.F90](DistanceFromPoint_test_1.F90) |
 | `edgelength` | [EdgeLength_test_1.F90](EdgeLength_test_1.F90) |
