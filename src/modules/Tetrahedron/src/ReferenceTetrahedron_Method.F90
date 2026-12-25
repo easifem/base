@@ -45,10 +45,15 @@
 ! See also: [[TetrahedronInterpolationUtility]]
 
 MODULE ReferenceTetrahedron_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferenceTetrahedron_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
+
 PUBLIC :: Initiate
 PUBLIC :: ReferenceTetrahedron
 PUBLIC :: ReferenceTetrahedron_Pointer
@@ -826,7 +831,8 @@ END INTERFACE
 ! See also: [[GetFaceElemType_Tetrahedron2]]
 
 INTERFACE GetFaceElemType_Tetrahedron
- MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron1(elemType, faceElemType, &
+  MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron1(elemType, &
+                                                      faceElemType, &
                                                       tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! tetrahedron element type; default `Tetrahedron4`

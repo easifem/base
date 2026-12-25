@@ -20,28 +20,30 @@
 ! summary:  This submodule contains methods for [[ReferenceTetrahedron_]]
 
 SUBMODULE(ReferenceTetrahedron_Method) Methods
-USE ApproxUtility
-USE ArangeUtility
-USE Display_Method
-USE InputUtility
-USE InvUtility
-USE MiscUtility, ONLY: Int2STR
+USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE ArangeUtility, ONLY: Arange
+USE BaseType, ONLY: QualityMeasure
+USE BaseType, ONLY: TypeInterpolationOpt
+USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
+USE BaseType, ONLY: TypeTetrahedronNameOpt
+USE BaseType, ONLY: TypeTriangleNameOpt
+USE InputUtility, ONLY: Input
+USE InvUtility, ONLY: Det
+USE MiscUtility, ONLY: Int2Str
 USE ProductUtility, ONLY: VectorProduct
-USE ReallocateUtility
-USE ReferenceElement_Method
-USE StringUtility
-
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceElement_Method, ONLY: RefTopoReallocate
 USE ReferenceLine_Method, ONLY: ElementType_Line
-
+USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle
+USE ReferenceTriangle_Method, ONLY: FacetTopology_Triangle
+USE ReferenceTriangle_Method, ONLY: TotalEntities_Triangle
+USE StringUtility, ONLY: UpperCase
+USE TetrahedronInterpolationUtility, ONLY: InterpolationPoint_Tetrahedron
+USE TetrahedronInterpolationUtility, ONLY: LagrangeDOF_Tetrahedron
 USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
-
-USE ReferenceTriangle_Method, ONLY: ElementOrder_Triangle, &
-                                    FacetTopology_Triangle, &
-                                    TotalEntities_Triangle
-
-USE TetrahedronInterpolationUtility, ONLY: InterpolationPoint_Tetrahedron, &
-                                           LagrangeDOF_Tetrahedron
-
 IMPLICIT NONE
 CONTAINS
 
@@ -52,19 +54,19 @@ CONTAINS
 MODULE PROCEDURE ElementName_Tetrahedron
 
 SELECT CASE (elemType)
-CASE (Tetrahedron4)
+CASE (TypeTetrahedronNameOpt%Tetrahedron4)
   ans = "Tetrahedron4"
 
-CASE (Tetrahedron10)
+CASE (TypeTetrahedronNameOpt%Tetrahedron10)
   ans = "Tetrahedron10"
 
-CASE (Tetrahedron20)
+CASE (TypeTetrahedronNameOpt%Tetrahedron20)
   ans = "Tetrahedron20"
 
-CASE (Tetrahedron35)
+CASE (TypeTetrahedronNameOpt%Tetrahedron35)
   ans = "Tetrahedron35"
 
-CASE (Tetrahedron56)
+CASE (TypeTetrahedronNameOpt%Tetrahedron56)
   ans = "Tetrahedron56"
 
 CASE DEFAULT
@@ -115,15 +117,15 @@ END PROCEDURE TotalEntities_Tetrahedron
 
 MODULE PROCEDURE TotalNodesInElement_Tetrahedron
 SELECT CASE (elemType)
-CASE (Tetrahedron4)
+CASE (TypeTetrahedronNameOpt%Tetrahedron4)
   ans = 4
-CASE (Tetrahedron10)
+CASE (TypeTetrahedronNameOpt%Tetrahedron10)
   ans = 10
-CASE (Tetrahedron20)
+CASE (TypeTetrahedronNameOpt%Tetrahedron20)
   ans = 20
-CASE (Tetrahedron35)
+CASE (TypeTetrahedronNameOpt%Tetrahedron35)
   ans = 35
-CASE (Tetrahedron56)
+CASE (TypeTetrahedronNameOpt%Tetrahedron56)
   ans = 56
 CASE DEFAULT
   ans = 0
@@ -136,15 +138,15 @@ END PROCEDURE TotalNodesInElement_Tetrahedron
 
 MODULE PROCEDURE ElementOrder_Tetrahedron
 SELECT CASE (ElemType)
-CASE (Tetrahedron4)
+CASE (TypeTetrahedronNameOpt%Tetrahedron4)
   ans = 1
-CASE (Tetrahedron10)
+CASE (TypeTetrahedronNameOpt%Tetrahedron10)
   ans = 2
-CASE (Tetrahedron20)
+CASE (TypeTetrahedronNameOpt%Tetrahedron20)
   ans = 3
-CASE (Tetrahedron35)
+CASE (TypeTetrahedronNameOpt%Tetrahedron35)
   ans = 4
-CASE (Tetrahedron56)
+CASE (TypeTetrahedronNameOpt%Tetrahedron56)
   ans = 5
 CASE DEFAULT
   ans = 0
@@ -158,15 +160,15 @@ END PROCEDURE ElementOrder_Tetrahedron
 MODULE PROCEDURE ElementType_Tetrahedron
 SELECT CASE (elemName)
 CASE ("Tetrahedron4", "Tetrahedron")
-  ans = Tetrahedron4
+  ans = TypeTetrahedronNameOpt%Tetrahedron4
 CASE ("Tetrahedron10")
-  ans = Tetrahedron10
+  ans = TypeTetrahedronNameOpt%Tetrahedron10
 CASE ("Tetrahedron20")
-  ans = Tetrahedron20
+  ans = TypeTetrahedronNameOpt%Tetrahedron20
 CASE ("Tetrahedron35")
-  ans = Tetrahedron35
+  ans = TypeTetrahedronNameOpt%Tetrahedron35
 CASE ("Tetrahedron56")
-  ans = Tetrahedron56
+  ans = TypeTetrahedronNameOpt%Tetrahedron56
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -213,7 +215,7 @@ DO ii = 1, 4
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = ReferenceTopology(nptrs=topo%nptrs(jj:jj), &
-      & name = Point)
+      & name = TypePointNameOpt%Point)
   END DO
 
   ! lines
@@ -258,7 +260,7 @@ DO ii = 1, entityCounts(3)
   ans(ii)%xiDimension = 2
   ans(ii)%order = order
   ans(ii)%name = faceElemType(ii)
-  ans(ii)%interpolationPointType = Equidistance
+  ans(ii)%interpolationPointType = TypeInterpolationOpt%Equidistance
 
   ans(ii)%xij = InterpolationPoint_Triangle(  &
     & order = ans(ii)%order, &
@@ -275,7 +277,7 @@ DO ii = 1, entityCounts(3)
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = Referencetopology(nptrs=faceCon(jj:jj, ii),  &
-      & name = Point)
+      & name = TypePointNameOpt%Point)
   END DO
 
   ! lines
@@ -338,7 +340,7 @@ CALL GetFaceConnectivity_Tetrahedron(con=lloop, order=1)
 
 obj%entityCounts = [tNodes, tEdges, tFaces, 1_I4B]
 obj%xidimension = 3
-obj%name = Tetrahedron4
+obj%name = TypeTetrahedronNameOpt%Tetrahedron4
 obj%order = 1_I4B
 obj%nsd = nsd
 
@@ -347,24 +349,27 @@ CALL RefTopoReallocate(obj%topology, ii)
 
 ! points
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 ! lines
 jj = obj%entityCounts(1)
 DO ii = 1, obj%entityCounts(2)
-  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), Line2)
+  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), &
+                                            TypeLineNameOpt%Line2)
 END DO
 
 ! faces
 jj = jj + obj%entityCounts(2)
 DO ii = 1, obj%entityCounts(3)
-  obj%topology(jj + ii) = ReferenceTopology(lloop(:, ii), Triangle3)
+  obj%topology(jj + ii) = ReferenceTopology(lloop(:, ii), &
+                                            TypeTriangleNameOpt%Triangle3)
 END DO
 
 ! cell
 jj = jj + obj%entityCounts(3)
-obj%topology(jj + 1) = ReferenceTopology(arange(1_I4B, tNodes), Tetrahedron4)
+obj%topology(jj + 1) = ReferenceTopology(arange(1_I4B, tNodes), &
+                                         TypeTetrahedronNameOpt%Tetrahedron4)
 
 obj%highorderElement => highorderElement_Tetrahedron
 END PROCEDURE Initiate_Ref_Tetrahedron
@@ -422,7 +427,7 @@ CALL RefTopoReallocate(obj%topology, ii)
 
 ! points
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 CALL Reallocate(edgecon, order + 1, obj%entityCounts(2))
@@ -629,7 +634,7 @@ INTEGER(I4B), PARAMETER :: faceVert(3, 4) = RESHAPE( &
 !! vertices of each face
 INTEGER(I4B), PARAMETER :: edgeId(4, 4) = RESHAPE( &
                            [0, 1, 2, 3, 1, 0, 4, 5, 2, 4, 0, 6, 3, 5, 6, &
-                           0], [4, 4])
+                            0], [4, 4])
 !! edge number from its two vertices
 !! IJK2VEFC_Tetrahedron numbers the interior nodes of each face as a
 !! triangle with the vertices of faceVert, so they are taken in order
@@ -691,36 +696,37 @@ END PROCEDURE GetFaceConnectivity_Tetrahedron
 
 MODULE PROCEDURE GetFaceElemType_Tetrahedron1
 INTEGER(I4B) :: elemType0
-elemType0 = Input(default=Tetrahedron4, option=elemType)
+elemType0 = Input(default=TypeTetrahedronNameOpt%Tetrahedron4, &
+                  option=elemType)
 
 SELECT CASE (elemType0)
-CASE (Tetrahedron4)
+CASE (TypeTetrahedronNameOpt%Tetrahedron4)
   IF (PRESENT(faceElemType)) &
-    faceElemType(1:4) = Triangle3
+    faceElemType(1:4) = TypeTriangleNameOpt%Triangle3
 
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = 3_I4B
 
-CASE (Tetrahedron10)
+CASE (TypeTetrahedronNameOpt%Tetrahedron10)
   IF (PRESENT(faceElemType)) &
-    faceElemType(1:4) = Triangle6
+    faceElemType(1:4) = TypeTriangleNameOpt%Triangle6
 
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = 6_I4B
 
-CASE (Tetrahedron20)
+CASE (TypeTetrahedronNameOpt%Tetrahedron20)
   IF (PRESENT(faceElemType)) &
-    faceElemType(1:4) = Triangle10
+    faceElemType(1:4) = TypeTriangleNameOpt%Triangle10
 
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = 10_I4B
 
-CASE (Tetrahedron35)
+CASE (TypeTetrahedronNameOpt%Tetrahedron35)
   IF (PRESENT(faceElemType)) &
-    faceElemType(1:4) = Triangle15
+    faceElemType(1:4) = TypeTriangleNameOpt%Triangle15
 
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = 15_I4B
 
-CASE (Tetrahedron56)
+CASE (TypeTetrahedronNameOpt%Tetrahedron56)
   IF (PRESENT(faceElemType)) &
-    faceElemType(1:4) = Triangle21
+    faceElemType(1:4) = TypeTriangleNameOpt%Triangle21
 
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = 21_I4B
 
@@ -733,24 +739,24 @@ END PROCEDURE GetFaceElemType_Tetrahedron1
 
 MODULE PROCEDURE GetFaceElemType_Tetrahedron2
 SELECT CASE (elemType)
-CASE (Tetrahedron4)
-  faceElemType = Triangle3
+CASE (TypeTetrahedronNameOpt%Tetrahedron4)
+  faceElemType = TypeTriangleNameOpt%Triangle3
   tFaceNodes = 3_I4B
 
-CASE (Tetrahedron10)
-  faceElemType = Triangle6
+CASE (TypeTetrahedronNameOpt%Tetrahedron10)
+  faceElemType = TypeTriangleNameOpt%Triangle6
   tFaceNodes = 6_I4B
 
-CASE (Tetrahedron20)
-  faceElemType = Triangle10
+CASE (TypeTetrahedronNameOpt%Tetrahedron20)
+  faceElemType = TypeTriangleNameOpt%Triangle10
   tFaceNodes = 10_I4B
 
-CASE (Tetrahedron35)
-  faceElemType = Triangle15
+CASE (TypeTetrahedronNameOpt%Tetrahedron35)
+  faceElemType = TypeTriangleNameOpt%Triangle15
   tFaceNodes = 15_I4B
 
-CASE (Tetrahedron56)
-  faceElemType = Triangle21
+CASE (TypeTetrahedronNameOpt%Tetrahedron56)
+  faceElemType = TypeTriangleNameOpt%Triangle21
   tFaceNodes = 21_I4B
 
 END SELECT
