@@ -40,6 +40,7 @@ USE ReferenceHexahedron_Method, ONLY: Measure_Simplex_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: TotalEntities_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: TotalNodesInElement_Hexahedron
+USE ReferenceLine_Method, ONLY: Contains_Point_Line
 USE ReferenceLine_Method, ONLY: GetEdgeConnectivity_Line
 USE ReferenceLine_Method, ONLY: GetFaceConnectivity_Line
 USE ReferenceLine_Method, ONLY: GetFaceElemType_Line
@@ -67,6 +68,7 @@ USE ReferencePyramid_Method, ONLY: Quality_Pyramid
 USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalEntities_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalNodesInElement_Pyramid
+USE ReferenceQuadrangle_Method, ONLY: Contains_Point_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: GetEdgeConnectivity_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: GetFaceConnectivity_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: GetFaceElemType_Quadrangle
@@ -75,6 +77,7 @@ USE ReferenceQuadrangle_Method, ONLY: Quality_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: RefCoord_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalNodesInElement_Quadrangle
+USE ReferenceTetrahedron_Method, ONLY: Contains_Point_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: GetEdgeConnectivity_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: GetFaceConnectivity_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: GetFaceElemType_Tetrahedron
@@ -810,12 +813,19 @@ END PROCEDURE Element_Quality
 
 MODULE PROCEDURE contains_point
 SELECT TYPE (refelem)
+CLASS IS (ReferenceLine_)
+  ans = Contains_Point_Line(refelem, xij, x)
 CLASS IS (ReferenceTriangle_)
   ans = Contains_Point_Triangle(refelem, xij, x)
+CLASS IS (ReferenceQuadrangle_)
+  ans = Contains_Point_Quadrangle(refelem, xij, x)
+CLASS IS (ReferenceTetrahedron_)
+  ans = Contains_Point_Tetrahedron(refelem, xij, x)
 CLASS DEFAULT
   ans = .FALSE.
 #ifdef DEBUG_VER
-  CALL Errormsg(msg="only ReferenceTriangle_ is supported", &
+  CALL Errormsg(msg="only a line, triangle, quadrangle or tetrahedron "// &
+                "is supported", &
                 routine="contains_point()", file=__FILE__, &
                 line=__LINE__, unitno=stderr)
 #endif
