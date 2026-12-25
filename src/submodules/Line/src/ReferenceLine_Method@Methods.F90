@@ -407,6 +407,34 @@ END IF
 END PROCEDURE Quality_Line
 
 !----------------------------------------------------------------------------
+!                                                        Contains_Point_Line
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Line
+REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
+REAL(DFP) :: d(3), r(3), dd, t
+INTEGER(I4B) :: nsd, nrow
+
+nsd = MIN(refelem%nsd, 3_I4B)
+nrow = MIN(nsd, SIZE(xij, 1))
+
+d = 0.0_DFP
+d(1:nrow) = xij(1:nrow, 2) - xij(1:nrow, 1)
+
+r = 0.0_DFP
+r(1:nsd) = x(1:nsd)
+r(1:nrow) = r(1:nrow) - xij(1:nrow, 1)
+
+dd = DOT_PRODUCT(d, d)
+ans = .FALSE.
+IF (dd .GT. 0.0_DFP) THEN
+  t = DOT_PRODUCT(r, d) / dd
+  ans = t .GE. -tol .AND. t .LE. 1.0_DFP + tol .AND. &
+        NORM2(r - t * d) .LE. tol * SQRT(dd)
+END IF
+END PROCEDURE Contains_Point_Line
+
+!----------------------------------------------------------------------------
 !                                                              RefCoord_Line
 !----------------------------------------------------------------------------
 
