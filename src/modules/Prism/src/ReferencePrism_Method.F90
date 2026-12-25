@@ -36,6 +36,7 @@ PUBLIC :: ReferencePrism_Pointer
 PUBLIC :: HighOrderElement_Prism
 PUBLIC :: Measure_Simplex_Prism
 PUBLIC :: Quality_Prism
+PUBLIC :: Contains_Point_Prism
 PUBLIC :: GetEdgeConnectivity_Prism
 PUBLIC :: GetFaceConnectivity_Prism
 PUBLIC :: RefCoord_Prism
@@ -596,6 +597,47 @@ INTERFACE
     REAL(DFP), INTENT(OUT) :: ans
     !! volume of the polyhedron
   END SUBROUTINE PolyhedronVolume3D
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                        Contains_Point_Prism
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a prism
+!
+! Returns true if the point `x` lies in the prism. The vertices are the
+! first six columns of `xij`. The routine ignores the other columns, so
+! the edges are straight also for a high-order element. The three
+! quadrangular faces can be warped. The prism can have either orientation.
+!
+! The prism is a hexahedron in which vertices 3 and 4 are the same point,
+! and vertices 7 and 8 too. The routine passes the vertices
+! `[1, 2, 3, 3, 4, 5, 6, 6]` to [[Contains_Point_Hexahedron]].
+! That routine describes the method, the tolerance and the limits. A point
+! on a face is in the prism. If the volume is zero, the result is false.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the prism
+!
+! Examples
+!
+! - [test 1](|base|Prism/examples/Contains_Point_Prism_test_1.F90)
+!
+! See also: [[Contains_Point_Hexahedron]], [[RefCoord_Prism]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Prism(refelem, xij, x) RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference prism; its data is not used
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column, at least 3 by 6
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least 3 entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the prism
+  END FUNCTION Contains_Point_Prism
 END INTERFACE
 
 !----------------------------------------------------------------------------
