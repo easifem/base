@@ -12,8 +12,8 @@ IMPLICIT NONE
 BLOCK
   INTEGER(I4B) :: con(3, 9), nrow, ncol, ii
   con = 0
-  CALL GetEdgeConnectivity_Prism(con=con, opt=2_I4B, order=2_I4B, &
-                                 nrow=nrow, ncol=ncol)
+  CALL GetEdgeConnectivity_Prism(con=con, order=2_I4B, nrow=nrow, &
+                                 ncol=ncol)
   CALL OK(nrow .EQ. 3, "order 2: nrow is 3")
   CALL OK(ncol .EQ. 9, "order 2: ncol is 9")
   CALL OK(ALL(con(:, 1) .EQ. [1, 2, 7]), "order 2: edge 1")

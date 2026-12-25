@@ -668,6 +668,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
+!  - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -676,13 +677,10 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Hexahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Hexahedron(con, opt, order, &
-                                                        nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Hexahedron(con, order, nrow, &
+                                                        ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity; column `j` holds the nodes of edge `j`
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
-    !! does not use it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

@@ -720,9 +720,11 @@ END INTERFACE
 ! `order` is 1.
 !
 ! @note
-! The caller allocates `con` with `order + 1` rows and 6 columns. The
-! argument `opt` is not used.
+! The caller allocates `con` with `order + 1` rows and 6 columns.
 ! @endnote
+!
+! Changes:
+!  - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -731,13 +733,11 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Tetrahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Tetrahedron(con, opt,  &
-    & order, nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Tetrahedron(con, order, nrow, &
+                                                         ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity, one edge per column
     !! the caller allocates it
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order of the edge; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

@@ -8,7 +8,7 @@ USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceQuadrangle_
 USE GlobalData, ONLY: GaussLegendreLobatto
 USE GlobalData, ONLY: I4B
-USE ReferenceQuadrangle_Method, ONLY: GetEdgeConnectivity_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: GetFaceConnectivity_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: HighOrderElement_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ElementTypeFromOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle
@@ -32,14 +32,14 @@ BLOCK
   CALL OK(SIZE(high%xij, 2) .EQ. 16, "order=3: 16 nodes")
 END BLOCK
 
-! Test 2: edge topology agrees with GetEdgeConnectivity_Quadrangle
+! Test 2: edge topology agrees with GetFaceConnectivity_Quadrangle
 BLOCK
   INTEGER(I4B) :: con(4, 4), ii
 
-  CALL GetEdgeConnectivity_Quadrangle(con=con, opt=2_I4B, order=3_I4B)
+  CALL GetFaceConnectivity_Quadrangle(con=con, order=3_I4B)
   DO ii = 1, 4
     CALL OK(ALL(high%topology(16 + ii)%nptrs .EQ. con(:, ii)), &
-            "order=3: edge topology agrees with edge connectivity")
+            "order=3: edge topology agrees with face connectivity")
   END DO
 END BLOCK
 

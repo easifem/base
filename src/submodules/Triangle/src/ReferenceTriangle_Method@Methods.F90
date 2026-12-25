@@ -908,66 +908,35 @@ END PROCEDURE TriangleArea2D
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Triangle
-INTEGER(I4B) :: opt0, order0, ii, jj, iface
+INTEGER(I4B) :: order0, ii, jj, iface
 
-opt0 = Input(default=1_I4B, option=opt)
 order0 = Input(default=1_I4B, option=order)
 jj = 3
 
 IF (PRESENT(ncol)) ncol = 3
 IF (PRESENT(nrow)) nrow = 1 + order0
 
-SELECT CASE (opt0)
-CASE (1_I4B)
-  con(1:2, 1) = [1, 2]
-  con(1:2, 2) = [1, 3]
-  con(1:2, 3) = [2, 3]
+con(1:2, 1) = [1, 2]
+con(1:2, 2) = [1, 3]
+con(1:2, 3) = [2, 3]
 
-  iface = 1
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
+iface = 1
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
 
-  iface = 3
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
+iface = 3
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
 
-  iface = 2
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
-
-CASE (2_I4B)
-  con(1:2, 1) = [1, 2]
-  con(1:2, 2) = [2, 3]
-  con(1:2, 3) = [3, 1]
-
-  iface = 1
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
-
-  iface = 2
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
-
-  iface = 3
-  DO ii = 1, order0 - 1
-    jj = jj + 1
-    con(2 + ii, iface) = jj
-  END DO
-
-CASE DEFAULT
-  con(1:1 + order0, 1:3) = 0_I4B
-
-END SELECT
+iface = 2
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
 
 END PROCEDURE GetEdgeConnectivity_Triangle
 

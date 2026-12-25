@@ -780,12 +780,16 @@ END INTERFACE
 ! The numbering starts at 5 and runs edge by edge, `order - 1` nodes per
 ! edge.
 !
-! The argument `opt` selects the edge numbering.
+! The vertex pairs are [1,2], [4,3], [1,4] and [2,3].
 !
-! 1. `opt = 1` is the default. It is for hierarchical bases.
-!    The vertex pairs are [1,2], [4,3], [1,4] and [2,3].
-! 2. Any other value is for Lagrange bases.
-!    The vertex pairs are [1,2], [2,3], [3,4] and [4,1].
+! @note
+! The faces have a different order, [1,2], [2,3], [3,4] and [4,1]. To get
+! it, call [[GetFaceConnectivity_Quadrangle]].
+! @endnote
+!
+! Changes:
+!  - 2026-12-25: Removed the argument `opt`. The result is the
+!     one of `opt = 1`, the old default.
 !
 ! Examples
 !
@@ -794,16 +798,12 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Quadrangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Quadrangle(con, opt, order, &
-                                                        nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Quadrangle(con, order, nrow, &
+                                                        ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity, one edge per column
     !! the caller must allocate `con`
     !! it needs at least `order + 1` rows and 4 columns
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! edge numbering, default 1
-    !! 1 is for hierarchical bases
-    !! any other value is for Lagrange bases
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order of the element, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

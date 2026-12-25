@@ -786,6 +786,9 @@ END INTERFACE
 !
 ! The caller must allocate `con` with at least 1 row and 2 columns.
 !
+! Changes:
+!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/GetEdgeConnectivity_Line_test_1.F90)
@@ -793,12 +796,10 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Line]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Line(con, opt, order, nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Line(con, order, nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity, allocated by the caller
     !! the routine writes `[1, 2]` in the first row
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! order of the element, not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

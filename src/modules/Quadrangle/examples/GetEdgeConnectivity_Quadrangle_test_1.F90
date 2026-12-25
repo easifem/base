@@ -1,7 +1,7 @@
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-11-20
 ! summary: Testing GetEdgeConnectivity_Quadrangle and
-! GetFaceConnectivity_Quadrangle for both options and a cubic element
+! GetFaceConnectivity_Quadrangle, also for a cubic element
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -10,38 +10,38 @@ USE ReferenceQuadrangle_Method, ONLY: GetFaceConnectivity_Quadrangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
-! Test 1: option 1 (default) gives the hierarchical edge layout
+! Test 1: order of the edges
 BLOCK
   INTEGER(I4B) :: con(2, 4), nrow, ncol
 
   CALL GetEdgeConnectivity_Quadrangle(con=con, nrow=nrow, ncol=ncol)
-  CALL OK(nrow .EQ. 2 .AND. ncol .EQ. 4, "opt=1: nrow and ncol")
+  CALL OK(nrow .EQ. 2 .AND. ncol .EQ. 4, "edges: nrow and ncol")
   CALL OK(ALL(con .EQ. RESHAPE([1, 2, 4, 3, 1, 4, 2, 3], [2, 4])), &
-          "opt=1: edges [1,2], [4,3], [1,4], [2,3]")
+          "edges [1,2], [4,3], [1,4], [2,3]")
 END BLOCK
 
-! Test 2: option 2 gives the cyclic (Lagrange) edge layout
+! Test 2: the faces are in cyclic order
 BLOCK
   INTEGER(I4B) :: con(2, 4)
 
-  CALL GetEdgeConnectivity_Quadrangle(con=con, opt=2_I4B)
+  CALL GetFaceConnectivity_Quadrangle(con=con)
   CALL OK(ALL(con .EQ. RESHAPE([1, 2, 2, 3, 3, 4, 4, 1], [2, 4])), &
-          "opt=2: edges [1,2], [2,3], [3,4], [4,1]")
+          "faces [1,2], [2,3], [3,4], [4,1]")
 END BLOCK
 
-! Test 3: cubic element, interior edge nodes follow the vertices
+! Test 3: cubic element, interior face nodes follow the vertices
 BLOCK
   INTEGER(I4B) :: con(4, 4), nrow, ncol
 
-  CALL GetEdgeConnectivity_Quadrangle(con=con, opt=2_I4B, order=3_I4B, &
+  CALL GetFaceConnectivity_Quadrangle(con=con, order=3_I4B, &
                                       nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 4 .AND. ncol .EQ. 4, "order=3: nrow and ncol")
   CALL OK(ALL(con(:, 1) .EQ. [1, 2, 5, 6]) .AND. &
           ALL(con(:, 4) .EQ. [4, 1, 11, 12]), &
-          "order=3: first and last edge nodes")
+          "order=3: first and last face nodes")
 END BLOCK
 
-! Test 4: face connectivity uses the cyclic layout
+! Test 4: quadratic element
 BLOCK
   INTEGER(I4B) :: con(3, 4), nrow, ncol
 
