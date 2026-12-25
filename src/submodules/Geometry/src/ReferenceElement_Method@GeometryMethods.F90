@@ -812,6 +812,8 @@ END PROCEDURE Element_Quality
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE contains_point
+INTEGER(I4B) :: topo
+
 SELECT TYPE (refelem)
 CLASS IS (ReferenceLine_)
   ans = Contains_Point_Line(refelem, xij, x)
@@ -822,13 +824,27 @@ CLASS IS (ReferenceQuadrangle_)
 CLASS IS (ReferenceTetrahedron_)
   ans = Contains_Point_Tetrahedron(refelem, xij, x)
 CLASS DEFAULT
-  ans = .FALSE.
+  ! for example a high-order element, which is a ReferenceElement_
+  topo = refelem_ElementTopology1(refelem%name)
+
+  SELECT CASE (topo)
+  CASE (TypeElemNameOpt%line)
+    ans = Contains_Point_Line(refelem, xij, x)
+  CASE (TypeElemNameOpt%triangle)
+    ans = Contains_Point_Triangle(refelem, xij, x)
+  CASE (TypeElemNameOpt%quadrangle)
+    ans = Contains_Point_Quadrangle(refelem, xij, x)
+  CASE (TypeElemNameOpt%tetrahedron)
+    ans = Contains_Point_Tetrahedron(refelem, xij, x)
+  CASE DEFAULT
+    ans = .FALSE.
 #ifdef DEBUG_VER
-  CALL Errormsg(msg="only a line, triangle, quadrangle or tetrahedron "// &
-                "is supported", &
-                routine="contains_point()", file=__FILE__, &
-                line=__LINE__, unitno=stderr)
+    CALL Errormsg(msg="only a line, triangle, quadrangle or "// &
+                  "tetrahedron is supported", &
+                  routine="contains_point()", file=__FILE__, &
+                  line=__LINE__, unitno=stderr)
 #endif
+  END SELECT
 END SELECT
 END PROCEDURE contains_point
 
