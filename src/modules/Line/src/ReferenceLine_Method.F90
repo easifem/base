@@ -79,6 +79,7 @@ PUBLIC :: ReferenceLine_Pointer
 PUBLIC :: HighOrderElement_Line
 PUBLIC :: Measure_Simplex_Line
 PUBLIC :: Quality_Line
+PUBLIC :: Contains_Point_Line
 PUBLIC :: ElementTypeFromOrder_Line
 PUBLIC :: RefCoord_Line
 PUBLIC :: FacetElements_Line
@@ -647,6 +648,54 @@ INTERFACE
     REAL(DFP) :: Ans
     !! 1 for a segment of positive length, 0 for a degenerate one
   END FUNCTION Quality_Line
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                               Contains_Point_Line@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a line segment
+!
+! Returns true if the point `x` lies on the segment between the first two
+! columns of `xij`. The routine ignores the other columns, so the line is
+! straight also for a high-order element.
+!
+! `refelem%nsd` is the number of coordinates, 1, 2 or 3. If `xij` has
+! fewer rows, the missing coordinates are zero. For example, `xij` of
+! `ReferenceLine_` always has one row.
+!
+! The test has a tolerance of `SQRT(EPSILON(1.0_DFP))`, relative to the
+! length of the line. Because of this, the end points are in the line. If
+! the length is zero, the result is false.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the line
+!
+! Formula:
+!   $$ t = \frac{(x - x_1) \cdot (x_2 - x_1)}{\| x_2 - x_1 \|^2} $$
+!   $$ x \in L \iff 0 \le t \le 1 \text{ and } x = x_1 + t (x_2 - x_1) $$
+!
+! Examples
+!
+! - [test 1](|base|Line/examples/Contains_Point_Line_test_1.F90)
+! - [test 2](|base|Line/examples/Contains_Point_Line_test_2.F90)
+!   with special cases, such as a line of zero length
+!
+! See also: [[Measure_Simplex_Line]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Line(refelem, xij, x) RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference line, the routine reads only `nsd`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! end point coordinates, one point per column, at least 2 columns
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least `nsd` entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the line
+  END FUNCTION Contains_Point_Line
 END INTERFACE
 
 !----------------------------------------------------------------------------

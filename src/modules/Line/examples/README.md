@@ -75,6 +75,7 @@ They do not validate the affected numerical implementation.
 
 | Public API | Example program |
 | --- | --- |
+| `contains_point_line` | [Contains_Point_Line_test_1.F90](Contains_Point_Line_test_1.F90) |
 | `elementname_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `elementorder_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `elementtype_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
