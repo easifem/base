@@ -20,8 +20,12 @@
 ! summary: This module contains methods for [[ReferenceHexahedron_]]
 
 MODULE ReferenceHexahedron_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferenceHexahedron_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
