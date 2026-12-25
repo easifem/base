@@ -544,7 +544,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Prism/examples/Quality_Prism_test_1.F90)
 !
-! See also: [[Measure_Simplex_Prism]], [[Tetrahedron_Quality]]
+! See also: [[Measure_Simplex_Prism]], [[Quality_Tetrahedron]]
 
 INTERFACE Quality_Prism
   MODULE FUNCTION Prism_Quality(refelem, xij, measure) RESULT(Ans)

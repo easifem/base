@@ -371,7 +371,7 @@ jj = jj + obj%entityCounts(3)
 obj%topology(jj + 1) = ReferenceTopology(arange(1_I4B, tNodes), &
                                          TypeTetrahedronNameOpt%Tetrahedron4)
 
-obj%highorderElement => highorderElement_Tetrahedron
+obj%highorderElement => HighOrderElement_Tetrahedron
 END PROCEDURE Initiate_Ref_Tetrahedron
 
 !----------------------------------------------------------------------------
@@ -379,7 +379,7 @@ END PROCEDURE Initiate_Ref_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reference_Tetrahedron
-CALL Initiate_Ref_tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
+CALL Initiate_Ref_Tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
   & domainName = domainName)
 END PROCEDURE Reference_Tetrahedron
 
@@ -389,7 +389,7 @@ END PROCEDURE Reference_Tetrahedron
 
 MODULE PROCEDURE Reference_Tetrahedron_Pointer
 ALLOCATE (obj)
-CALL Initiate_Ref_tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
+CALL Initiate_Ref_Tetrahedron(obj=obj, nsd=nsd, xij=xij,  &
   & domainName = domainName)
 END PROCEDURE Reference_Tetrahedron_Pointer
 
@@ -469,14 +469,14 @@ END PROCEDURE HighOrderElement_Tetrahedron
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Tetrahedron
-CALL TetrahedronVolume3D(XiJ(1:3, 1:4), ans)
+CALL Volume3D_Tetrahedron(XiJ(1:3, 1:4), ans)
 END PROCEDURE Measure_Simplex_Tetrahedron
 
 !----------------------------------------------------------------------------
-!                                                       Tetrahedron_Quality
+!                                                         Quality_Tetrahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Tetrahedron_Quality
+MODULE PROCEDURE Quality_Tetrahedron
 INTEGER(I4B), PARAMETER :: edges(4, 6) = RESHAPE( &
                            [1, 2, 3, 4, 1, 3, 2, 4, 1, 4, 2, 3, &
                             2, 3, 1, 4, 2, 4, 1, 3, 3, 4, 1, 2], [4, 6])
@@ -558,18 +558,18 @@ CASE DEFAULT
 
 END SELECT
 
-END PROCEDURE Tetrahedron_Quality
+END PROCEDURE Quality_Tetrahedron
 
 !----------------------------------------------------------------------------
-!                                                       TetrahedronVolume3D
+!                                                        Volume3D_Tetrahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE TetrahedronVolume3D
+MODULE PROCEDURE Volume3D_Tetrahedron
 REAL(DFP) :: a(4, 4)
 a(1:3, 1:4) = xij(1:3, 1:4)
 a(4, 1:4) = 1.0_DFP
 ans = ABS(Det(a)) / 6.0_DFP
-END PROCEDURE TetrahedronVolume3D
+END PROCEDURE Volume3D_Tetrahedron
 
 !----------------------------------------------------------------------------
 !                                                      RefCoord_Tetrahedron

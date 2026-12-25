@@ -80,7 +80,7 @@ USE ReferenceTetrahedron_Method, ONLY: GetFaceConnectivity_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: GetFaceElemType_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: Measure_Simplex_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
-USE ReferenceTetrahedron_Method, ONLY: Tetrahedron_quality
+USE ReferenceTetrahedron_Method, ONLY: Quality_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TotalEntities_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TotalNodesInElement_Tetrahedron
 USE ReferenceTriangle_Method, ONLY: GetEdgeConnectivity_Triangle
@@ -342,8 +342,7 @@ CASE (TypeElemNameOpt%tetrahedron)
                                                  order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Tetrahedron(con=faceCon, opt=faceOpt, &
-                                                 order=order)
+  IF (isok) CALL GetFaceConnectivity_Tetrahedron(con=faceCon, order=order)
 
   CALL GetFaceElemType_Tetrahedron(faceElemType=faceElemType, &
                                    tFaceNodes=tFaceNodes, elemType=elemType)
@@ -585,8 +584,8 @@ CASE (TypeElemNameOpt%quadrangle)
 
 CASE (TypeElemNameOpt%tetrahedron)
 
-  CALL GetFaceConnectivity_Tetrahedron(con=con, opt=opt, order=order, &
-                                       nrow=nrow, ncol=ncol)
+  CALL GetFaceConnectivity_Tetrahedron(con=con, order=order, nrow=nrow, &
+                                       ncol=ncol)
 
 CASE (TypeElemNameOpt%hexahedron)
 
@@ -775,7 +774,7 @@ CLASS IS (ReferenceTriangle_)
 CLASS IS (ReferenceQuadrangle_)
   ans = Quality_Quadrangle(refelem, xij, measure)
 CLASS IS (ReferenceTetrahedron_)
-  ans = Tetrahedron_quality(refelem, xij, measure)
+  ans = Quality_Tetrahedron(refelem, xij, measure)
 CLASS IS (ReferencePrism_)
   ans = Prism_quality(refelem, xij, measure)
 CLASS IS (ReferenceHexahedron_)
@@ -793,7 +792,7 @@ CLASS DEFAULT
   CASE (TypeElemNameOpt%quadrangle)
     ans = Quality_Quadrangle(refelem, xij, measure)
   CASE (TypeElemNameOpt%tetrahedron)
-    ans = Tetrahedron_quality(refelem, xij, measure)
+    ans = Quality_Tetrahedron(refelem, xij, measure)
   CASE (TypeElemNameOpt%hexahedron)
     ans = Hexahedron_quality(refelem, xij, measure)
   CASE (TypeElemNameOpt%prism)

@@ -22,7 +22,7 @@ USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceQuadrangle_Method, ONLY: Area2D_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: Area3D_Quadrangle
 USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
-USE ReferenceTetrahedron_Method, ONLY: TetrahedronVolume3D
+USE ReferenceTetrahedron_Method, ONLY: Volume3D_Tetrahedron
 USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
 USE ReferenceTriangle_Method, ONLY: TriangleArea3D => Area3D_Triangle
 USE StringUtility, ONLY: UpperCase
@@ -1368,8 +1368,8 @@ CASE ("B")
     ans = 0.125_DFP
   CASE ("T")
     IF (PRESENT(xij)) THEN
-      CALL TetrahedronVolume3D(xij(1:3, 1:4), ans)
-      CALL TetrahedronVolume3D(RefCoord_Tetrahedron(from), ans0)
+      CALL Volume3D_Tetrahedron(xij(1:3, 1:4), ans)
+      CALL Volume3D_Tetrahedron(RefCoord_Tetrahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
@@ -1383,8 +1383,8 @@ CASE ("U")
     ans = math%one
   CASE ("T")
     IF (PRESENT(xij)) THEN
-      CALL TetrahedronVolume3D(xij(1:3, 1:4), ans)
-      CALL TetrahedronVolume3D(RefCoord_Tetrahedron(from), ans0)
+      CALL Volume3D_Tetrahedron(xij(1:3, 1:4), ans)
+      CALL Volume3D_Tetrahedron(RefCoord_Tetrahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
@@ -1398,14 +1398,14 @@ CASE ("T")
   END IF
 
   IF (PRESENT(xij)) THEN
-    CALL TetrahedronVolume3D(xij(1:3, 1:4), ans0)
+    CALL Volume3D_Tetrahedron(xij(1:3, 1:4), ans0)
   ELSE
     RETURN
   END IF
 
   SELECT CASE (UpperCase(to(1:1)))
   CASE ("B", "U")
-    CALL TetrahedronVolume3D(RefCoord_Tetrahedron(to), ans)
+    CALL Volume3D_Tetrahedron(RefCoord_Tetrahedron(to), ans)
     ans = ans / ans0
   CASE DEFAULT
   END SELECT
