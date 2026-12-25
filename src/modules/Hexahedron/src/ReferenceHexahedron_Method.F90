@@ -35,6 +35,7 @@ PUBLIC :: HighOrderElement_Hexahedron
 PUBLIC :: Measure_Simplex_Hexahedron
 PUBLIC :: Quality_Hexahedron
 PUBLIC :: Volume3D_Hexahedron
+PUBLIC :: Contains_Point_Hexahedron
 PUBLIC :: GetEdgeConnectivity_Hexahedron
 PUBLIC :: GetFaceConnectivity_Hexahedron
 PUBLIC :: RefCoord_Hexahedron
@@ -578,6 +579,71 @@ INTERFACE
     REAL(DFP), INTENT(OUT) :: ans
     !! volume
   END SUBROUTINE Volume3D_Hexahedron
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                   Contains_Point_Hexahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a hexahedron
+!
+! Returns true if the point `x` lies in the hexahedron. The vertices are
+! the first eight columns of `xij`. The routine ignores the other columns,
+! so the edges are straight also for a high-order element. The faces can
+! be warped. The hexahedron can have either orientation.
+!
+! 1. If `x` is outside the bounding box of the vertices, the result is
+!    false.
+! 2. If the volume is zero, up to the rounding error, the result is false.
+! 3. Find the reference coordinates $\xi$ of `x` with Newton iterations,
+!    from the centre of the element.
+! 4. Move $\xi$ to the nearest point of $[-1, 1]^3$ and map it back. The
+!    result is true if this gives `x`.
+! 5. If the result is false, repeat steps 3 and 4 once. The new start is
+!    halfway from the centre to the vertex nearest to `x`.
+!
+! The tolerance in steps 1 and 4 is `SQRT(EPSILON(1.0_DFP))`, relative to
+! the longest side of the bounding box. Because of this, a point on a face
+! is in the hexahedron.
+!
+! @note
+! The hexahedron must be valid: its Jacobian must not change sign. If the
+! element is very distorted, the iterations can fail for a point in the
+! element. The result is then false.
+! @endnote
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the hexahedron
+!
+! Formula:
+!   $$ x = \sum_{i=1}^{8} N_i(\xi) x_i, \quad
+!      N_i(\xi) = \frac{1}{8} \prod_{k=1}^{3} (1 + \xi_{ki} \xi_k) $$
+!
+!   Here $\xi_{ki}$ are the coordinates of vertex $i$ of the biunit
+!   hexahedron.
+!
+! Examples
+!
+! - [test 1](|base|Hexahedron/examples/Contains_Point_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/Contains_Point_Hexahedron_test_2.F90)
+!   with special cases, such as zero volume
+!
+! See also: [[RefCoord_Hexahedron]], [[Volume3D_Hexahedron]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Hexahedron(refelem, xij, x) &
+    RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference hexahedron; its data is not used
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column, at least 3 by 8
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least 3 entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the hexahedron
+  END FUNCTION Contains_Point_Hexahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
