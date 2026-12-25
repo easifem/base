@@ -203,6 +203,8 @@ END PROCEDURE ElementType_Line
 MODULE PROCEDURE FacetElements_Line1
 INTEGER(I4B) :: ii
 INTEGER(I4B) :: nptrs(1)
+REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
+                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
 
 DO ii = 1, 2
   nptrs = refelem%topology(ii)%nptrs
@@ -229,6 +231,8 @@ END PROCEDURE FacetElements_Line1
 MODULE PROCEDURE FacetElements_Line2
 INTEGER(I4B), PARAMETER :: nptrs(2) = [1, 2]
 INTEGER(I4B) :: ii
+REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
+                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
 
 DO ii = 1, 2
   ! clear the old content, so the routine can be called again

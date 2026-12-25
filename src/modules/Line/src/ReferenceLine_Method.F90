@@ -91,11 +91,6 @@ PUBLIC :: ElementName_Line
 PUBLIC :: GetFaceElemType_Line
 PUBLIC :: GetEdgeConnectivity_Line
 PUBLIC :: GetFaceConnectivity_Line
-PUBLIC :: DefaultRefCoord_Line
-
-REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
-                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
-!! By unit line
 
 !----------------------------------------------------------------------------
 !                                                              ElementName
