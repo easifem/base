@@ -61,14 +61,6 @@ PUBLIC :: FacetTopology_Quadrangle
 PUBLIC :: ElementName_Quadrangle
 PUBLIC :: GetFaceElemType_Quadrangle
 
-INTEGER(I4B), PUBLIC, PARAMETER :: HelpFaceData_Quadrangle(3, 4) = &
-                                   RESHAPE([ &
-                                           2, 3, 4, &
-                                           3, 4, 1, &
-                                           4, 1, 2, &
-                                           1, 2, 3 &
-                                           ], [3, 4])
-
 !----------------------------------------------------------------------------
 !                                                               ElementName
 !----------------------------------------------------------------------------

@@ -710,6 +710,15 @@ END PROCEDURE GetFaceConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FaceShapeMetaData_Quadrangle
+INTEGER(I4B), PARAMETER :: HelpFaceData_Quadrangle(3, 4) = &
+                           RESHAPE([ &
+                                   2, 3, 4, &
+                                   3, 4, 1, &
+                                   4, 1, 2, &
+                                   1, 2, 3 &
+                                   ], [3, 4])
+!! Column `i` holds the three vertices that follow vertex `i` in cyclic
+!! order
 ! corner(:, i) is the position of corner i of the face in the local axes:
 ! x1 runs from corner 1 to corner 2, x2 from corner 1 to corner 4
 INTEGER(I4B), PARAMETER :: corner(2, 4) = RESHAPE([0, 0, 1, 0, 1, 1, 0, 1], &
