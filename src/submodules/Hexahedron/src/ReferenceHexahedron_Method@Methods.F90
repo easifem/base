@@ -32,7 +32,7 @@ USE MiscUtility, ONLY: Int2STR
 
 USE ReferenceLine_Method, ONLY: ElementType_Line
 
-USE ReferenceQuadrangle_Method, ONLY: RefQuadrangleCoord,  &
+USE ReferenceQuadrangle_Method, ONLY: RefCoord_Quadrangle,  &
   & ElementOrder_Quadrangle,  &
   & TotalEntities_Quadrangle,  &
   & FacetTopology_Quadrangle
@@ -633,7 +633,7 @@ END SELECT
 
 ans(3, 1:4) = mone
 ans(3, 5:8) = one
-ans(1:2, 1:4) = RefQuadrangleCoord(astr)
+ans(1:2, 1:4) = RefCoord_Quadrangle(astr)
 ans(1:2, 5:8) = ans(1:2, 1:4)
 
 END PROCEDURE RefHexahedronCoord

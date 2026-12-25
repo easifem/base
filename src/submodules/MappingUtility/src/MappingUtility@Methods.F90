@@ -19,8 +19,8 @@ USE BaseType, ONLY: math => TypeMathOpt
 USE GlobalData, ONLY: LGT
 USE ReferenceHexahedron_Method, ONLY: HexahedronVolume3D
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
-USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea2D
-USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea3D
+USE ReferenceQuadrangle_Method, ONLY: Area2D_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: Area3D_Quadrangle
 USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TetrahedronVolume3D
 USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
@@ -1222,10 +1222,10 @@ CASE ("B")
   CASE ("Q")
     IF (PRESENT(xij)) THEN
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
-        CALL QuadrangleArea2D(xij(1:2, 1:4), ans)
+        CALL Area2D_Quadrangle(xij(1:2, 1:4), ans)
         ans = ABS(ans)
       ELSE
-        CALL QuadrangleArea3D(xij(1:3, 1:4), ans)
+        CALL Area3D_Quadrangle(xij(1:3, 1:4), ans)
       END IF
       ans = ans / 4.0_DFP
     END IF
@@ -1242,10 +1242,10 @@ CASE ("U")
   CASE ("Q")
     IF (PRESENT(xij)) THEN
       IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
-        CALL QuadrangleArea2D(xij(1:2, 1:4), ans)
+        CALL Area2D_Quadrangle(xij(1:2, 1:4), ans)
         ans = ABS(ans)
       ELSE
-        CALL QuadrangleArea3D(xij(1:3, 1:4), ans)
+        CALL Area3D_Quadrangle(xij(1:3, 1:4), ans)
       END IF
     END IF
   CASE DEFAULT
@@ -1260,10 +1260,10 @@ CASE ("Q")
 
   IF (PRESENT(xij)) THEN
     IF (SIZE(xij, 1) .EQ. 2_I4B) THEN
-      CALL QuadrangleArea2D(xij(1:2, 1:4), area0)
+      CALL Area2D_Quadrangle(xij(1:2, 1:4), area0)
       area0 = ABS(area0)
     ELSE
-      CALL QuadrangleArea3D(xij(1:3, 1:4), area0)
+      CALL Area3D_Quadrangle(xij(1:3, 1:4), area0)
     END IF
   ELSE
     RETURN

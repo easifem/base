@@ -35,10 +35,10 @@ Triangle rotation/sign code. Its `localFaces` output holds cyclic vertex
 identifiers. The oriented hierarchical overloads use the three-sign code with
 four boundary edge signs.
 
-`QuadArea2D` and `QuadrangleArea2D` are aliases and return signed area.
-`QuadArea3D` and `QuadrangleArea3D` use the midpoint parallelogram construction.
-The spatial example is planar and convex; it does not validate arbitrary warped
-or self-intersecting quadrilaterals. `Quadrangle_Quality` returns the measure
+`Area2D_Quadrangle` returns the signed area.
+`Area3D_Quadrangle` uses the midpoint parallelogram construction.
+The spatial examples are planar and convex; they do not validate arbitrary warped
+or self-intersecting quadrilaterals. `Quality_Quadrangle` returns the measure
 that a member of `QualityMeasure` selects.
 
 ## Polynomial spaces and layouts

@@ -71,7 +71,7 @@ USE ReferenceQuadrangle_Method, ONLY: GetEdgeConnectivity_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: GetFaceConnectivity_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: GetFaceElemType_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: Measure_Simplex_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: Quadrangle_quality
+USE ReferenceQuadrangle_Method, ONLY: Quality_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: RefCoord_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalNodesInElement_Quadrangle
@@ -776,7 +776,7 @@ CLASS IS (ReferenceLine_)
 CLASS IS (ReferenceTriangle_)
   ans = Quality_Triangle(refelem, xij, measure)
 CLASS IS (ReferenceQuadrangle_)
-  ans = Quadrangle_quality(refelem, xij, measure)
+  ans = Quality_Quadrangle(refelem, xij, measure)
 CLASS IS (ReferenceTetrahedron_)
   ans = Tetrahedron_quality(refelem, xij, measure)
 CLASS IS (ReferencePrism_)
@@ -794,7 +794,7 @@ CLASS DEFAULT
   CASE (TypeElemNameOpt%triangle)
     ans = Quality_Triangle(refelem, xij, measure)
   CASE (TypeElemNameOpt%quadrangle)
-    ans = Quadrangle_quality(refelem, xij, measure)
+    ans = Quality_Quadrangle(refelem, xij, measure)
   CASE (TypeElemNameOpt%tetrahedron)
     ans = Tetrahedron_quality(refelem, xij, measure)
   CASE (TypeElemNameOpt%hexahedron)

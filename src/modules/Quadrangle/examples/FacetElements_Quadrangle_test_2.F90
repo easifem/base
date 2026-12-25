@@ -11,7 +11,7 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: LGT
 USE GlobalData, ONLY: Quadrangle9
 USE ReferenceQuadrangle_Method, ONLY: FacetElements_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: HighorderElement_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: HighOrderElement_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -21,7 +21,7 @@ TYPE(ReferenceElement_) :: high, fromElem(4), fromType(4)
 INTEGER(I4B) :: ii
 
 ref = ReferenceQuadrangle(nsd=2_I4B)
-CALL HighorderElement_Quadrangle(refelem=ref, order=2_I4B, obj=high, &
+CALL HighOrderElement_Quadrangle(refelem=ref, order=2_I4B, obj=high, &
                                  ipType=Equidistance)
 CALL FacetElements_Quadrangle(refelem=high, ans=fromElem)
 CALL FacetElements_Quadrangle(elemType=Quadrangle9, nsd=2_I4B, &

@@ -107,7 +107,7 @@ IF (ALLOCATED(con)) DEALLOCATE (con)
 END PROCEDURE FacetTopology_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                    TotalEntities_Quadrangle
+!                                                   TotalEntities_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalEntities_Quadrangle
@@ -116,7 +116,7 @@ ans(1) = TotalNodesInElement_Quadrangle(elemType)
 END PROCEDURE TotalEntities_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                              TotalNodesInElement_Quadrangle
+!                                             TotalNodesInElement_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalNodesInElement_Quadrangle
@@ -149,7 +149,7 @@ END SELECT
 END PROCEDURE TotalNodesInElement_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                     ElementOrder_Quadrangle
+!                                                    ElementOrder_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ElementOrder_Quadrangle
@@ -215,7 +215,7 @@ END SELECT
 END PROCEDURE ElementType_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                    FacetElements_Quadrangle
+!                                                   FacetElements_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Quadrangle1
@@ -262,7 +262,7 @@ CALL DEALLOCATE (topo)
 END PROCEDURE FacetElements_Quadrangle1
 
 !----------------------------------------------------------------------------
-!                                                    FacetElements_Quadrangle
+!                                                   FacetElements_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Quadrangle2
@@ -307,10 +307,10 @@ IF (ALLOCATED(edgeCon)) DEALLOCATE (edgeCon)
 END PROCEDURE FacetElements_Quadrangle2
 
 !----------------------------------------------------------------------------
-!                                                             Quadranglename1
+!                                            ElementTypeFromOrder_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Quadranglename1
+MODULE PROCEDURE ElementTypeFromOrder_Quadrangle
 SELECT CASE (order)
 CASE (1)
   ans = TypeQuadrangleNameOpt%Quadrangle
@@ -335,13 +335,13 @@ CASE (10)
 CASE DEFAULT
   ans = 0
 END SELECT
-END PROCEDURE Quadranglename1
+END PROCEDURE ElementTypeFromOrder_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                                  Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Initiate_ref_Quadrangle
+MODULE PROCEDURE Initiate_Ref_Quadrangle
 REAL(DFP) :: unit_xij(2, 4), biunit_xij(2, 4)
 CALL DEALLOCATE (obj)
 
@@ -389,31 +389,31 @@ obj%topology(6) = ReferenceTopology([2, 3], TypeElemNameOpt%Line)
 obj%topology(7) = ReferenceTopology([3, 4], TypeElemNameOpt%Line)
 obj%topology(8) = ReferenceTopology([4, 1], TypeElemNameOpt%Line)
 obj%topology(9) = ReferenceTopology([1, 2, 3, 4], TypeElemNameOpt%Quadrangle)
-obj%highorderElement => highorderElement_Quadrangle
-END PROCEDURE Initiate_ref_Quadrangle
+obj%highorderElement => HighOrderElement_Quadrangle
+END PROCEDURE Initiate_Ref_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                       ReferenceQuadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE reference_Quadrangle
-CALL initiate_ref_quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
-END PROCEDURE reference_Quadrangle
+MODULE PROCEDURE Reference_Quadrangle
+CALL Initiate_Ref_Quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                               ReferenceQuadrangle_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE reference_Quadrangle_Pointer
+MODULE PROCEDURE Reference_Quadrangle_Pointer
 ALLOCATE (obj)
-CALL initiate_ref_quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
-END PROCEDURE reference_Quadrangle_Pointer
+CALL Initiate_Ref_Quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Quadrangle_Pointer
 
 !----------------------------------------------------------------------------
 !                                                            LagrangeElement
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE highorderElement_Quadrangle
+MODULE PROCEDURE HighOrderElement_Quadrangle
 INTEGER(I4B) :: NNS, I
 INTEGER(I4B), ALLOCATABLE :: aintvec(:)
 
@@ -428,7 +428,7 @@ CASE DEFAULT
   NNS = LagrangeDOF_Quadrangle(order=order)
   obj%entityCounts = [NNS, 4, 1, 0]
   obj%xidimension = 2
-  obj%name = QuadrangleName(order=order)
+  obj%name = ElementTypeFromOrder_Quadrangle(order=order)
   obj%order = order
   obj%NSD = refelem%NSD
   ALLOCATE (obj%topology(SUM(obj%entityCounts)))
@@ -462,7 +462,7 @@ CASE DEFAULT
   obj%highOrderElement => refelem%highOrderElement
   obj%interpolationPointType = ipType
 END SELECT
-END PROCEDURE highorderElement_Quadrangle
+END PROCEDURE HighOrderElement_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                              MeasureSimplex
@@ -470,17 +470,17 @@ END PROCEDURE highorderElement_Quadrangle
 
 MODULE PROCEDURE Measure_Simplex_Quadrangle
 IF (refelem%NSD .EQ. 2) THEN
-  CALL QuadArea2D(xij(1:2, 1:4), Ans)
+  CALL Area2D_Quadrangle(xij(1:2, 1:4), Ans)
 ELSE
-  CALL QuadArea3D(xij(1:3, 1:4), Ans)
+  CALL Area3D_Quadrangle(xij(1:3, 1:4), Ans)
 END IF
 END PROCEDURE Measure_Simplex_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                         Quadrangle_Quality
+!                                                         Quality_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Quadrangle_Quality
+MODULE PROCEDURE Quality_Quadrangle
 INTEGER(I4B) :: nsd, k, kn, kp
 REAL(DFP) :: x(3, 4), a(3), b(3), n(3), la, lb, nn, areal
 REAL(DFP) :: elen(4), sj(4), ang(4)
@@ -563,13 +563,13 @@ PURE FUNCTION Cross(u, v) RESULT(w)
   w(3) = u(1) * v(2) - u(2) * v(1)
 END FUNCTION Cross
 
-END PROCEDURE Quadrangle_Quality
+END PROCEDURE Quality_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                                 QuadArea3D
+!                                                          Area3D_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE QuadArea3D
+MODULE PROCEDURE Area3D_Quadrangle
 REAL(DFP) :: p(3, 4)
 ! Define a parallelogram by averaging consecutive vertices.
 p(1:3, 1:3) = (q(1:3, 1:3) + q(1:3, 2:4)) / 2.0_DFP
@@ -578,13 +578,13 @@ p(1:3, 4) = (q(1:3, 4) + q(1:3, 1)) / 2.0_DFP
 CALL PARALLELOGRAMAREA3D(p, ans)
 ! The quadrilateral's area is twice that of the parallelogram.
 ans = 2.0_DFP * ans
-END PROCEDURE QuadArea3D
+END PROCEDURE Area3D_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                                 QuadArea2D
+!                                                          Area2D_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE QuadArea2D
+MODULE PROCEDURE Area2D_Quadrangle
 INTEGER(I4B), PARAMETER :: dim_num = 2
 REAL(DFP) :: area_triangle
 REAL(DFP) :: t(dim_num, 3)
@@ -600,7 +600,7 @@ t(1:dim_num, 1:3) = RESHAPE( &
   & [dim_num, 3])
 CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
-END PROCEDURE QuadArea2D
+END PROCEDURE Area2D_Quadrangle
 
 !----------------------------------------------------------------------------
 !
@@ -645,10 +645,10 @@ PURE SUBROUTINE PARALLELOGRAMAREA3D(p, ans)
 END SUBROUTINE PARALLELOGRAMAREA3D
 
 !----------------------------------------------------------------------------
-!                                                        RefQuadrangleCoord
+!                                                        RefCoord_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE RefQuadrangleCoord
+MODULE PROCEDURE RefCoord_Quadrangle
 CHARACTER(1) :: astr
 astr = refQuadrangle(1:1)
 
@@ -661,10 +661,10 @@ CASE DEFAULT
   ans(1, 1:4) = [-1.0_DFP, 1.0_DFP, 1.0_DFP, -1.0_DFP]
   ans(2, 1:4) = [-1.0_DFP, -1.0_DFP, 1.0_DFP, 1.0_DFP]
 END SELECT
-END PROCEDURE RefQuadrangleCoord
+END PROCEDURE RefCoord_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                              GetEdgeConnectivity_Quadrangle
+!                                             GetEdgeConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Quadrangle
@@ -738,7 +738,7 @@ sorted_face(3) = localFaces0(3)
 
 ! pb and pd are the positions in face of the two neighbours of the
 ! smallest vertex; pb holds the smaller one
-IF (localFaces0(2) .LT. LOCALFACES0(4)) THEN
+IF (localFaces0(2) .LT. localFaces0(4)) THEN
   sorted_face(2) = localFaces0(2)
   sorted_face(4) = localFaces0(4)
   pb = a(2)

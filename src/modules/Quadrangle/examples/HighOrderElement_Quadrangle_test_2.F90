@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph.D.
 ! date: 2026-11-20
-! summary: Testing HighorderElement_Quadrangle for a cubic element: name,
+! summary: Testing HighOrderElement_Quadrangle for a cubic element: name,
 ! entity counts, edge topology and interpolation point type
 
 PROGRAM main
@@ -9,8 +9,8 @@ USE BaseType, ONLY: ReferenceQuadrangle_
 USE GlobalData, ONLY: GaussLegendreLobatto
 USE GlobalData, ONLY: I4B
 USE ReferenceQuadrangle_Method, ONLY: GetEdgeConnectivity_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: HighorderElement_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: QuadrangleName
+USE ReferenceQuadrangle_Method, ONLY: HighOrderElement_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: ElementTypeFromOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -19,12 +19,12 @@ TYPE(ReferenceQuadrangle_) :: ref
 TYPE(ReferenceElement_) :: high
 
 ref = ReferenceQuadrangle(nsd=2_I4B)
-CALL HighorderElement_Quadrangle(refelem=ref, order=3_I4B, obj=high, &
+CALL HighOrderElement_Quadrangle(refelem=ref, order=3_I4B, obj=high, &
                                  ipType=GaussLegendreLobatto)
 
 ! Test 1: name, order and entity counts
 BLOCK
-  CALL OK(high%name .EQ. QuadrangleName(order=3_I4B), &
+  CALL OK(high%name .EQ. ElementTypeFromOrder_Quadrangle(order=3_I4B), &
           "order=3: element name")
   CALL OK(high%order .EQ. 3, "order=3: element order")
   CALL OK(ALL(high%entityCounts .EQ. [16, 4, 1, 0]), &

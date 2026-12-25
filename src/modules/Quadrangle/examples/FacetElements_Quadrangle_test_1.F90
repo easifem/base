@@ -10,7 +10,7 @@ USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Quadrangle9
 USE ReferenceQuadrangle_Method, ONLY: FacetElements_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: HighorderElement_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: HighOrderElement_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -35,7 +35,7 @@ END BLOCK
 BLOCK
   TYPE(ReferenceElement_) :: facets(4)
 
-  CALL HighorderElement_Quadrangle(refelem=ref, order=2_I4B, obj=high, &
+  CALL HighOrderElement_Quadrangle(refelem=ref, order=2_I4B, obj=high, &
                                    ipType=Equidistance)
   CALL FacetElements_Quadrangle(refelem=high, ans=facets)
   CALL OK(ALL(facets%order .EQ. 2), "quadratic: facet order is 2")
