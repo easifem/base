@@ -612,6 +612,108 @@ CALL PolyhedronVolume3D(coord=xij(1:3, 1:8), order_max=tvert, &
 END PROCEDURE Volume3D_Hexahedron
 
 !----------------------------------------------------------------------------
+!                                                   Contains_Point_Hexahedron
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Hexahedron
+REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
+REAL(DFP), PARAMETER :: zero = 10.0_DFP * EPSILON(1.0_DFP)
+!! a smaller relative volume is only rounding error
+REAL(DFP) :: vert(3, 8), biunit(3, 8), low(3), high(3), length, y(3), &
+             jac(3, 3), vol
+INTEGER(I4B) :: ii
+
+ans = .FALSE.
+vert = xij(1:3, 1:8)
+
+low = MINVAL(vert, dim=2)
+high = MAXVAL(vert, dim=2)
+length = MAXVAL(high - low)
+
+IF (ANY(x(1:3) .LT. low - tol * length)) RETURN
+IF (ANY(x(1:3) .GT. high + tol * length)) RETURN
+
+biunit = RefCoord_Hexahedron("BIUNIT")
+
+! Jacobian at the centre
+CALL Map(xi=[0.0_DFP, 0.0_DFP, 0.0_DFP], y=y, jac=jac)
+vol = DOT_PRODUCT(jac(:, 1), VectorProduct(jac(:, 2), jac(:, 3)))
+IF (ABS(vol) .LE. zero * length**3) RETURN
+
+ans = Search([0.0_DFP, 0.0_DFP, 0.0_DFP])
+IF (ans) RETURN
+
+! second start, on the side of the nearest vertex
+ii = MINLOC(SUM((vert - SPREAD(x(1:3), 2, 8))**2, dim=1), dim=1)
+ans = Search(0.5_DFP * biunit(:, ii))
+
+CONTAINS
+
+! Newton iterations from xi0; true if x is in the hexahedron
+PURE FUNCTION Search(xi0) RESULT(isok)
+  REAL(DFP), INTENT(IN) :: xi0(3)
+  !! first reference coordinates
+  LOGICAL(LGT) :: isok
+  !! true if a point of the hexahedron lies at x
+
+  INTEGER(I4B), PARAMETER :: maxIter = 30
+  REAL(DFP), PARAMETER :: maxXi = 1.0E+6_DFP
+  REAL(DFP) :: xi(3), r(3), c23(3), vol0, y0(3), jac0(3, 3)
+  INTEGER(I4B) :: iter
+
+  isok = .FALSE.
+  xi = xi0
+
+  DO iter = 1, maxIter
+    ! nearest point of the biunit hexahedron
+    CALL Map(xi=MAX(-1.0_DFP, MIN(1.0_DFP, xi)), y=y0, jac=jac0)
+    isok = NORM2(x(1:3) - y0) .LE. tol * length
+    IF (isok) RETURN
+
+    CALL Map(xi=xi, y=y0, jac=jac0)
+    r = x(1:3) - y0
+    ! converged to a point outside the hexahedron
+    IF (NORM2(r) .LE. 1.0E-4_DFP * tol * length) RETURN
+
+    c23 = VectorProduct(jac0(:, 2), jac0(:, 3))
+    vol0 = DOT_PRODUCT(jac0(:, 1), c23)
+    IF (ABS(vol0) .LE. zero * PRODUCT(NORM2(jac0, dim=1))) RETURN
+
+    xi(1) = xi(1) + DOT_PRODUCT(r, c23) / vol0
+    xi(2) = xi(2) &
+            + DOT_PRODUCT(r, VectorProduct(jac0(:, 3), jac0(:, 1))) / vol0
+    xi(3) = xi(3) &
+            + DOT_PRODUCT(r, VectorProduct(jac0(:, 1), jac0(:, 2))) / vol0
+    IF (MAXVAL(ABS(xi)) .GT. maxXi) RETURN
+  END DO
+END FUNCTION Search
+
+! Maps reference coordinates to the hexahedron
+PURE SUBROUTINE Map(xi, y, jac)
+  REAL(DFP), INTENT(IN) :: xi(3)
+  !! coordinates in the biunit hexahedron
+  REAL(DFP), INTENT(OUT) :: y(3)
+  !! point of the hexahedron
+  REAL(DFP), INTENT(OUT) :: jac(3, 3)
+  !! derivatives of y, column j is the derivative in direction j
+
+  REAL(DFP) :: t(3), n(8), dn(8, 3)
+  INTEGER(I4B) :: jj
+
+  DO jj = 1, 8
+    t = 1.0_DFP + biunit(:, jj) * xi
+    n(jj) = 0.125_DFP * t(1) * t(2) * t(3)
+    dn(jj, 1) = 0.125_DFP * biunit(1, jj) * t(2) * t(3)
+    dn(jj, 2) = 0.125_DFP * biunit(2, jj) * t(1) * t(3)
+    dn(jj, 3) = 0.125_DFP * biunit(3, jj) * t(1) * t(2)
+  END DO
+  y = MATMUL(vert, n)
+  jac = MATMUL(vert, dn)
+END SUBROUTINE Map
+
+END PROCEDURE Contains_Point_Hexahedron
+
+!----------------------------------------------------------------------------
 !                                                       RefCoord_Hexahedron
 !----------------------------------------------------------------------------
 
