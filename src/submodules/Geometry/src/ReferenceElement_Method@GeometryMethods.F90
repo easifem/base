@@ -322,8 +322,7 @@ CASE (TypeElemNameOpt%quadrangle)
                                                 order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Quadrangle(con=faceCon, opt=faceOpt, &
-                                                order=order)
+  IF (isok) CALL GetFaceConnectivity_Quadrangle(con=faceCon, order=order)
 
   CALL GetFaceElemType_Quadrangle(faceElemType=faceElemType, &
                                   tFaceNodes=tFaceNodes, elemType=elemType)
@@ -582,8 +581,8 @@ CASE (TypeElemNameOpt%triangle)
 
 CASE (TypeElemNameOpt%quadrangle)
 
-  CALL GetFaceConnectivity_Quadrangle(con=con, opt=opt, order=order, &
-                                      nrow=nrow, ncol=ncol)
+  CALL GetFaceConnectivity_Quadrangle(con=con, order=order, nrow=nrow, &
+                                      ncol=ncol)
 
 CASE (TypeElemNameOpt%tetrahedron)
 

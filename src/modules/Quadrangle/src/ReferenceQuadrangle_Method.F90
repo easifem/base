@@ -28,22 +28,15 @@
 ! 3. get the edge and face connectivity;
 ! 4. build the edge elements and topology;
 ! 5. compute the area of a quadrangle.
-!
-! `DEFAULT_OPT_QUADRANGLE_EDGE_CON` sets the default edge numbering.
-! It is 2 by default. The edges are then [1,2], [2,3], [3,4], [4,1].
-! Define `QUADRANGLE_EDGE_CON_DEFAULT_OPT_1` at compile time to get
-! [1,2], [4,3], [1,4], [2,3] instead.
 
 MODULE ReferenceQuadrangle_Method
-USE GlobalData, ONLY: DFP
-USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: ReferenceQuadrangle_
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceTopology_
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: Initiate
@@ -60,7 +53,6 @@ PUBLIC :: GetFaceConnectivity_Quadrangle
 PUBLIC :: RefCoord_Quadrangle
 PUBLIC :: FaceShapeMetaData_Quadrangle
 PUBLIC :: FacetElements_Quadrangle
-PUBLIC :: DEFAULT_OPT_QUADRANGLE_EDGE_CON
 PUBLIC :: ElementOrder_Quadrangle
 PUBLIC :: ElementType_Quadrangle
 PUBLIC :: TotalNodesInElement_Quadrangle
@@ -76,15 +68,6 @@ INTEGER(I4B), PUBLIC, PARAMETER :: HelpFaceData_Quadrangle(3, 4) = &
                                            4, 1, 2, &
                                            1, 2, 3 &
                                            ], [3, 4])
-
-#ifdef QUADRANGLE_EDGE_CON_DEFAULT_OPT_1
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_QUADRANGLE_EDGE_CON = 1_I4B
-!! This means edges are [1,2], [4,3], [1,4], [2, 3]
-#else
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_QUADRANGLE_EDGE_CON = 2_I4B
-!! This means edges are [1,2], [2,3], [3,4], [4,1]
-!! This is default option
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -124,8 +107,8 @@ END INTERFACE
 ! For each edge, it picks the edge nodes out of `nptrs`.
 ! It then sets the dimension to 1 and the name to the line element
 ! of the same order.
-! The edges follow the default edge connectivity of this module.
-! See [[GetEdgeConnectivity_Quadrangle]].
+! The edges are [1,2], [2,3], [3,4] and [4,1].
+! See [[GetFaceConnectivity_Quadrangle]].
 !
 ! @note
 ! The caller must allocate `ans` with at least four entries.
@@ -302,8 +285,8 @@ END INTERFACE FacetElements_Quadrangle
 ! Each edge is a line element with the same order as the quadrangle.
 ! The edge nodes use equidistant interpolation points.
 ! Each edge stores `nsd` as its spatial dimension.
-! The edges follow the default edge connectivity of this module.
-! See [[GetEdgeConnectivity_Quadrangle]].
+! The edges are [1,2], [2,3], [3,4] and [4,1].
+! See [[GetFaceConnectivity_Quadrangle]].
 ! The last topology entry of each edge lists all nodes of the edge.
 ! The two end nodes come first, then the interior nodes.
 !
@@ -797,9 +780,8 @@ END INTERFACE
 ! [[GetEdgeConnectivity_Quadrangle]] with `opt = 2`.
 ! The vertex pairs are [1,2], [2,3], [3,4] and [4,1].
 !
-! @note
-! The argument `opt` is not used.
-! @endnote
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -808,14 +790,12 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Quadrangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Quadrangle(con, opt, order, &
-                                                        nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Quadrangle(con, order, nrow, &
+                                                        ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, one face per column
     !! the caller must allocate `con`
     !! it needs at least `order + 1` rows and 4 columns
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order of the element, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

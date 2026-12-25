@@ -11,7 +11,6 @@ USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalNodesInElement_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ElementTypeFromOrder_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: DEFAULT_OPT_QUADRANGLE_EDGE_CON
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 INTEGER(I4B) :: kind,counts(4)
@@ -26,6 +25,4 @@ CALL OK(ALL(counts == [4_I4B,4_I4B,1_I4B,0_I4B]), &
   "Node, edge, face and cell counts")
 CALL OK(ElementTypeFromOrder_Quadrangle(1_I4B) == kind, &
   "Order to element identifier")
-CALL OK(DEFAULT_OPT_QUADRANGLE_EDGE_CON == 1 .OR. &
-  DEFAULT_OPT_QUADRANGLE_EDGE_CON == 2, "Connectivity configuration")
 END PROGRAM main

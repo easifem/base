@@ -91,9 +91,7 @@ INTEGER(I4B), ALLOCATABLE :: con(:, :)
 
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(con, order + 1, 4)
-CALL GetEdgeConnectivity_Quadrangle(con=con, &
-                                    opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, &
-                                    order=order)
+CALL GetFaceConnectivity_Quadrangle(con=con, order=order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 4
@@ -271,9 +269,7 @@ INTEGER(I4B), ALLOCATABLE :: edgeCon(:, :)
 
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(edgeCon, order + 1, 4)
-CALL GetEdgeConnectivity_Quadrangle(con=edgeCon, &
-                                    opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, &
-                                    order=order)
+CALL GetFaceConnectivity_Quadrangle(con=edgeCon, order=order)
 !! The edges are accordign to gmsh
 !! [1,2], [2,3], [3,4], [4,1]
 

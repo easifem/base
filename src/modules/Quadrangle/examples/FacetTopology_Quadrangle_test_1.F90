@@ -26,8 +26,7 @@ BLOCK
 END BLOCK
 
 ! Test 2: edges pick the global numbers of [1,2,5], [2,3,6], [3,4,7],
-! [4,1,8]. This is the default edge numbering,
-! DEFAULT_OPT_QUADRANGLE_EDGE_CON = 2.
+! [4,1,8]. This is the numbering of GetFaceConnectivity_Quadrangle.
 BLOCK
   CALL OK(ALL(topo(1)%nptrs .EQ. [10, 20, 50]), "edge 1 nodes")
   CALL OK(ALL(topo(2)%nptrs .EQ. [20, 30, 60]), "edge 2 nodes")

@@ -60,7 +60,6 @@ explicitly labeled; they do not validate the affected numerical backends.
 | --- | --- |
 | `area2d_quadrangle` | [Area2D_Quadrangle_test_1.F90](Area2D_Quadrangle_test_1.F90) |
 | `area3d_quadrangle` | [Area3D_Quadrangle_test_1.F90](Area3D_Quadrangle_test_1.F90) |
-| `default_opt_quadrangle_edge_con` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `elementname_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `elementorder_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `elementtype_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
