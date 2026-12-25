@@ -942,7 +942,6 @@ CASE (1_I4B)
   END DO
 
 CASE (2_I4B)
-  !! For Lagrangian polynomial
   con(1:2, 1) = [1, 2]
   con(1:2, 2) = [2, 3]
   con(1:2, 3) = [3, 1]

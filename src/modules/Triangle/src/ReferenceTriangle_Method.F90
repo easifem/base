@@ -1564,10 +1564,14 @@ END INTERFACE Area2D_Triangle
 !
 ! The option `opt` selects the numbering.
 !
-! 1. If `opt` is 1, the edges are [1,2], [1,3] and [2,3].
-!    This is the hierarchical numbering and the default.
-! 2. If `opt` is 2, the edges are [1,2], [2,3] and [3,1].
-!    This is the Lagrange numbering.
+! 1. If `opt` is 1, the edges are [1,2], [1,3] and [2,3]. This is the
+!    default. Each edge goes from the lower to the higher vertex number.
+! 2. If `opt` is 2, the edges are [1,2], [2,3] and [3,1]. This is the order
+!    of [[GetFaceConnectivity_Triangle]], and of the edge functions in the
+!    hierarchical basis, see [[EdgeBasis_Triangle]].
+!
+! The numbers of the nodes inside an edge do not depend on `opt`. They
+! follow the edges [1,2], [2,3] and [3,1].
 !
 ! The routine sets `nrow` to `order + 1` and `ncol` to 3.
 !
@@ -1593,8 +1597,8 @@ INTERFACE
     !! Column `j` holds the local node numbers of edge `j`.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! Numbering option, 1 or 2. Default 1.
-    !! 1 gives [1,2], [1,3], [2,3] for the hierarchical basis.
-    !! 2 gives [1,2], [2,3], [3,1] for the Lagrange basis.
+    !! 1 gives [1,2], [1,3], [2,3].
+    !! 2 gives [1,2], [2,3], [3,1].
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! Polynomial order of the element. Default 1.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
