@@ -724,7 +724,7 @@ END INTERFACE
 ! @endnote
 !
 ! Changes:
-!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !

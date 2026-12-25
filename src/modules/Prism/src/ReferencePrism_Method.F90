@@ -661,7 +661,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
-!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !

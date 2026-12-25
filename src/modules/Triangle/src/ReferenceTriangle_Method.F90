@@ -1585,7 +1585,7 @@ END INTERFACE Area2D_Triangle
 !
 ! Changes:
 !   - 2026-12-10: Fixed the numbers of the edge nodes for order 3 and above
-!  - 2026-12-25: Removed the argument `opt`. The result is the
+!   - 2026-12-25: Removed the argument `opt`. The result is the
 !     one of `opt = 1`, the old default.
 !
 ! Examples

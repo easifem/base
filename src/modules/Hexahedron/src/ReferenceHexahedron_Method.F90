@@ -668,7 +668,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2024-03-22: Shion Shimizu revised the routine
-!  - 2026-12-25: Removed the argument `opt`, which had no effect.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
