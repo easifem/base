@@ -34,6 +34,7 @@ PUBLIC :: ReferencePyramid_Pointer
 PUBLIC :: HighOrderElement_Pyramid
 PUBLIC :: Measure_Simplex_Pyramid
 PUBLIC :: Quality_Pyramid
+PUBLIC :: Contains_Point_Pyramid
 PUBLIC :: GetEdgeConnectivity_Pyramid
 PUBLIC :: GetFaceConnectivity_Pyramid
 PUBLIC :: RefCoord_Pyramid
@@ -470,6 +471,47 @@ INTERFACE
     REAL(DFP) :: Ans
     !! volume of the pyramid
   END FUNCTION Measure_Simplex_Pyramid
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                      Contains_Point_Pyramid
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a pyramid
+!
+! Returns true if the point `x` lies in the pyramid. The vertices are the
+! first five columns of `xij`. The routine ignores the other columns, so
+! the edges are straight also for a high-order element. The base can be
+! warped. The pyramid can have either orientation.
+!
+! The pyramid is a hexahedron in which the four top vertices are the same
+! point, the apex. The routine passes the vertices
+! `[1, 2, 3, 4, 5, 5, 5, 5]` to [[Contains_Point_Hexahedron]].
+! That routine describes the method, the tolerance and the limits. A point
+! on a face is in the pyramid. If the volume is zero, the result is false.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the pyramid
+!
+! Examples
+!
+! - [test 1](|base|Pyramid/examples/Contains_Point_Pyramid_test_1.F90)
+!
+! See also: [[Contains_Point_Hexahedron]], [[RefCoord_Pyramid]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Pyramid(refelem, xij, x) RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference pyramid; its data is not used
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column, at least 3 by 5
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least 3 entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the pyramid
+  END FUNCTION Contains_Point_Pyramid
 END INTERFACE
 
 !----------------------------------------------------------------------------
