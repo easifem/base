@@ -970,10 +970,12 @@ END INTERFACE ContainsLine
 ! the routine works in 2D. Then it uses only the first two rows of `xij`
 ! and the first two entries of `x`.
 !
-! If `nsd` is 3, `x` must also be in the plane of the triangle. The test has
-! a tolerance of `SQRT(EPSILON(1.0_DFP))`, relative to the longest edge.
-! Because of this, a point on an edge is in the triangle. If the area of
-! the triangle is zero, the result is false.
+! The test has a tolerance of `SQRT(EPSILON(1.0_DFP))` on the barycentric
+! coordinates. Because of this, a point on an edge is in the triangle. If
+! the area of the triangle is zero, the result is false.
+!
+! If `nsd` is 3, `x` must also be in the plane of the triangle. Here the
+! tolerance is relative to the longest edge.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `x` lies in the triangle
@@ -986,11 +988,13 @@ END INTERFACE ContainsLine
 ! Changes:
 !
 !   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!   - 2026-12-25: Use the tolerance and the zero area check in 2D too
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Contains_Point_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/Contains_Point_Triangle_test_2.F90)
+! - [test 3](|base|Triangle/examples/Contains_Point_Triangle_test_3.F90)
 !
 ! See also: [[Barycentric]]
 

@@ -20,21 +20,20 @@
 ! summary: This submodule contains methods for [[ReferenceTriangle_]]
 
 SUBMODULE(ReferenceTriangle_Method) Methods
-USE BaseType, ONLY: QualityMeasure
-USE ReferenceElement_Method
-USE StringUtility
 USE ApproxUtility
 USE ArangeUtility
-USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle, &
-                                        LagrangeDOF_Triangle
-USE Triangle_Method
+USE BaseType, ONLY: QualityMeasure
+USE Display_Method
 USE InputUtility
-USE ReferenceLine_Method, ONLY: ElementType_Line, &
-                                ElementOrder_Line
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE MiscUtility, ONLY: Int2Str
-USE Display_Method
 USE ReallocateUtility
+USE ReferenceElement_Method
+USE ReferenceLine_Method, ONLY: ElementOrder_Line, ElementType_Line
+USE StringUtility
+USE Triangle_Method
+USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle, &
+                                        LagrangeDOF_Triangle
 
 ! USE BaseMethod
 IMPLICIT NONE
@@ -81,7 +80,7 @@ IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(con, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=con,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
+  & opt = DEFAULT_OPT_TRIANGLE_EDGE_CON, order = order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 3
@@ -205,9 +204,9 @@ TYPE(ReferenceTopology_) :: topo
 istart = refelem%entityCounts(1)
 
 ans(1)%xij = InterpolationPoint_Line(  &
-  & order=refelem%order, &
-  & ipType=refelem%interpolationPointType, &
-  & layout="VEFC")
+  & order = refelem%order, &
+  & ipType = refelem%interpolationPointType, &
+  & layout = "VEFC")
 
 ans(1)%interpolationPointType = refelem%interpolationPointType
 ans(1)%nsd = refelem%nsd
@@ -228,11 +227,11 @@ DO ii = 1, 3
   ALLOCATE (ans(ii)%topology(tsize + 1))
   DO jj = 1, tsize
     ans(ii)%topology(jj) = Referencetopology( &
-      & nptrs=topo%nptrs(jj:jj), name=Point)
+      & nptrs = topo%nptrs(jj:jj), name = Point)
   END DO
 
   ans(ii)%topology(tsize + 1) = Referencetopology( &
-    & nptrs=topo%nptrs, name=topo%name)
+    & nptrs = topo%nptrs, name = topo%name)
 END DO
 
 CALL DEALLOCATE (topo)
@@ -253,7 +252,7 @@ IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(facecon, order + 1, 3)
 CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
+  & opt = DEFAULT_OPT_TRIANGLE_EDGE_CON, order = order)
 !! The edges are accordign to gmsh
 !! [1,2], [2,3], [3,1]
 
@@ -264,9 +263,9 @@ DO ii = 1, 3
   ans(ii)%name = ElementType_Line("Line"//tostring(order + 1))
   ans(ii)%interpolationPointType = Equidistance
   ans(ii)%xij = InterpolationPoint_Line(  &
-    & order=ans(ii)%order, &
-    & ipType=ans(ii)%interpolationPointType, &
-    & layout="VEFC")
+    & order = ans(ii)%order, &
+    & ipType = ans(ii)%interpolationPointType, &
+    & layout = "VEFC")
 
   ans(ii)%nsd = nsd
   ans(ii)%entityCounts = [order + 1, 1, 0, 0]
@@ -274,7 +273,7 @@ DO ii = 1, 3
 
   DO jj = 1, order + 1
     ans(ii)%topology(jj) = Referencetopology(nptrs=facecon(jj:jj, ii),  &
-      & name=Point)
+      & name = Point)
   END DO
 
   ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(:, ii), &
@@ -301,9 +300,9 @@ biunit_xij = RefCoord_Triangle("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:2, 1:3)
-  IF (ALL(obj%xij(1:2, 1:3) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:2, 1:3) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:2, 1:3) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:2, 1:3) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -338,8 +337,8 @@ obj%topology(2) = Referencetopology([2], Point)
 obj%topology(3) = Referencetopology([3], Point)
 
 CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON,  &
-  & order=1)
+  & opt = DEFAULT_OPT_TRIANGLE_EDGE_CON,  &
+  & order = 1)
 
 DO ii = 1, 3
   obj%topology(3 + ii) = Referencetopology(facecon(1:2, ii), Line2)
@@ -378,10 +377,10 @@ INTEGER(I4B), ALLOCATABLE :: facecon(:, :)
 CALL DEALLOCATE (obj)
 
 obj%xij = InterpolationPoint_Triangle( &
-  & xij=refelem%xij(:, 1:3), &
-  & order=order, &
-  & ipType=ipType, &
-  & layout="VEFC")
+  & xij = refelem%xij(:, 1:3), &
+  & order = order, &
+  & ipType = ipType, &
+  & layout = "VEFC")
 
 obj%domainName = refelem%domainName
 obj%nsd = refelem%nsd
@@ -401,7 +400,7 @@ END DO
 
 CALL Reallocate(facecon, order + 1, obj%entityCounts(2))
 CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
+  & opt = DEFAULT_OPT_TRIANGLE_EDGE_CON, order = order)
 
 linetype = ElementType_Line("Line"//Int2Str(order + 1))
 ii = obj%entityCounts(1)
@@ -580,7 +579,7 @@ END PROCEDURE triangle_contains_line
 
 MODULE PROCEDURE triangle_contains_point
 REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
-REAL(DFP) :: xi(3), height
+REAL(DFP) :: xi(3), height, e1(2), e2(2), r(2), det
 
 IF (refelem%nsd .EQ. 3) THEN
   xi = Barycentric(refelem=refelem, xij=xij, x=x)
@@ -590,7 +589,18 @@ IF (refelem%nsd .EQ. 3) THEN
   ans = SUM(xi) .GT. 0.5_DFP .AND. ALL(xi .GE. -tol) .AND. &
         height .LE. tol * MAXVAL(EdgeLength(refelem=refelem, xij=xij))
 ELSE
-  ans = triangle_contains_point_2d_1(xij(1:2, 1:3), x(1:2))
+  e1 = xij(1:2, 2) - xij(1:2, 1)
+  e2 = xij(1:2, 3) - xij(1:2, 1)
+  r = x(1:2) - xij(1:2, 1)
+  ! twice the signed area of the triangle
+  det = e1(1) * e2(2) - e1(2) * e2(1)
+  ans = .FALSE.
+  IF (ABS(det) .GT. 0.0_DFP) THEN
+    xi(2) = (r(1) * e2(2) - r(2) * e2(1)) / det
+    xi(3) = (e1(1) * r(2) - e1(2) * r(1)) / det
+    xi(1) = 1.0_DFP - xi(2) - xi(3)
+    ans = ALL(xi .GE. -tol)
+  END IF
 END IF
 END PROCEDURE triangle_contains_point
 
@@ -749,7 +759,8 @@ END PROCEDURE triangle_get_nearest_point
 MODULE PROCEDURE triangle_random_point
 ! vertices of the unit triangle
 REAL(DFP), PARAMETER :: unit(2, 3) = RESHAPE( &
-  [0.0_DFP, 0.0_DFP, 1.0_DFP, 0.0_DFP, 0.0_DFP, 1.0_DFP], [2, 3])
+                        [0.0_DFP, 0.0_DFP, 1.0_DFP, 0.0_DFP, 0.0_DFP, &
+                         1.0_DFP], [2, 3])
 REAL(DFP) :: xi(2, n)
 INTEGER(I4B) :: seed0, ii
 
@@ -790,7 +801,7 @@ CASE (QualityMeasure%angleratio)
 
 CASE (QualityMeasure%radiusRatio)
   Ans = 2.0_DFP * InRadius(refelem=refelem, xij=xij) &
-    & / CircumRadius(refelem=refelem, xij=xij)
+    & /CircumRadius(refelem=refelem, xij=xij)
 
 CASE (QualityMeasure%edgeRatio)
   rvar = EdgeLength(refelem=refelem, xij=xij)
@@ -799,7 +810,7 @@ CASE (QualityMeasure%edgeRatio)
 CASE (QualityMeasure%aspectRatio)
   rvar = EdgeLength(refelem=refelem, xij=xij)
   Ans = MAXVAL(rvar) * SUM(rvar) &
-    & / (4.0_DFP * SQRT(3.0_DFP) * area(refelem=refelem, xij=xij))
+    & /(4.0_DFP * SQRT(3.0_DFP) * area(refelem=refelem, xij=xij))
 
 CASE (QualityMeasure%ScaledJacobian)
   rvar = EdgeLength(refelem=refelem, xij=xij)
@@ -808,7 +819,7 @@ CASE (QualityMeasure%ScaledJacobian)
   ans = 0.0_DFP
   IF (MINVAL(rvar) .GT. 0.0_DFP) THEN
     ans = 4.0_DFP * Area(refelem=refelem, xij=xij) &
-          / (SQRT(3.0_DFP) * MAXVAL(rvar))
+          /(SQRT(3.0_DFP) * MAXVAL(rvar))
   END IF
 
 CASE DEFAULT
