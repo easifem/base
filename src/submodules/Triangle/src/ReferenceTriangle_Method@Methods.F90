@@ -976,8 +976,37 @@ END PROCEDURE GetEdgeConnectivity_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Triangle
-CALL GetEdgeConnectivity_Triangle(con=con, opt=2_I4B, order=order, &
-                                  nrow=nrow, ncol=ncol)
+INTEGER(I4B) :: order0, ii, jj, iface
+
+order0 = Input(default=math%one_i, option=order)
+
+jj = 3
+
+IF (PRESENT(ncol)) ncol = 3
+IF (PRESENT(nrow)) nrow = 1 + order0
+
+con(1:2, 1) = [1, 2]
+con(1:2, 2) = [2, 3]
+con(1:2, 3) = [3, 1]
+
+iface = 1
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
+
+iface = 2
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
+
+iface = 3
+DO ii = 1, order0 - 1
+  jj = jj + 1
+  con(2 + ii, iface) = jj
+END DO
+
 END PROCEDURE GetFaceConnectivity_Triangle
 
 !----------------------------------------------------------------------------
