@@ -1,12 +1,11 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-28
-! summary: Testing RefHexahedronCoord (generic RefCoord_Hexahedron) for
-! the unit and biunit hexahedron
+! summary: Testing RefCoord_Hexahedron for the unit and biunit
+! hexahedron
 
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
-USE ReferenceHexahedron_Method, ONLY: RefHexahedronCoord
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -16,7 +15,7 @@ REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
 BLOCK
   REAL(DFP) :: xij(3, 8)
 
-  xij = RefHexahedronCoord("BIUNIT")
+  xij = RefCoord_Hexahedron("BIUNIT")
   CALL OK(ALL(ABS(xij(:, 1) - [-1.0_DFP, -1.0_DFP, -1.0_DFP]) .LT. tol), &
           "biunit: node 1 is (-1,-1,-1)")
   CALL OK(ALL(ABS(xij(:, 3) - [1.0_DFP, 1.0_DFP, -1.0_DFP]) .LT. tol), &
@@ -42,7 +41,7 @@ END BLOCK
 BLOCK
   REAL(DFP) :: xij(3, 8)
 
-  xij = RefHexahedronCoord("unit")
+  xij = RefCoord_Hexahedron("unit")
   CALL OK(ALL(ABS(xij(:, 7) - 1.0_DFP) .LT. tol), &
           "lower case unit: node 7 is (1,1,1)")
 END BLOCK

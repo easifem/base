@@ -35,7 +35,7 @@ USE QuadrangleInterpolationUtility, ONLY: LagrangeDOF_Quadrangle
 USE ReferenceHexahedron_Method, ONLY: GetEdgeConnectivity_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetFaceConnectivity_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetFaceElemType_Hexahedron
-USE ReferenceHexahedron_Method, ONLY: Hexahedron_quality
+USE ReferenceHexahedron_Method, ONLY: Quality_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: Measure_Simplex_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: TotalEntities_Hexahedron
@@ -363,8 +363,7 @@ CASE (TypeElemNameOpt%hexahedron)
                                                 order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Hexahedron(con=faceCon, opt=faceOpt, &
-                                                order=order, &
+  IF (isok) CALL GetFaceConnectivity_Hexahedron(con=faceCon, order=order, &
                                                 elemType=elemType)
 
   CALL GetFaceElemType_Hexahedron(faceElemType=faceElemType, &
@@ -589,7 +588,7 @@ CASE (TypeElemNameOpt%tetrahedron)
 
 CASE (TypeElemNameOpt%hexahedron)
 
-  CALL GetFaceConnectivity_Hexahedron(con=con, opt=opt, order=order, &
+  CALL GetFaceConnectivity_Hexahedron(con=con, order=order, &
                                       nrow=nrow, ncol=ncol, &
                                       elemType=elemType)
 
@@ -778,7 +777,7 @@ CLASS IS (ReferenceTetrahedron_)
 CLASS IS (ReferencePrism_)
   ans = Prism_quality(refelem, xij, measure)
 CLASS IS (ReferenceHexahedron_)
-  ans = Hexahedron_quality(refelem, xij, measure)
+  ans = Quality_Hexahedron(refelem, xij, measure)
 CLASS IS (ReferencePyramid_)
   ans = Pyramid_quality(refelem, xij, measure)
 CLASS DEFAULT
@@ -794,7 +793,7 @@ CLASS DEFAULT
   CASE (TypeElemNameOpt%tetrahedron)
     ans = Quality_Tetrahedron(refelem, xij, measure)
   CASE (TypeElemNameOpt%hexahedron)
-    ans = Hexahedron_quality(refelem, xij, measure)
+    ans = Quality_Hexahedron(refelem, xij, measure)
   CASE (TypeElemNameOpt%prism)
     ans = Prism_quality(refelem, xij, measure)
   CASE (TypeElemNameOpt%pyramid)

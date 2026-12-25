@@ -31,15 +31,13 @@ PRIVATE
 PUBLIC :: Initiate
 PUBLIC :: ReferenceHexahedron
 PUBLIC :: ReferenceHexahedron_Pointer
-PUBLIC :: HighorderElement_Hexahedron
+PUBLIC :: HighOrderElement_Hexahedron
 PUBLIC :: Measure_Simplex_Hexahedron
-PUBLIC :: Hexahedron_Quality
 PUBLIC :: Quality_Hexahedron
-PUBLIC :: HexahedronVolume3D
+PUBLIC :: Volume3D_Hexahedron
 PUBLIC :: GetEdgeConnectivity_Hexahedron
 PUBLIC :: GetFaceConnectivity_Hexahedron
 PUBLIC :: RefCoord_Hexahedron
-PUBLIC :: RefHexahedronCoord
 PUBLIC :: GetFaceElemType_Hexahedron
 PUBLIC :: FacetElements_Hexahedron
 PUBLIC :: ElementOrder_Hexahedron
@@ -48,13 +46,6 @@ PUBLIC :: TotalNodesInElement_Hexahedron
 PUBLIC :: TotalEntities_Hexahedron
 PUBLIC :: FacetTopology_Hexahedron
 PUBLIC :: ElementName_Hexahedron
-PUBLIC :: MaxOrder_Hexahedron
-
-#ifdef MAX_HEXAHEDRON_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Hexahedron = MAX_HEXAHEDRON_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Hexahedron = 2_I4B
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -428,15 +419,15 @@ END INTERFACE ReferenceHexahedron_Pointer
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_1.F90)
-! - [test 2](|base|Hexahedron/examples/HighorderElement_Hexahedron_test_2.F90)
+! - [test 1](|base|Hexahedron/examples/HighOrderElement_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/HighOrderElement_Hexahedron_test_2.F90)
 !   with Gauss-Legendre-Lobatto points
 !
 ! See also: [[GetEdgeConnectivity_Hexahedron]],
 ! [[GetFaceConnectivity_Hexahedron]]
 
 INTERFACE
-  MODULE SUBROUTINE HighorderElement_Hexahedron(refelem, order, obj, &
+  MODULE SUBROUTINE HighOrderElement_Hexahedron(refelem, order, obj, &
     & ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! linear hexahedron; its first 8 coordinates are the corners
@@ -446,7 +437,7 @@ INTERFACE
     !! the higher-order hexahedron; the routine clears it first
     INTEGER(I4B), INTENT(IN) :: ipType
     !! type of interpolation points
-  END SUBROUTINE HighorderElement_Hexahedron
+  END SUBROUTINE HighOrderElement_Hexahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -473,7 +464,7 @@ END INTERFACE
 ! - [test 2](|base|Hexahedron/examples/Measure_Simplex_Hexahedron_test_2.F90)
 !   with a high-order element
 !
-! See also: [[HexahedronVolume3D]]
+! See also: [[Volume3D_Hexahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Hexahedron(refelem, xij) RESULT(Ans)
@@ -488,7 +479,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                        Hexahedron_Quality
+!                                                        Quality_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -551,8 +542,8 @@ END INTERFACE
 !
 ! See also: [[Measure_Simplex_Hexahedron]], [[Prism_Quality]]
 
-INTERFACE Quality_Hexahedron
-  MODULE FUNCTION Hexahedron_Quality(refelem, xij, measure) RESULT(Ans)
+INTERFACE
+  MODULE FUNCTION Quality_Hexahedron(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference hexahedron; the routine does not use it
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -561,11 +552,11 @@ INTERFACE Quality_Hexahedron
     !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! quality of the hexahedron
-  END FUNCTION Hexahedron_Quality
-END INTERFACE Quality_Hexahedron
+  END FUNCTION Quality_Hexahedron
+END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                       HexahedronVolume3D
+!                                                       Volume3D_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -576,17 +567,17 @@ END INTERFACE Quality_Hexahedron
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/HexahedronVolume3D_test_1.F90)
+! - [test 1](|base|Hexahedron/examples/Volume3D_Hexahedron_test_1.F90)
 !
 ! See also: [[Measure_Simplex_Hexahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE HexahedronVolume3D(xij, ans)
+  MODULE PURE SUBROUTINE Volume3D_Hexahedron(xij, ans)
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates, size (3, 8) at least
     REAL(DFP), INTENT(OUT) :: ans
     !! volume
-  END SUBROUTINE HexahedronVolume3D
+  END SUBROUTINE Volume3D_Hexahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -669,6 +660,7 @@ END INTERFACE
 !   - 2026-12-10: The routine writes all nodes of the face, for every
 !     order. Before, it wrote only the vertices for `order` 3 and above.
 !     Added the optional argument `elemType`.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -683,13 +675,10 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Hexahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Hexahedron(con, opt, order, &
-                                                        nrow, ncol, elemType)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Hexahedron(con, order, nrow, &
+                                                        ncol, elemType)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity; column `j` holds the nodes of face `j`
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrangian approximation; the routine
-    !! does not use it
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
@@ -703,7 +692,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                       RefHexahedronCoord
+!                                                       RefCoord_Hexahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -727,18 +716,18 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|Hexahedron/examples/RefHexahedronCoord_test_1.F90)
-! - [test 2](|base|Hexahedron/examples/RefHexahedronCoord_test_2.F90)
+! - [test 1](|base|Hexahedron/examples/RefCoord_Hexahedron_test_1.F90)
+! - [test 2](|base|Hexahedron/examples/RefCoord_Hexahedron_test_2.F90)
 !   with other names
 
-INTERFACE RefCoord_Hexahedron
-  MODULE PURE FUNCTION RefHexahedronCoord(refHexahedron) RESULT(ans)
+INTERFACE
+  MODULE PURE FUNCTION RefCoord_Hexahedron(refHexahedron) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refHexahedron
     !! `"UNIT"` or `"BIUNIT"`; any other name means `"BIUNIT"`
     REAL(DFP) :: ans(3, 8)
     !! vertex coordinates; each column is one vertex
-  END FUNCTION RefHexahedronCoord
-END INTERFACE RefCoord_Hexahedron
+  END FUNCTION RefCoord_Hexahedron
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                        GetFaceElemType@GeometryMethods

@@ -382,7 +382,7 @@ jj = jj + obj%entityCounts(3)
 obj%topology(jj + 1) = ReferenceTopology( &
                        vol(:, 1), TypeHexahedronNameOpt%Hexahedron8)
 
-obj%highorderElement => HighorderElement_Hexahedron
+obj%highorderElement => HighOrderElement_Hexahedron
 END PROCEDURE Initiate_Ref_Hexahedron
 
 !----------------------------------------------------------------------------
@@ -408,7 +408,7 @@ END PROCEDURE Reference_Hexahedron_Pointer
 !                                                          highOrderElement
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HighorderElement_Hexahedron
+MODULE PROCEDURE HighOrderElement_Hexahedron
 INTEGER(I4B) :: ii, tFaceNodes(6), faceElemType(6), jj,  &
   & edgetype
 INTEGER(I4B), ALLOCATABLE :: edgecon(:, :), facecon(:, :)
@@ -474,21 +474,21 @@ obj%topology(jj + 1) = ReferenceTopology( &
 IF (ALLOCATED(edgecon)) DEALLOCATE (edgecon)
 IF (ALLOCATED(facecon)) DEALLOCATE (facecon)
 
-END PROCEDURE HighorderElement_Hexahedron
+END PROCEDURE HighOrderElement_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                                              MeasureSimplex
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Hexahedron
-CALL HexahedronVolume3D(xij=xij, ans=ans)
+CALL Volume3D_Hexahedron(xij=xij, ans=ans)
 END PROCEDURE Measure_Simplex_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                          Hexahedron_Quality
+!                                                          Quality_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Hexahedron_Quality
+MODULE PROCEDURE Quality_Hexahedron
 INTEGER(I4B), PARAMETER :: corners(3, 8) = RESHAPE( &
                            [2, 4, 5, 3, 1, 6, 4, 2, 7, 1, 3, 8, &
                             8, 6, 1, 5, 7, 2, 6, 8, 3, 7, 5, 4], [3, 8])
@@ -593,13 +593,13 @@ PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
   END IF
 END FUNCTION Dihedral
 
-END PROCEDURE Hexahedron_Quality
+END PROCEDURE Quality_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                       HexahedronVolume3D
+!                                                       Volume3D_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HexahedronVolume3D
+MODULE PROCEDURE Volume3D_Hexahedron
 INTEGER(I4B), PARAMETER :: tface = 6, tvert = 4
 INTEGER(I4B), PARAMETER :: order(tface) = tvert
 INTEGER(I4B) :: con(tvert, tface)
@@ -609,13 +609,13 @@ CALL GetFaceConnectivity_Hexahedron(con=con, order=1_I4B)
 CALL PolyhedronVolume3D(coord=xij(1:3, 1:8), order_max=tvert, &
                         face_num=tface, node=TRANSPOSE(con), &
                         node_num=8_I4B, order=order, ans=ans)
-END PROCEDURE HexahedronVolume3D
+END PROCEDURE Volume3D_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                       RefHexahedronCoord
+!                                                       RefCoord_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE RefHexahedronCoord
+MODULE PROCEDURE RefCoord_Hexahedron
 REAL(DFP) :: one, mone
 CHARACTER(1) :: astr
 
@@ -637,7 +637,7 @@ ans(3, 5:8) = one
 ans(1:2, 1:4) = RefCoord_Quadrangle(astr)
 ans(1:2, 5:8) = ans(1:2, 1:4)
 
-END PROCEDURE RefHexahedronCoord
+END PROCEDURE RefCoord_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                            GetEdgeConnectivity_Hexahedron

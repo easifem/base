@@ -17,7 +17,7 @@
 SUBMODULE(MappingUtility) Methods
 USE BaseType, ONLY: math => TypeMathOpt
 USE GlobalData, ONLY: LGT
-USE ReferenceHexahedron_Method, ONLY: HexahedronVolume3D
+USE ReferenceHexahedron_Method, ONLY: Volume3D_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceQuadrangle_Method, ONLY: Area2D_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: Area3D_Quadrangle
@@ -1300,9 +1300,9 @@ CASE ("B")
     ans = 0.125_DFP
   CASE ("H")
     IF (PRESENT(xij)) THEN
-      CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      CALL Volume3D_Hexahedron(xij(1:3, 1:8), ans)
       ans = ABS(ans)
-      CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
+      CALL Volume3D_Hexahedron(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
@@ -1316,9 +1316,9 @@ CASE ("U")
     ans = math%one
   CASE ("H")
     IF (PRESENT(xij)) THEN
-      CALL HexahedronVolume3D(xij(1:3, 1:8), ans)
+      CALL Volume3D_Hexahedron(xij(1:3, 1:8), ans)
       ans = ABS(ans)
-      CALL HexahedronVolume3D(RefCoord_Hexahedron(from), ans0)
+      CALL Volume3D_Hexahedron(RefCoord_Hexahedron(from), ans0)
       ans = ans / ans0
     END IF
   CASE DEFAULT
@@ -1332,7 +1332,7 @@ CASE ("H")
   END IF
 
   IF (PRESENT(xij)) THEN
-    CALL HexahedronVolume3D(xij(1:3, 1:8), ans0)
+    CALL Volume3D_Hexahedron(xij(1:3, 1:8), ans0)
     ans0 = ABS(ans0)
   ELSE
     RETURN
@@ -1340,7 +1340,7 @@ CASE ("H")
 
   SELECT CASE (UpperCase(to(1:1)))
   CASE ("B", "U")
-    CALL HexahedronVolume3D(RefCoord_Hexahedron(to), ans)
+    CALL Volume3D_Hexahedron(RefCoord_Hexahedron(to), ans)
     ans = ans / ans0
   CASE DEFAULT
   END SELECT

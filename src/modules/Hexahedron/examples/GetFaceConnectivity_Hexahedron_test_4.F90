@@ -16,7 +16,7 @@ USE GlobalData, ONLY: Quadrangle8
 USE ReferenceHexahedron_Method, ONLY: FacetElements_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: FacetTopology_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetFaceConnectivity_Hexahedron
-USE ReferenceHexahedron_Method, ONLY: HighorderElement_Hexahedron
+USE ReferenceHexahedron_Method, ONLY: HighOrderElement_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: ReferenceHexahedron
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -69,7 +69,7 @@ BLOCK
   TYPE(ReferenceElement_) :: high
 
   ref = ReferenceHexahedron(nsd=3_I4B)
-  CALL HighorderElement_Hexahedron( &
+  CALL HighOrderElement_Hexahedron( &
     refelem=ref, order=3_I4B, obj=high, &
     ipType=TypeInterpolationOpt%Equidistance)
   DO ii = 1, 6
