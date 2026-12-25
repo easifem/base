@@ -631,7 +631,7 @@ END INTERFACE OuterProd
 
 INTERFACE OuterProd_
   MODULE PURE SUBROUTINE OuterProd_5(a, b, anscoeff, scale, ans, &
-                                         dim1, dim2, dim3)
+                                     dim1, dim2, dim3)
     REAL(DFP), INTENT(IN) :: a(:)
     !! first operand, a vector
     REAL(DFP), INTENT(IN) :: b(:, :)
