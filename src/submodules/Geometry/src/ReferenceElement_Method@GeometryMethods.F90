@@ -55,7 +55,7 @@ USE ReferencePrism_Method, ONLY: GetEdgeConnectivity_Prism
 USE ReferencePrism_Method, ONLY: GetFaceConnectivity_Prism
 USE ReferencePrism_Method, ONLY: GetFaceElemType_Prism
 USE ReferencePrism_Method, ONLY: Measure_Simplex_Prism
-USE ReferencePrism_Method, ONLY: Prism_quality
+USE ReferencePrism_Method, ONLY: Quality_Prism
 USE ReferencePrism_Method, ONLY: RefCoord_Prism
 USE ReferencePrism_Method, ONLY: TotalEntities_Prism
 USE ReferencePrism_Method, ONLY: TotalNodesInElement_Prism
@@ -385,8 +385,7 @@ CASE (TypeElemNameOpt%prism)
                                            order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Prism(con=faceCon, opt=faceOpt, &
-                                           order=order)
+  IF (isok) CALL GetFaceConnectivity_Prism(con=faceCon, order=order)
 
   CALL GetFaceElemType_Prism(faceElemType=faceElemType, &
                              tFaceNodes=tFaceNodes, elemType=elemType)
@@ -594,7 +593,7 @@ CASE (TypeElemNameOpt%hexahedron)
 
 CASE (TypeElemNameOpt%prism)
 
-  CALL GetFaceConnectivity_Prism(con=con, opt=opt, order=order, &
+  CALL GetFaceConnectivity_Prism(con=con, order=order, &
                                  nrow=nrow, ncol=ncol)
 
 CASE (TypeElemNameOpt%pyramid)
@@ -775,7 +774,7 @@ CLASS IS (ReferenceQuadrangle_)
 CLASS IS (ReferenceTetrahedron_)
   ans = Quality_Tetrahedron(refelem, xij, measure)
 CLASS IS (ReferencePrism_)
-  ans = Prism_quality(refelem, xij, measure)
+  ans = Quality_Prism(refelem, xij, measure)
 CLASS IS (ReferenceHexahedron_)
   ans = Quality_Hexahedron(refelem, xij, measure)
 CLASS IS (ReferencePyramid_)
@@ -795,7 +794,7 @@ CLASS DEFAULT
   CASE (TypeElemNameOpt%hexahedron)
     ans = Quality_Hexahedron(refelem, xij, measure)
   CASE (TypeElemNameOpt%prism)
-    ans = Prism_quality(refelem, xij, measure)
+    ans = Quality_Prism(refelem, xij, measure)
   CASE (TypeElemNameOpt%pyramid)
     ans = Pyramid_quality(refelem, xij, measure)
   CASE DEFAULT

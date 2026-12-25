@@ -278,7 +278,7 @@ REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 CALL DEALLOCATE (obj)
 
 CALL GetEdgeConnectivity_Prism(con=p1p2, opt=1_I4B, order=1_I4B)
-CALL GetFaceConnectivity_Prism(con=lloop, opt=1_I4B, order=1_I4B)
+CALL GetFaceConnectivity_Prism(con=lloop, order=1_I4B)
 CALL GetFaceElemType_Prism(faceElemType=faceElemType, tFaceNodes=tFaceNodes)
 
 vol(:, 1) = Arange(1_I4B, tNodes)
@@ -457,10 +457,10 @@ CALL POLYHEDRONVOLUME3D(coord=XiJ(1:3, 1:6), &
 END PROCEDURE Measure_Simplex_Prism
 
 !----------------------------------------------------------------------------
-!                                                             Prism_Quality
+!                                                             Quality_Prism
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Prism_Quality
+MODULE PROCEDURE Quality_Prism
 INTEGER(I4B), PARAMETER :: corners(3, 6) = RESHAPE( &
                            [2, 3, 4, 3, 1, 5, 1, 2, 6, &
                             6, 5, 1, 4, 6, 2, 5, 4, 3], [3, 6])
@@ -568,7 +568,7 @@ PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
   END IF
 END FUNCTION Dihedral
 
-END PROCEDURE Prism_Quality
+END PROCEDURE Quality_Prism
 
 !----------------------------------------------------------------------------
 !                                                        PolyhedronVolume3D

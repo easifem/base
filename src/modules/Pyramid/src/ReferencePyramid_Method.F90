@@ -552,7 +552,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Pyramid/examples/Quality_Pyramid_test_1.F90)
 !
-! See also: [[Measure_Simplex_Pyramid]], [[Prism_Quality]]
+! See also: [[Measure_Simplex_Pyramid]], [[Quality_Prism]]
 
 INTERFACE Quality_Pyramid
   MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)

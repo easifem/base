@@ -540,7 +540,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Hexahedron/examples/Quality_Hexahedron_test_1.F90)
 !
-! See also: [[Measure_Simplex_Hexahedron]], [[Prism_Quality]]
+! See also: [[Measure_Simplex_Hexahedron]], [[Quality_Prism]]
 
 INTERFACE
   MODULE FUNCTION Quality_Hexahedron(refelem, xij, measure) RESULT(Ans)

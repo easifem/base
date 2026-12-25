@@ -35,7 +35,6 @@ PUBLIC :: ReferencePrism
 PUBLIC :: ReferencePrism_Pointer
 PUBLIC :: HighOrderElement_Prism
 PUBLIC :: Measure_Simplex_Prism
-PUBLIC :: Prism_Quality
 PUBLIC :: Quality_Prism
 PUBLIC :: GetEdgeConnectivity_Prism
 PUBLIC :: GetFaceConnectivity_Prism
@@ -48,13 +47,6 @@ PUBLIC :: TotalNodesInElement_Prism
 PUBLIC :: TotalEntities_Prism
 PUBLIC :: FacetTopology_Prism
 PUBLIC :: ElementName_Prism
-PUBLIC :: MaxOrder_Prism
-
-#ifdef MAX_PRISM_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Prism = MAX_PRISM_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Prism = 2_I4B
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -424,7 +416,7 @@ END INTERFACE ReferencePrism_Pointer
 ! The routine deletes the old content of `obj` first.
 !
 ! @note
-! Orders 1 to `MaxOrder_Prism` are supported, because there is no element
+! Only orders 1 and 2 are supported, because there is no element
 ! type for a higher order. For another order, or if `ipType` has no prism
 ! points, the routine prints an error. Then `obj` is empty and
 ! `obj%name` is 0.
@@ -484,7 +476,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                             Prism_Quality
+!                                                             Quality_Prism
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -547,8 +539,8 @@ END INTERFACE
 !
 ! See also: [[Measure_Simplex_Prism]], [[Quality_Tetrahedron]]
 
-INTERFACE Quality_Prism
-  MODULE FUNCTION Prism_Quality(refelem, xij, measure) RESULT(Ans)
+INTERFACE
+  MODULE FUNCTION Quality_Prism(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference element of the prism; the volume and the aspect ratio use
     !! its faces
@@ -558,8 +550,8 @@ INTERFACE Quality_Prism
     !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! quality of the prism
-  END FUNCTION Prism_Quality
-END INTERFACE Quality_Prism
+  END FUNCTION Quality_Prism
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                     POLYHEDRONVOLUME3D
@@ -691,14 +683,10 @@ END INTERFACE
 ! With 8 rows and order 2, the result is the connectivity of `Prism15`.
 ! @endnote
 !
-! @note
-! The routine ignores `opt`.
-! The node numbers are the same for both approximations.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
 !   - 2026-12-21: Includes the nodes inside the faces for order 3 and higher.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -711,13 +699,10 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Prism]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Prism(con, opt, order, &
-                                                   nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Prism(con, order, nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, at least 4 rows and 5 columns
     !! the user must allocate it
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
