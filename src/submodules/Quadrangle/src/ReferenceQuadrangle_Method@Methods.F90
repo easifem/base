@@ -23,6 +23,7 @@ SUBMODULE(ReferenceQuadrangle_Method) Methods
 USE AppendUtility, ONLY: OPERATOR(.append.)
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
 USE ArangeUtility, ONLY: Arange
+USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: QualityMeasure
 USE BaseType, ONLY: TypeElemNameOpt
 USE BaseType, ONLY: TypeQuadrangleNameOpt
@@ -752,8 +753,24 @@ END PROCEDURE GetEdgeConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Quadrangle
-CALL GetEdgeConnectivity_Quadrangle(con=con, opt=2_I4B, order=order, &
-                                    nrow=nrow, ncol=ncol)
+INTEGER(I4B) :: order0, ii, jj, iface
+
+order0 = Input(default=math%one_i, option=order)
+IF (PRESENT(ncol)) ncol = 4
+IF (PRESENT(nrow)) nrow = 1 + order0
+
+con(1:2, 1) = [1, 2]
+con(1:2, 2) = [2, 3]
+con(1:2, 3) = [3, 4]
+con(1:2, 4) = [4, 1]
+
+jj = 4
+DO iface = 1, 4
+  DO ii = 1, order0 - 1
+    con(2 + ii, iface) = jj + ii
+  END DO
+  jj = jj + order0 - 1
+END DO
 END PROCEDURE GetFaceConnectivity_Quadrangle
 
 !----------------------------------------------------------------------------

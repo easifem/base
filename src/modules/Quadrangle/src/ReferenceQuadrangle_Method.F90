@@ -828,9 +828,7 @@ END INTERFACE
 ! Each column lists the two end vertices first.
 ! The interior nodes of the edge follow, in increasing order.
 !
-! This routine always uses the Lagrange edge numbering of
-! [[GetEdgeConnectivity_Quadrangle]] with `opt = 2`.
-! The vertex pairs are [1,2], [2,3], [3,4] and [4,1].
+! The vertex pairs are always [1,2], [2,3], [3,4] and [4,1].
 !
 ! Changes:
 !   - 2026-12-25: Removed the argument `opt`, which had no effect.
