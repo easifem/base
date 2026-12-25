@@ -7,7 +7,6 @@ USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE BaseType, ONLY: ReferenceTriangle_
 USE BaseType, ONLY: QualityMeasure
-USE ReferenceTriangle_Method, ONLY: Triangle_Quality
 USE ReferenceTriangle_Method, ONLY: Quality_Triangle
 USE ReferenceTriangle_Method, ONLY: ReferenceTriangle
 USE Test_Method, ONLY: OK
@@ -21,8 +20,6 @@ t2 = RESHAPE([0.0_DFP, 0.0_DFP, 2.0_DFP, &
 t3 = 0.0_DFP
 t3(1:2, :) = t2
 ref = ReferenceTriangle(nsd=2_I4B, domainName="UNIT")
-y = Triangle_Quality(ref,t2,QualityMeasure%area)
-CALL OK(ABS(y-1.0_DFP) < 1.0E-11_DFP .AND. &
-  ABS(Quality_Triangle(ref,t2,QualityMeasure%area)-y) < 1.0E-11_DFP, &
-  "Area quality aliases agree")
+y = Quality_Triangle(ref, t2, QualityMeasure%area)
+CALL OK(ABS(y - 1.0_DFP) < 1.0E-11_DFP, "Area quality")
 END PROGRAM main

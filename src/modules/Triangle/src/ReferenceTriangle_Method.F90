@@ -31,7 +31,7 @@
 !    `DistanceFromPoint` and `RandomPoint`.
 ! 4. Topology: edge and face connectivity, facet elements, element names,
 !    element types and entity counts.
-! 5. Reference coordinates: `RefTriangleCoord` and `RefCoord_Triangle`.
+! 5. Reference coordinates: `RefCoord_Triangle`.
 !
 ! Some geometry functions use only the planar coordinates of the vertices.
 
@@ -49,7 +49,6 @@ PUBLIC :: ReferenceTriangle
 PUBLIC :: ReferenceTriangle_Pointer
 PUBLIC :: HighorderElement_Triangle
 PUBLIC :: Measure_Simplex_Triangle
-PUBLIC :: Triangle_Contains_Point
 PUBLIC :: Contains_Point_Triangle
 PUBLIC :: Angles
 PUBLIC :: Area
@@ -69,13 +68,11 @@ PUBLIC :: Orthocenter
 PUBLIC :: DistanceFromPoint
 PUBLIC :: NearestPoint
 PUBLIC :: RandomPoint
-PUBLIC :: Triangle_Quality
 PUBLIC :: Quality_Triangle
-PUBLIC :: TriangleArea3D
-PUBLIC :: TriangleArea2D
+PUBLIC :: Area3D_Triangle
+PUBLIC :: Area2D_Triangle
 PUBLIC :: GetEdgeConnectivity_Triangle
 PUBLIC :: GetFaceConnectivity_Triangle
-PUBLIC :: RefTriangleCoord
 PUBLIC :: RefCoord_Triangle
 PUBLIC :: FacetElements_Triangle
 PUBLIC :: DEFAULT_OPT_TRIANGLE_EDGE_CON
@@ -85,24 +82,11 @@ PUBLIC :: TotalNodesInElement_Triangle
 PUBLIC :: TotalEntities_Triangle
 PUBLIC :: FacetTopology_Triangle
 PUBLIC :: ElementName_Triangle
-PUBLIC :: MaxOrder_Triangle
 PUBLIC :: FaceShapeMetaData_Triangle
 PUBLIC :: GetFaceElemType_Triangle
 
-#ifdef MAX_TRIANGLE_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Triangle = MAX_TRIANGLE_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Triangle = 2_I4B
-#endif
-
-#ifdef TRIANGLE_EDGE_CON_DEFAULT_OPT_1
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_TRIANGLE_EDGE_CON = 1_I4B
-!! This means edges are [1,2], [1,3], [2,3]
-#else
 INTEGER(I4B), PARAMETER :: DEFAULT_OPT_TRIANGLE_EDGE_CON = 2_I4B
 !! This means edges are [1,2], [2,3], [3,1]
-!! This is default option
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -1519,18 +1503,18 @@ END INTERFACE Quality_Triangle
 !
 ! Examples
 !
-! - [test 1](|base|Triangle/examples/TriangleArea3D_test_1.F90)
+! - [test 1](|base|Triangle/examples/Area3D_Triangle_test_1.F90)
 !
 ! See also: [[TriangleArea2D]]
 
-INTERFACE
+INTERFACE Area3D_Triangle
   MODULE PURE SUBROUTINE TriangleArea3D(t, ans)
     REAL(DFP), INTENT(IN) :: t(3, 3)
     !! Vertex coordinates, one vertex per column.
     REAL(DFP), INTENT(OUT) :: ans
     !! Area of the triangle.
   END SUBROUTINE TriangleArea3D
-END INTERFACE
+END INTERFACE Area3D_Triangle
 
 !----------------------------------------------------------------------------
 !                                                              TriangleArea2D
@@ -1550,18 +1534,18 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|Triangle/examples/TriangleArea2D_test_1.F90)
+! - [test 1](|base|Triangle/examples/Area2D_Triangle_test_1.F90)
 !
 ! See also: [[TriangleArea3D]]
 
-INTERFACE
+INTERFACE Area2D_Triangle
   MODULE PURE SUBROUTINE TriangleArea2D(t, ans)
     REAL(DFP), INTENT(IN) :: t(2, 3)
     !! Vertex coordinates, one vertex per column.
     REAL(DFP), INTENT(OUT) :: ans
     !! Signed area of the triangle.
   END SUBROUTINE TriangleArea2D
-END INTERFACE
+END INTERFACE Area2D_Triangle
 
 !----------------------------------------------------------------------------
 !                                                        GetEdgeConnectivity

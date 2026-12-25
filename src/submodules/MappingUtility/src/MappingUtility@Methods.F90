@@ -23,8 +23,8 @@ USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea2D
 USE ReferenceQuadrangle_Method, ONLY: QuadrangleArea3D
 USE ReferenceTetrahedron_Method, ONLY: RefCoord_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TetrahedronVolume3D
-USE ReferenceTriangle_Method, ONLY: TriangleArea2D
-USE ReferenceTriangle_Method, ONLY: TriangleArea3D
+USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
+USE ReferenceTriangle_Method, ONLY: TriangleArea3D => Area3D_Triangle
 USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 

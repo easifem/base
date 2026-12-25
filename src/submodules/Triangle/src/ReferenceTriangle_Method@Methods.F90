@@ -967,8 +967,7 @@ CASE (2_I4B)
   END DO
 
 CASE DEFAULT
-
-  con(1:nrow, 1:ncol) = 0_I4B
+  con(1:1 + order0, 1:3) = 0_I4B
 
 END SELECT
 

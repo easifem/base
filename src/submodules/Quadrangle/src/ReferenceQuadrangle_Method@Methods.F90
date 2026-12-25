@@ -42,7 +42,7 @@ USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: ElementType_Line
 USE ReferenceLine_Method, ONLY: LineName
-USE ReferenceTriangle_Method, ONLY: TRIANGLEAREA2D
+USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
 USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
@@ -92,7 +92,8 @@ INTEGER(I4B), ALLOCATABLE :: con(:, :)
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(con, order + 1, 4)
 CALL GetEdgeConnectivity_Quadrangle(con=con, &
-                             opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, order=order)
+                                    opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, &
+                                    order=order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 4
@@ -248,11 +249,12 @@ DO ii = 1, 4
 
   DO jj = 1, tsize
     ans(ii)%topology(jj) = Referencetopology( &
-                          nptrs=topo%nptrs(jj:jj), name=TypeElemNameOpt%Point)
+                           nptrs=topo%nptrs(jj:jj), &
+                           name=TypeElemNameOpt%Point)
   END DO
 
   ans(ii)%topology(tsize + 1) = Referencetopology( &
-    & nptrs=topo%nptrs, name=topo%name)
+    & nptrs = topo%nptrs, name = topo%name)
 END DO
 
 CALL DEALLOCATE (topo)
@@ -270,7 +272,8 @@ INTEGER(I4B), ALLOCATABLE :: edgeCon(:, :)
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(edgeCon, order + 1, 4)
 CALL GetEdgeConnectivity_Quadrangle(con=edgeCon, &
-                             opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, order=order)
+                                    opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, &
+                                    order=order)
 !! The edges are accordign to gmsh
 !! [1,2], [2,3], [3,4], [4,1]
 
@@ -294,7 +297,8 @@ DO ii = 1, 4
   END DO
 
   ans(ii)%topology(order + 2) = Referencetopology( &
-                         nptrs=edgeCon(1:order + 1, ii), name=ans(ii)%name)
+                                nptrs=edgeCon(1:order + 1, ii), &
+                                name=ans(ii)%name)
 
 END DO
 
@@ -346,9 +350,9 @@ biunit_xij = RefCoord_Quadrangle("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:2, 1:4)
-  IF (ALL(obj%xij(1:2, 1:4) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:2, 1:4) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:2, 1:4) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:2, 1:4) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -431,20 +435,20 @@ CASE DEFAULT
   DO I = 1, NNS
     obj%topology(I) = ReferenceTopology([I], TypeElemNameOpt%Point)
   END DO
-  aintvec = [1, 2] .append.arange(5_I4B, 3_I4B + order)
+  aintvec = [1, 2] .append. arange(5_I4B, 3_I4B + order)
   obj%topology(NNS + 1) = ReferenceTopology(aintvec, Linename(order=order))
 
-  aintvec = [2, 3] .append.arange( &
+  aintvec = [2, 3] .append. arange( &
                                   & 3_I4B + order + 1, &
                                   & 3_I4B + order + order - 1_I4B)
   obj%topology(NNS + 2) = ReferenceTopology(aintvec, Linename(order=order))
 
-  aintvec = [3, 4] .append.arange(&
+  aintvec = [3, 4] .append. arange(&
                                   & 2_I4B + 2_I4B * order + 1, &
                                   & 2_I4B + 2_I4B * order + order - 1_I4B)
   obj%topology(NNS + 3) = ReferenceTopology(aintvec, Linename(order=order))
 
-  aintvec = [4, 1] .append.arange( &
+  aintvec = [4, 1] .append. arange( &
                             & 1_I4B + 3_I4B * order + 1,  &
                             & 1_I4B + 3_I4B * order + order - 1_I4B)
   obj%topology(NNS + 4) = ReferenceTopology(aintvec, Linename(order=order))
@@ -461,7 +465,7 @@ END PROCEDURE highorderElement_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Quadrangle
-IF (refelem%nsd == 2) THEN
+IF (refelem%NSD .EQ. 2) THEN
   CALL QuadArea2D(xij(1:2, 1:4), Ans)
 ELSE
   CALL QuadArea3D(xij(1:3, 1:4), Ans)
@@ -585,12 +589,12 @@ t(1:dim_num, 1:3) = RESHAPE( &
   & [q(1:2, 1), q(1:2, 2), q(1:2, 3)], &
   & [dim_num, 3] &
   & )
-CALL TRIANGLEAREA2D(t, area_triangle)
+CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
 t(1:dim_num, 1:3) = RESHAPE( &
   & [q(1:2, 3), q(1:2, 4), q(1:2, 1)],  &
   & [dim_num, 3])
-CALL TRIANGLEAREA2D(t, area_triangle)
+CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
 END PROCEDURE QuadArea2D
 
@@ -709,7 +713,7 @@ MODULE PROCEDURE FaceShapeMetaData_Quadrangle
 ! corner(:, i) is the position of corner i of the face in the local axes:
 ! x1 runs from corner 1 to corner 2, x2 from corner 1 to corner 4
 INTEGER(I4B), PARAMETER :: corner(2, 4) = RESHAPE([0, 0, 1, 0, 1, 1, 0, 1], &
-                                                 [2, 4])
+                                                  [2, 4])
 INTEGER(I4B) :: a(4), localFaces0(4), pb, pd, db(2), dd(2)
 
 a(1) = MINLOC(face, 1)
@@ -730,7 +734,7 @@ sorted_face(3) = localFaces0(3)
 
 ! pb and pd are the positions in face of the two neighbours of the
 ! smallest vertex; pb holds the smaller one
-IF (localFaces0(2) < localFaces0(4)) THEN
+IF (localFaces0(2) .LT. LOCALFACES0(4)) THEN
   sorted_face(2) = localFaces0(2)
   sorted_face(4) = localFaces0(4)
   pb = a(2)
