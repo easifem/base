@@ -81,7 +81,6 @@ PUBLIC :: Measure_Simplex_Line
 PUBLIC :: Quality_Line
 PUBLIC :: ElementTypeFromOrder_Line
 PUBLIC :: RefCoord_Line
-PUBLIC :: DefaultRefCoord_Line
 PUBLIC :: FacetElements_Line
 PUBLIC :: ElementType_Line
 PUBLIC :: ElementOrder_Line
@@ -89,24 +88,14 @@ PUBLIC :: TotalNodesInElement_Line
 PUBLIC :: TotalEntities_Line
 PUBLIC :: FacetTopology_Line
 PUBLIC :: ElementName_Line
-PUBLIC :: MaxOrder_Line
 PUBLIC :: GetFaceElemType_Line
 PUBLIC :: GetEdgeConnectivity_Line
 PUBLIC :: GetFaceConnectivity_Line
+PUBLIC :: DefaultRefCoord_Line
 
-#ifdef MAX_LINE_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Line = MAX_LINE_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Line = 5_I4B
-#endif
-
-#ifdef REF_LINE_IS_UNIT
-REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
-                        RESHAPE([0, 0, 0, 1, 0, 0], [3, 2])
-#else
 REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
                         RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
-#endif
+!! By unit line
 
 !----------------------------------------------------------------------------
 !                                                              ElementName

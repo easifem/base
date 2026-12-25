@@ -87,7 +87,6 @@ They do not validate the affected numerical implementation.
 | `getfaceelemtype_line` | [ReferenceLineConnectivity_test_1.F90](ReferenceLineConnectivity_test_1.F90) |
 | `highorderelement_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `initiate` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
-| `maxorder_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `measure_simplex_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `quality_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `refcoord_line` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |

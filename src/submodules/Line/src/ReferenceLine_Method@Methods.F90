@@ -20,27 +20,24 @@
 ! summary:         This submodule contains methods for [[ReferenceLine_]]
 
 SUBMODULE(ReferenceLine_Method) Methods
-
-USE GlobalData, ONLY: Line1, Line2, Line3, Line4, Line5, &
-                      Line6, Point1, Equidistance
-
-USE BaseType, ONLY: TypeLineNameOpt
-
-USE ReallocateUtility, ONLY: Reallocate
-
-USE ReferenceElement_Method, ONLY: ReferenceTopology, &
-                                   ElementType, DEALLOCATE
-
-USE StringUtility, ONLY: UpperCase
-
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
-
-USE String_Class, ONLY: String
-
-USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
-
+USE BaseType, ONLY: TypeLineNameOpt
 USE Display_Method, ONLY: ToString
-
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Line1
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Line3
+USE GlobalData, ONLY: Line4
+USE GlobalData, ONLY: Line5
+USE GlobalData, ONLY: Line6
+USE GlobalData, ONLY: Point1
+USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: ElementType
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE String_Class, ONLY: String
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 
 CONTAINS
@@ -294,9 +291,9 @@ biunit_xij = RefCoord_Line("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:1, 1:2)
-  IF (ALL(obj%xij(1:1, 1:2) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:1, 1:2) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:1, 1:2) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:1, 1:2) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
