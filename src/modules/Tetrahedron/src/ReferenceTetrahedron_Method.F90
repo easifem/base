@@ -58,6 +58,7 @@ PUBLIC :: HighOrderElement_Tetrahedron
 PUBLIC :: Measure_Simplex_Tetrahedron
 PUBLIC :: Quality_Tetrahedron
 PUBLIC :: Volume3D_Tetrahedron
+PUBLIC :: Contains_Point_Tetrahedron
 PUBLIC :: GetEdgeConnectivity_Tetrahedron
 PUBLIC :: GetFaceConnectivity_Tetrahedron
 PUBLIC :: RefCoord_Tetrahedron
@@ -650,6 +651,53 @@ INTERFACE
     REAL(DFP), INTENT(OUT) :: ans
     !! the volume
   END SUBROUTINE Volume3D_Tetrahedron
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                  Contains_Point_Tetrahedron
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a tetrahedron
+!
+! Returns true if the point `x` lies in the tetrahedron. The vertices are
+! the first four columns of `xij`. The routine ignores the other columns,
+! so the edges are straight also for a high-order element. The vertex
+! order does not matter.
+!
+! The test has a tolerance of `SQRT(EPSILON(1.0_DFP))` on the barycentric
+! coordinates. Because of this, a point on a face is in the tetrahedron.
+! If the volume is zero, up to the rounding error, the result is false.
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the tetrahedron
+!
+! Formula:
+!   $$ x \in T \iff \lambda_i(x) \ge 0, \quad i = 1, 2, 3, 4 $$
+!
+!   Here $\lambda_i$ are the barycentric coordinates of `x`.
+!
+! Examples
+!
+! - [test 1](|base|Tetrahedron/examples/Contains_Point_Tetrahedron_test_1.F90)
+! - [test 2](|base|Tetrahedron/examples/Contains_Point_Tetrahedron_test_2.F90)
+!   with special cases, such as zero volume
+!
+! See also: [[Volume3D_Tetrahedron]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Tetrahedron(refelem, xij, x) &
+    RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference tetrahedron; its data is not used
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column, at least 3 by 4
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least 3 entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the tetrahedron
+  END FUNCTION Contains_Point_Tetrahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------

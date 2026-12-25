@@ -11,6 +11,7 @@ explicitly labeled; they do not validate the affected numerical backends.
 
 | Public API | Example |
 | --- | --- |
+| `contains_point_tetrahedron` | [Contains_Point_Tetrahedron_test_1.F90](Contains_Point_Tetrahedron_test_1.F90) |
 | `elementname_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
 | `elementorder_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
 | `elementtype_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
