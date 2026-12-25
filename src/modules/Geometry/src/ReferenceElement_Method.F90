@@ -2384,19 +2384,23 @@ END INTERFACE ElementQuality
 ! | `ReferenceTriangle_`    | [[Triangle_Contains_Point]]      |
 ! | `ReferenceQuadrangle_`  | [[Contains_Point_Quadrangle]]    |
 ! | `ReferenceTetrahedron_` | [[Contains_Point_Tetrahedron]]   |
+! | `ReferenceHexahedron_`  | [[Contains_Point_Hexahedron]]    |
+! | `ReferencePrism_`       | [[Contains_Point_Prism]]         |
+! | `ReferencePyramid_`     | [[Contains_Point_Pyramid]]       |
 !
 ! For a `ReferenceElement_`, such as a high-order element, the routine
 ! finds the shape from `refelem%name`.
 !
 ! @warning
-! For any other element, the result is `.FALSE.`. A debug build also
-! prints an error message.
+! For any other element, such as a point, the result is `.FALSE.`. A debug
+! build also prints an error message.
 ! @endwarning
 !
 ! Changes:
 !   - 2026-12-11: The routine no longer stops the program
 !   - 2026-12-25: Added line, quadrangle and tetrahedron
 !   - 2026-12-25: Added elements of type `ReferenceElement_`
+!   - 2026-12-25: Added hexahedron, prism and pyramid
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - `.TRUE.` if `x` is inside the element
@@ -2410,11 +2414,13 @@ END INTERFACE ElementQuality
 !   with a line, a quadrangle and a tetrahedron
 ! - [test 4](|base|Geometry/examples/ContainsPoint_test_4.F90)
 !   with high-order elements
+! - [test 5](|base|Geometry/examples/ContainsPoint_test_5.F90)
+!   with a hexahedron, a prism and a pyramid
 
 INTERFACE ContainsPoint
   MODULE FUNCTION contains_point(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
-    !! reference element, a line, triangle, quadrangle or tetrahedron
+    !! reference element of any shape except a point
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! node coordinates, one node per column, vertices first
     REAL(DFP), INTENT(IN) :: x(:)
