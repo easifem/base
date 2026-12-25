@@ -45,6 +45,7 @@ PUBLIC :: ReferenceQuadrangle_Pointer
 PUBLIC :: HighOrderElement_Quadrangle
 PUBLIC :: Measure_Simplex_Quadrangle
 PUBLIC :: Quality_Quadrangle
+PUBLIC :: Contains_Point_Quadrangle
 PUBLIC :: Area3D_Quadrangle
 PUBLIC :: Area2D_Quadrangle
 PUBLIC :: ElementTypeFromOrder_Quadrangle
@@ -662,6 +663,65 @@ INTERFACE
     REAL(DFP), INTENT(OUT) :: ans
     !! area of the quadrangle, never negative
   END SUBROUTINE Area3D_Quadrangle
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                                  Contains_Point_Quadrangle
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph.D.
+! date: 2026-12-25
+! summary: Checks whether a point lies in a quadrangle
+!
+! Returns true if the point `x` lies in the quadrangle. The vertices are
+! the first four columns of `xij`, in cyclic order. The routine ignores
+! the other columns, so the edges are straight also for a high-order
+! element.
+!
+! 1. Split the quadrangle into two triangles, along the diagonal from
+!    vertex 1 to vertex 3. If the two triangles have opposite
+!    orientations, use the other diagonal.
+! 2. Test the point with [[Triangle_Contains_Point]] on each triangle.
+!
+! Because of step 1, the quadrangle does not have to be convex. If the
+! edges cross, the result is false.
+!
+! `refelem%nsd` is the number of coordinates, 2 or 3. If `xij` has fewer
+! rows, the missing coordinates are zero. For example, `xij` of
+! `ReferenceQuadrangle_` always has two rows.
+!
+! The tolerance is that of the triangle test. A point on an edge is in the
+! quadrangle. If the area is zero, the result is false. If `nsd` is 3, `x`
+! must also be in the plane of one of the triangles.
+!
+! @note
+! A warped quadrangle in 3D is not flat. The routine then tests the two
+! flat triangles, not the curved surface of the element.
+! @endnote
+!
+! Returns:
+!   ans : LOGICAL(LGT) - true if `x` lies in the quadrangle
+!
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Contains_Point_Quadrangle_test_1.F90)
+! - [test 2](|base|Quadrangle/examples/Contains_Point_Quadrangle_test_2.F90)
+!   with special cases, such as a quadrangle that is not convex
+!
+! See also: [[Triangle_Contains_Point]]
+
+INTERFACE
+  MODULE PURE FUNCTION Contains_Point_Quadrangle(refelem, xij, x) &
+    RESULT(ans)
+    CLASS(ReferenceElement_), INTENT(IN) :: refelem
+    !! reference quadrangle, the routine reads only `nsd`
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates, one vertex per column, at least 4 columns
+    REAL(DFP), INTENT(IN) :: x(:)
+    !! point to test, at least `nsd` entries
+    LOGICAL(LGT) :: ans
+    !! true if `x` lies in the quadrangle
+  END FUNCTION Contains_Point_Quadrangle
 END INTERFACE
 
 !----------------------------------------------------------------------------
