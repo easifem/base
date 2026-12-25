@@ -8,7 +8,7 @@ USE BaseType, ONLY: ReferenceLine_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Point1
-USE ReferenceLine_Method, ONLY: DEFAULT_Ref_LINE_COORD
+USE ReferenceLine_Method, ONLY: DefaultRefCoord_Line
 USE ReferenceLine_Method, ONLY: FacetElements_Line
 USE ReferenceLine_Method, ONLY: ReferenceLine
 USE Test_Method, ONLY: OK
@@ -49,10 +49,10 @@ END BLOCK
 BLOCK
   CALL OK(ALL(SHAPE(facets(1)%xij) == [3, 1]), "Facet xij is 3 by 1")
   CALL OK(MAXVAL(ABS(facets(1)%xij(:, 1) - &
-                     DEFAULT_Ref_LINE_COORD(:, 1))) < tol, &
+                     DefaultRefCoord_Line(:, 1))) < tol, &
           "Facet 1 sits at the first end point")
   CALL OK(MAXVAL(ABS(facets(2)%xij(:, 1) - &
-                     DEFAULT_Ref_LINE_COORD(:, 2))) < tol, &
+                     DefaultRefCoord_Line(:, 2))) < tol, &
           "Facet 2 sits at the second end point")
 END BLOCK
 

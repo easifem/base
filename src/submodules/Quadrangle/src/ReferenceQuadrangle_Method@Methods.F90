@@ -41,7 +41,7 @@ USE ReferenceElement_Method, ONLY: ReferenceElement_Initiate => Initiate
 USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: ElementType_Line
-USE ReferenceLine_Method, ONLY: LineName
+USE ReferenceLine_Method, ONLY: ElementTypeFromOrder_Line
 USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
 USE StringUtility, ONLY: UpperCase
 
@@ -436,22 +436,26 @@ CASE DEFAULT
     obj%topology(I) = ReferenceTopology([I], TypeElemNameOpt%Point)
   END DO
   aintvec = [1, 2] .append. arange(5_I4B, 3_I4B + order)
-  obj%topology(NNS + 1) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 1) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
   aintvec = [2, 3] .append. arange( &
                                   & 3_I4B + order + 1, &
                                   & 3_I4B + order + order - 1_I4B)
-  obj%topology(NNS + 2) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 2) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
   aintvec = [3, 4] .append. arange(&
                                   & 2_I4B + 2_I4B * order + 1, &
                                   & 2_I4B + 2_I4B * order + order - 1_I4B)
-  obj%topology(NNS + 3) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 3) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
   aintvec = [4, 1] .append. arange( &
                             & 1_I4B + 3_I4B * order + 1,  &
                             & 1_I4B + 3_I4B * order + order - 1_I4B)
-  obj%topology(NNS + 4) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 4) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
   obj%topology(NNS + 5) = ReferenceTopology( &
                             & arange(1_I4B, NNS, 1_I4B), obj%name)
@@ -776,7 +780,9 @@ INTEGER(I4B) :: order, elemType0
 
 elemType0 = Input(default=TypeElemNameOpt%Quadrangle, option=elemType)
 order = ElementOrder_Quadrangle(elemType0)
-IF (PRESENT(faceElemType)) faceElemType(1:4) = LineName(order)
+IF (PRESENT(faceElemType)) THEN
+  faceElemType(1:4) = ElementTypeFromOrder_Line(order)
+END IF
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = order + 1
 END PROCEDURE GetFaceElemType_Quadrangle1
 
@@ -787,7 +793,7 @@ END PROCEDURE GetFaceElemType_Quadrangle1
 MODULE PROCEDURE GetFaceElemType_Quadrangle2
 INTEGER(I4B) :: order
 order = ElementOrder_Quadrangle(elemType)
-faceElemType = LineName(order)
+faceElemType = ElementTypeFromOrder_Line(order)
 tFaceNodes = order + 1
 END PROCEDURE GetFaceElemType_Quadrangle2
 

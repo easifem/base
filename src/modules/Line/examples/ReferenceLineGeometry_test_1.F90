@@ -10,7 +10,6 @@ USE BaseType, ONLY: ReferenceLine_
 USE BaseType, ONLY: ReferenceElement_
 USE ReferenceLine_Method, ONLY: HighOrderElement_Line
 USE ReferenceLine_Method, ONLY: Measure_Simplex_Line
-USE ReferenceLine_Method, ONLY: Line_Quality
 USE ReferenceLine_Method, ONLY: Quality_Line
 USE ReferenceLine_Method, ONLY: ReferenceLine
 USE Test_Method, ONLY: OK
@@ -26,7 +25,7 @@ CALL HighOrderElement_Line(refelem=ref, order=2_I4B, &
 CALL OK(SIZE(high%xij, 2) == 3, "Quadratic line has three nodes")
 CALL OK(ABS(Measure_Simplex_Line(ref, x)-2.0_DFP) < 1.0E-12_DFP, &
   "Segment length")
-q = Line_Quality(ref, x, measure=1_I4B)
-CALL OK(q == 1.0_DFP .AND. Quality_Line(ref, x, 1_I4B) == q, &
+q = Quality_Line(ref, x, measure=1_I4B)
+CALL OK(q == 1.0_DFP, &
   "Quality of a segment of positive length is one")
 END PROGRAM main

@@ -26,7 +26,6 @@ USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE ReferenceHexahedron_Method, ONLY: FacetElements_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: FacetTopology_Hexahedron
-USE ReferenceLine_Method, ONLY: DEFAULT_REF_LINE_COORD
 USE ReferenceLine_Method, ONLY: FacetElements_Line
 USE ReferenceLine_Method, ONLY: FacetTopology_Line
 USE ReferencePrism_Method, ONLY: FacetElements_Prism

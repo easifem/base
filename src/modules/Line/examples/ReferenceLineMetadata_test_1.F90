@@ -11,8 +11,8 @@ USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: TotalNodesInElement_Line
 USE ReferenceLine_Method, ONLY: TotalEntities_Line
 USE ReferenceLine_Method, ONLY: MaxOrder_Line
-USE ReferenceLine_Method, ONLY: LineName
-USE ReferenceLine_Method, ONLY: DEFAULT_Ref_LINE_COORD
+USE ReferenceLine_Method, ONLY: ElementTypeFromOrder_Line
+USE ReferenceLine_Method, ONLY: DefaultRefCoord_Line
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 INTEGER(I4B) :: kind, entities(4)
@@ -24,7 +24,8 @@ CALL OK(TotalNodesInElement_Line(kind) == 2, "Vertex count")
 entities = TotalEntities_Line(kind)
 CALL OK(entities(1) == 2, "Entity counts start with node count")
 CALL OK(MaxOrder_Line >= 1, "Configured maximum order")
-CALL OK(LineName(1_I4B) == kind, "Order to element identifier")
-CALL OK(ALL(SHAPE(DEFAULT_Ref_LINE_COORD) == [3, 2]), &
+CALL OK(ElementTypeFromOrder_Line(1_I4B) == kind, &
+  "Order to element identifier")
+CALL OK(ALL(SHAPE(DefaultRefCoord_Line) == [3, 2]), &
   "Compile time default coordinate storage")
 END PROGRAM main

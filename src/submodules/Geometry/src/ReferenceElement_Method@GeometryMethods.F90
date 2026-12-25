@@ -43,8 +43,8 @@ USE ReferenceHexahedron_Method, ONLY: TotalNodesInElement_Hexahedron
 USE ReferenceLine_Method, ONLY: GetEdgeConnectivity_Line
 USE ReferenceLine_Method, ONLY: GetFaceConnectivity_Line
 USE ReferenceLine_Method, ONLY: GetFaceElemType_Line
-USE ReferenceLine_Method, ONLY: Line_quality
 USE ReferenceLine_Method, ONLY: Measure_Simplex_Line
+USE ReferenceLine_Method, ONLY: Quality_Line
 USE ReferenceLine_Method, ONLY: RefCoord_Line
 USE ReferenceLine_Method, ONLY: TotalEntities_Line
 USE ReferenceLine_Method, ONLY: TotalNodesInElement_Line
@@ -772,7 +772,7 @@ SELECT TYPE (refelem)
 CLASS IS (ReferencePoint_)
   ans = Point_quality(refelem, xij, measure)
 CLASS IS (ReferenceLine_)
-  ans = Line_quality(refelem, xij, measure)
+  ans = Quality_Line(refelem, xij, measure)
 CLASS IS (ReferenceTriangle_)
   ans = Quality_Triangle(refelem, xij, measure)
 CLASS IS (ReferenceQuadrangle_)
@@ -790,7 +790,7 @@ CLASS DEFAULT
 
   SELECT CASE (topo)
   CASE (TypeElemNameOpt%line)
-    ans = Line_quality(refelem, xij, measure)
+    ans = Quality_Line(refelem, xij, measure)
   CASE (TypeElemNameOpt%triangle)
     ans = Quality_Triangle(refelem, xij, measure)
   CASE (TypeElemNameOpt%quadrangle)

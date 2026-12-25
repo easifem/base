@@ -75,10 +75,11 @@ They do not validate the affected numerical implementation.
 
 | Public API | Example program |
 | --- | --- |
-| `default_ref_line_coord` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
+| `defaultrefcoord_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `elementname_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `elementorder_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `elementtype_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
+| `elementtypefromorder_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `facetelements_line` | [ReferenceLineConnectivity_test_1.F90](ReferenceLineConnectivity_test_1.F90) |
 | `facettopology_line` | [ReferenceLineConnectivity_test_1.F90](ReferenceLineConnectivity_test_1.F90) |
 | `getedgeconnectivity_line` | [ReferenceLineConnectivity_test_1.F90](ReferenceLineConnectivity_test_1.F90) |
@@ -86,14 +87,11 @@ They do not validate the affected numerical implementation.
 | `getfaceelemtype_line` | [ReferenceLineConnectivity_test_1.F90](ReferenceLineConnectivity_test_1.F90) |
 | `highorderelement_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `initiate` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
-| `line_quality` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
-| `linename` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `maxorder_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `measure_simplex_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `quality_line` | [ReferenceLineGeometry_test_1.F90](ReferenceLineGeometry_test_1.F90) |
 | `refcoord_line` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
 | `referenceline` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
 | `referenceline_pointer` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
-| `reflinecoord` | [ReferenceLineConstructors_test_1.F90](ReferenceLineConstructors_test_1.F90) |
 | `totalentities_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |
 | `totalnodesinelement_line` | [ReferenceLineMetadata_test_1.F90](ReferenceLineMetadata_test_1.F90) |

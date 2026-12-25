@@ -9,7 +9,7 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: Line2
 USE GlobalData, ONLY: Point1
-USE ReferenceLine_Method, ONLY: DEFAULT_Ref_LINE_COORD
+USE ReferenceLine_Method, ONLY: DefaultRefCoord_Line
 USE ReferenceLine_Method, ONLY: FacetElements_Line
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -36,10 +36,10 @@ END BLOCK
 ! Test 3: facet coordinates are the default line end points
 BLOCK
   CALL OK(MAXVAL(ABS(facets(1)%xij(:, 1) - &
-                     DEFAULT_Ref_LINE_COORD(:, 1))) < tol, &
+                     DefaultRefCoord_Line(:, 1))) < tol, &
           "Facet 1 sits at the first end point")
   CALL OK(MAXVAL(ABS(facets(2)%xij(:, 1) - &
-                     DEFAULT_Ref_LINE_COORD(:, 2))) < tol, &
+                     DefaultRefCoord_Line(:, 2))) < tol, &
           "Facet 2 sits at the second end point")
 END BLOCK
 
