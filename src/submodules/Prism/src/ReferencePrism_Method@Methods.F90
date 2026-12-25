@@ -38,6 +38,7 @@ USE ReferenceElement_Method, ONLY: DEALLOCATE
 USE ReferenceElement_Method, ONLY: FacetMatrix
 USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceElement_Method, ONLY: RefTopoReallocate
+USE ReferenceHexahedron_Method, ONLY: Contains_Point_Hexahedron
 USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: FacetTopology_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
@@ -599,6 +600,17 @@ DO iface = 1, face_num
 END DO
 ans = ans / 6.0_DFP
 END PROCEDURE PolyhedronVolume3D
+
+!----------------------------------------------------------------------------
+!                                                        Contains_Point_Prism
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Contains_Point_Prism
+INTEGER(I4B), PARAMETER :: hexVert(8) = [1, 2, 3, 3, 4, 5, 6, 6]
+!! a hexahedron with two collapsed edges
+
+ans = Contains_Point_Hexahedron(refelem=refelem, xij=xij(1:3, hexVert), x=x)
+END PROCEDURE Contains_Point_Prism
 
 !----------------------------------------------------------------------------
 !                                                          Refcoord_Prism
