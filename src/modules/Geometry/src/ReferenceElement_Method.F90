@@ -225,6 +225,7 @@ END INTERFACE
 !
 ! Changes:
 !   - 2026-12-11: A point has no faces
+!   - 2026-12-25: Removed the argument `faceOpt`, which had no effect.
 !
 ! Examples
 !
@@ -238,7 +239,7 @@ END INTERFACE
 INTERFACE RefElemGetGeoParam
   MODULE PURE SUBROUTINE RefElemGetGeoParam1(elemType, tNodes, tEdges, &
                                              tFaces, tCells, edgeCon, &
-                                             faceCon, edgeOpt, faceOpt, &
+                                             faceCon, edgeOpt, &
                                              faceElemType, tFaceNodes, order)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
@@ -259,9 +260,6 @@ INTERFACE RefElemGetGeoParam
     INTEGER(I4B), INTENT(IN), OPTIONAL :: edgeOpt
     !! node layout of the edges, same meaning as `opt` in
     !! [[GetEdgeConnectivity1]]
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: faceOpt
-    !! node layout of the faces, same meaning as `opt` in
-    !! [[GetFaceConnectivity1]]
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: faceElemType(:)
     !! element type of each face
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaceNodes(:)
@@ -367,6 +365,9 @@ END INTERFACE GetEdgeConnectivity
 ! The caller must allocate `con` large enough for all faces.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetFaceConnectivity_test_1.F90)
@@ -375,19 +376,14 @@ END INTERFACE GetEdgeConnectivity
 ! See also: [[GetEdgeConnectivity1]], [[GetFaceElemType1]]
 
 INTERFACE GetFaceConnectivity
-  MODULE PURE SUBROUTINE GetFaceConnectivity1(elemType, con, opt, order, &
-                                              nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity1(elemType, con, order, nrow, &
+                                              ncol)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity.
     !! Column `j` holds the local node numbers of face `j`.
     !! The caller must allocate it.
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
-    !! node layout of the faces.
-    !! If `opt = 1`, the faces follow the hierarchical approximation.
-    !! If `opt = 2`, the faces follow the Lagrange approximation.
-    !! The default is 1.
     INTEGER(I4B), INTENT(IN), OPTIONAL :: order
     !! order of the element
     INTEGER(I4B), INTENT(OUT), OPTIONAL :: nrow
