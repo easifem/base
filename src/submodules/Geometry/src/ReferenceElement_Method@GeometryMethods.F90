@@ -63,7 +63,7 @@ USE ReferencePyramid_Method, ONLY: GetEdgeConnectivity_Pyramid
 USE ReferencePyramid_Method, ONLY: GetFaceConnectivity_Pyramid
 USE ReferencePyramid_Method, ONLY: GetFaceElemType_Pyramid
 USE ReferencePyramid_Method, ONLY: Measure_Simplex_Pyramid
-USE ReferencePyramid_Method, ONLY: Pyramid_quality
+USE ReferencePyramid_Method, ONLY: Quality_Pyramid
 USE ReferencePyramid_Method, ONLY: RefCoord_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalEntities_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalNodesInElement_Pyramid
@@ -406,8 +406,7 @@ CASE (TypeElemNameOpt%pyramid)
                                              order=order)
 
   isok = PRESENT(faceCon)
-  IF (isok) CALL GetFaceConnectivity_Pyramid(con=faceCon, opt=faceOpt, &
-                                             order=order)
+  IF (isok) CALL GetFaceConnectivity_Pyramid(con=faceCon, order=order)
 
   CALL GetFaceElemType_Pyramid(faceElemType=faceElemType, &
                                tFaceNodes=tFaceNodes, elemType=elemType)
@@ -598,7 +597,7 @@ CASE (TypeElemNameOpt%prism)
 
 CASE (TypeElemNameOpt%pyramid)
 
-  CALL GetFaceConnectivity_Pyramid(con=con, opt=opt, order=order, &
+  CALL GetFaceConnectivity_Pyramid(con=con, order=order, &
                                    nrow=nrow, ncol=ncol)
 
 CASE DEFAULT
@@ -778,7 +777,7 @@ CLASS IS (ReferencePrism_)
 CLASS IS (ReferenceHexahedron_)
   ans = Quality_Hexahedron(refelem, xij, measure)
 CLASS IS (ReferencePyramid_)
-  ans = Pyramid_quality(refelem, xij, measure)
+  ans = Quality_Pyramid(refelem, xij, measure)
 CLASS DEFAULT
   topo = refelem_ElementTopology1(refelem%name)
 
@@ -796,7 +795,7 @@ CLASS DEFAULT
   CASE (TypeElemNameOpt%prism)
     ans = Quality_Prism(refelem, xij, measure)
   CASE (TypeElemNameOpt%pyramid)
-    ans = Pyramid_quality(refelem, xij, measure)
+    ans = Quality_Pyramid(refelem, xij, measure)
   CASE DEFAULT
     ! A point or an unknown element. Point_quality is also 0, but it
     ! needs a ReferencePoint_.

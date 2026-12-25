@@ -372,10 +372,10 @@ CALL PolyhedronVolume3D(coord=XiJ(1:3, 1:5), &
 END PROCEDURE Measure_Simplex_Pyramid
 
 !----------------------------------------------------------------------------
-!                                                             Pyramid_Quality
+!                                                             Quality_Pyramid
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Pyramid_Quality
+MODULE PROCEDURE Quality_Pyramid
 INTEGER(I4B), PARAMETER :: corners(3, 4) = RESHAPE( &
                            [2, 4, 5, 3, 1, 5, 4, 2, 5, 1, 3, 5], [3, 4])
 !! vertices next to each base vertex: two on the base, then the apex; the
@@ -482,10 +482,10 @@ PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
   END IF
 END FUNCTION Dihedral
 
-END PROCEDURE Pyramid_Quality
+END PROCEDURE Quality_Pyramid
 
 !----------------------------------------------------------------------------
-!                                                          Refcoord_Pyramid
+!                                                          RefCoord_Pyramid
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE RefCoord_Pyramid
