@@ -619,6 +619,8 @@ END PROCEDURE Triangle_Contains_Line
 
 MODULE PROCEDURE Triangle_Contains_Point
 REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
+REAL(DFP), PARAMETER :: zero = 10.0_DFP * EPSILON(1.0_DFP)
+!! a smaller relative area is only rounding error
 REAL(DFP) :: xi(3), height, e1(2), e2(2), r(2), det
 
 IF (refelem%nsd .EQ. 3) THEN
@@ -636,7 +638,7 @@ ELSE
   ! twice the signed Area of the triangle
   det = e1(1) * e2(2) - e1(2) * e2(1)
   ans = .FALSE.
-  IF (ABS(det) .GT. 0.0_DFP) THEN
+  IF (ABS(det) .GT. zero * NORM2(e1) * NORM2(e2)) THEN
     xi(2) = (r(1) * e2(2) - r(2) * e2(1)) / det
     xi(3) = (e1(1) * r(2) - e1(2) * r(1)) / det
     xi(1) = 1.0_DFP - xi(2) - xi(3)

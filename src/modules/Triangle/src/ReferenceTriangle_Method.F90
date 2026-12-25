@@ -971,6 +971,8 @@ END INTERFACE ContainsLine
 !
 !   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
 !   - 2026-12-25: Use the tolerance and the zero area check in 2D too
+!   - 2026-12-25: In 2D, an area that is only rounding error counts as
+!     zero
 !
 ! Examples
 !
