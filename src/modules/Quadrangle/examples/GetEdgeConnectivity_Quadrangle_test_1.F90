@@ -52,4 +52,26 @@ BLOCK
           "face order=2: second face is [2, 3, 6]")
 END BLOCK
 
+! Test 5: inner nodes of the edges, order 2
+BLOCK
+  INTEGER(I4B) :: con(3, 4)
+
+  CALL GetEdgeConnectivity_Quadrangle(con=con, order=2_I4B)
+  CALL OK(ALL(con(:, 1) .EQ. [1, 2, 5]), "edges, order 2: edge 1")
+  CALL OK(ALL(con(:, 2) .EQ. [4, 3, 7]), "edges, order 2: edge 2")
+  CALL OK(ALL(con(:, 3) .EQ. [1, 4, 8]), "edges, order 2: edge 3")
+  CALL OK(ALL(con(:, 4) .EQ. [2, 3, 6]), "edges, order 2: edge 4")
+END BLOCK
+
+! Test 6: inner nodes of the edges, order 3
+BLOCK
+  INTEGER(I4B) :: con(4, 4)
+
+  CALL GetEdgeConnectivity_Quadrangle(con=con, order=3_I4B)
+  CALL OK(ALL(con(:, 1) .EQ. [1, 2, 5, 6]), "edges, order 3: edge 1")
+  CALL OK(ALL(con(:, 2) .EQ. [4, 3, 9, 10]), "edges, order 3: edge 2")
+  CALL OK(ALL(con(:, 3) .EQ. [1, 4, 11, 12]), "edges, order 3: edge 3")
+  CALL OK(ALL(con(:, 4) .EQ. [2, 3, 7, 8]), "edges, order 3: edge 4")
+END BLOCK
+
 END PROGRAM main

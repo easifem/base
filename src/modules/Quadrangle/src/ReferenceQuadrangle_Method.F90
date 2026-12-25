@@ -777,10 +777,13 @@ END INTERFACE
 !
 ! Each column lists the two end vertices first.
 ! The interior nodes of the edge follow, in increasing order.
-! The numbering starts at 5 and runs edge by edge, `order - 1` nodes per
-! edge.
 !
 ! The vertex pairs are [1,2], [4,3], [1,4] and [2,3].
+!
+! The interior nodes have the numbers of the element. They start at 5 and
+! run around the boundary: [1,2], [2,3], [3,4] and [4,1], with `order - 1`
+! nodes per edge. So the interior nodes of the edges [4,3] and [1,4] run
+! from the second vertex to the first.
 !
 ! @note
 ! The faces have a different order, [1,2], [2,3], [3,4] and [4,1]. To get
@@ -788,8 +791,10 @@ END INTERFACE
 ! @endnote
 !
 ! Changes:
-!  - 2026-12-25: Removed the argument `opt`. The result is the
+!   - 2026-12-25: Removed the argument `opt`. The result is the
 !     one of `opt = 1`, the old default.
+!   - 2026-12-25: Fixed the interior nodes of the edges [4,3], [1,4] and
+!     [2,3] for order 2 and above
 !
 ! Examples
 !

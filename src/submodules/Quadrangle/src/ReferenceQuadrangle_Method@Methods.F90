@@ -716,6 +716,8 @@ END PROCEDURE RefCoord_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Quadrangle
+INTEGER(I4B), PARAMETER :: edgeOrder(4) = [1, 4, 2, 3]
+!! columns of con in the order 1-2, 2-3, 3-4, 4-1
 INTEGER(I4B) :: order0, ii, jj, iface
 
 order0 = Input(default=1_I4B, option=order)
@@ -728,10 +730,11 @@ con(1:2, 2) = [4, 3]
 con(1:2, 3) = [1, 4]
 con(1:2, 4) = [2, 3]
 
+! the inner nodes are numbered around the boundary
 jj = 4
 DO iface = 1, 4
   DO ii = 1, order0 - 1
-    con(2 + ii, iface) = jj + ii
+    con(2 + ii, edgeOrder(iface)) = jj + ii
   END DO
   jj = jj + order0 - 1
 END DO
