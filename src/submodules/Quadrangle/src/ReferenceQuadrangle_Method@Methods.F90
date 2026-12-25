@@ -716,27 +716,17 @@ END PROCEDURE RefCoord_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Quadrangle
-INTEGER(I4B) :: opt0, order0, ii, jj, iface
+INTEGER(I4B) :: order0, ii, jj, iface
 
-opt0 = Input(default=1_I4B, option=opt)
 order0 = Input(default=1_I4B, option=order)
 
 IF (PRESENT(ncol)) ncol = 4
 IF (PRESENT(nrow)) nrow = 1 + order0
 
-SELECT CASE (opt0)
-CASE (1_I4B)
-  con(1:2, 1) = [1, 2]
-  con(1:2, 2) = [4, 3]
-  con(1:2, 3) = [1, 4]
-  con(1:2, 4) = [2, 3]
-CASE DEFAULT
-  !! For Lagrangian polynomial
-  con(1:2, 1) = [1, 2]
-  con(1:2, 2) = [2, 3]
-  con(1:2, 3) = [3, 4]
-  con(1:2, 4) = [4, 1]
-END SELECT
+con(1:2, 1) = [1, 2]
+con(1:2, 2) = [4, 3]
+con(1:2, 3) = [1, 4]
+con(1:2, 4) = [2, 3]
 
 jj = 4
 DO iface = 1, 4

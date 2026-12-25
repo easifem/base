@@ -24,11 +24,10 @@ are node, edge, face and cell counts; high order nodes are included in the first
 entry. Metadata support for serendipity elements does not change the complete
 tensor-product polynomial dimension.
 
-Edge option 1 uses `[1,2],[4,3],[1,4],[2,3]`. Option 2 traverses
-`[1,2],[2,3],[3,4],[4,1]`. `GetFaceConnectivity_Quadrangle`,
-`FacetConnectivity_Quadrangle` and `FacetTopology_Quadrangle` always use
-option 2. `GetEdgeConnectivity_Quadrangle` uses option 1 by default, so check
-the ordering before combining connectivity from different APIs.
+`GetEdgeConnectivity_Quadrangle` gives the edges `[1,2],[4,3],[1,4],[2,3]`.
+`GetFaceConnectivity_Quadrangle`, `FacetConnectivity_Quadrangle` and
+`FacetTopology_Quadrangle` give the cyclic order `[1,2],[2,3],[3,4],[4,1]`.
+Check the ordering before combining connectivity from different APIs.
 
 `FaceShapeMetaData_Quadrangle` returns three orientation signs, unlike the
 Triangle rotation/sign code. Its `localFaces` output holds cyclic vertex

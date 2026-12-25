@@ -226,6 +226,8 @@ END INTERFACE
 ! Changes:
 !   - 2026-12-11: A point has no faces
 !   - 2026-12-25: Removed the argument `faceOpt`, which had no effect.
+!   - 2026-12-25: Removed the argument `edgeOpt`. The edges are those of
+!     `edgeOpt = 1`, the old default.
 !
 ! Examples
 !
@@ -239,8 +241,8 @@ END INTERFACE
 INTERFACE RefElemGetGeoParam
   MODULE PURE SUBROUTINE RefElemGetGeoParam1(elemType, tNodes, tEdges, &
                                              tFaces, tCells, edgeCon, &
-                                             faceCon, edgeOpt, &
-                                             faceElemType, tFaceNodes, order)
+                                             faceCon, faceElemType, &
+                                             tFaceNodes, order)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tNodes
@@ -257,9 +259,6 @@ INTERFACE RefElemGetGeoParam
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: faceCon(:, :)
     !! face connectivity, column `j` holds the nodes of face `j`.
     !! The caller must allocate it.
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: edgeOpt
-    !! node layout of the edges, same meaning as `opt` in
-    !! [[GetEdgeConnectivity1]]
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: faceElemType(:)
     !! element type of each face
     INTEGER(I4B), INTENT(INOUT), OPTIONAL :: tFaceNodes(:)
@@ -317,6 +316,16 @@ END INTERFACE GetTotalEdges
 ! The caller must allocate `con` large enough for all edges.
 ! @endnote
 !
+! @note
+! For a triangle and a quadrangle, the order of the edges is not the order
+! of the faces. To get the order of the faces, call
+! [[GetFaceConnectivity1]].
+! @endnote
+!
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`. The result is the one of
+!     `opt = 1`, the old default.
+!
 ! Examples
 !
 ! - [test 1](|base|Geometry/examples/GetEdgeConnectivity_test_1.F90)
@@ -325,19 +334,14 @@ END INTERFACE GetTotalEdges
 ! See also: [[GetFaceConnectivity1]], [[GetTotalEdges1]]
 
 INTERFACE GetEdgeConnectivity
-  MODULE PURE SUBROUTINE GetEdgeConnectivity1(elemType, con, opt, order, &
-                                              nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity1(elemType, con, order, nrow, &
+                                              ncol)
     INTEGER(I4B), INTENT(IN) :: elemType
     !! element type
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity.
     !! Column `j` holds the local node numbers of edge `j`.
     !! The caller must allocate it.
-    INTEGER(I4B), INTENT(IN), OPTIONAL :: opt
-    !! node layout of the edges.
-    !! If `opt = 1`, the edges follow the hierarchical approximation.
-    !! If `opt = 2`, the edges follow the Lagrange approximation.
-    !! The default is 1.
     INTEGER(I4B), INTENT(IN), OPTIONAL :: order
     !! order of the element
     INTEGER(I4B), INTENT(OUT), OPTIONAL :: nrow

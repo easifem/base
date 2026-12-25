@@ -1564,16 +1564,17 @@ END INTERFACE Area2D_Triangle
 ! The first two rows hold the end vertices of the edge.
 ! The next rows hold the nodes inside the edge, if the order is above 1.
 !
-! The option `opt` selects the numbering.
+! The edges are [1,2], [1,3] and [2,3]. Each edge goes from the lower to
+! the higher vertex number.
 !
-! 1. If `opt` is 1, the edges are [1,2], [1,3] and [2,3]. This is the
-!    default. Each edge goes from the lower to the higher vertex number.
-! 2. If `opt` is 2, the edges are [1,2], [2,3] and [3,1]. This is the order
-!    of [[GetFaceConnectivity_Triangle]], and of the edge functions in the
-!    hierarchical basis, see [[EdgeBasis_Triangle]].
+! The numbers of the nodes inside an edge follow the edges [1,2], [2,3] and
+! [3,1].
 !
-! The numbers of the nodes inside an edge do not depend on `opt`. They
-! follow the edges [1,2], [2,3] and [3,1].
+! @note
+! The faces have a different order, [1,2], [2,3] and [3,1]. The edge
+! functions of the hierarchical basis also use that order. To get it, call
+! [[GetFaceConnectivity_Triangle]].
+! @endnote
 !
 ! The routine sets `nrow` to `order + 1` and `ncol` to 3.
 !
@@ -1584,6 +1585,8 @@ END INTERFACE Area2D_Triangle
 !
 ! Changes:
 !   - 2026-12-10: Fixed the numbers of the edge nodes for order 3 and above
+!  - 2026-12-25: Removed the argument `opt`. The result is the
+!     one of `opt = 1`, the old default.
 !
 ! Examples
 !
@@ -1592,15 +1595,11 @@ END INTERFACE Area2D_Triangle
 ! See also: [[GetFaceConnectivity_Triangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Triangle(con, opt, order, &
-                                                      nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Triangle(con, order, nrow, &
+                                                      ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! Edge connectivity.
     !! Column `j` holds the local node numbers of edge `j`.
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! Numbering option, 1 or 2. Default 1.
-    !! 1 gives [1,2], [1,3], [2,3].
-    !! 2 gives [1,2], [2,3], [3,1].
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! Polynomial order of the element. Default 1.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

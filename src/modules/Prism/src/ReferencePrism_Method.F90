@@ -659,13 +659,9 @@ END INTERFACE
 ! It drops the nodes that do not fit.
 ! @endnote
 !
-! @note
-! The routine ignores `opt`.
-! The node numbers are the same for both approximations.
-! @endnote
-!
 ! Changes:
 !   - 2026-12-10: Uses `order`. It always wrote the vertices only before.
+!  - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -676,13 +672,11 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Prism]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Prism(con, opt, order, &
-                                                   nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Prism(con, order, nrow, &
+                                                   ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity, `order + 1` rows and 9 columns
     !! the user must allocate it, with at least 2 rows
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! 1 for hierarchical, 2 for Lagrange approximation; not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! element order; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

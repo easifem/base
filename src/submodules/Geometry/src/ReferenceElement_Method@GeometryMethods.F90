@@ -281,8 +281,7 @@ CASE (TypeElemNameOpt%line)
   IF (isok) tFaces = 2_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Line(con=edgeCon, opt=edgeOpt, &
-                                          order=order)
+  IF (isok) CALL GetEdgeConnectivity_Line(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Line(con=faceCon, order=order)
@@ -302,8 +301,7 @@ CASE (TypeElemNameOpt%triangle)
   IF (isok) tFaces = 3_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Triangle(con=edgeCon, opt=edgeOpt, &
-                                              order=order)
+  IF (isok) CALL GetEdgeConnectivity_Triangle(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Triangle(con=faceCon, order=order)
@@ -323,8 +321,7 @@ CASE (TypeElemNameOpt%quadrangle)
   IF (isok) tFaces = 4_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Quadrangle(con=edgeCon, opt=edgeOpt, &
-                                                order=order)
+  IF (isok) CALL GetEdgeConnectivity_Quadrangle(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Quadrangle(con=faceCon, order=order)
@@ -344,8 +341,7 @@ CASE (TypeElemNameOpt%tetrahedron)
   IF (isok) tFaces = 4_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Tetrahedron(con=edgeCon, opt=edgeOpt, &
-                                                 order=order)
+  IF (isok) CALL GetEdgeConnectivity_Tetrahedron(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Tetrahedron(con=faceCon, order=order)
@@ -365,8 +361,7 @@ CASE (TypeElemNameOpt%hexahedron)
   IF (isok) tFaces = 6_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Hexahedron(con=edgeCon, opt=edgeOpt, &
-                                                order=order)
+  IF (isok) CALL GetEdgeConnectivity_Hexahedron(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Hexahedron(con=faceCon, order=order, &
@@ -387,8 +382,7 @@ CASE (TypeElemNameOpt%prism)
   IF (isok) tFaces = 5_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Prism(con=edgeCon, opt=edgeOpt, &
-                                           order=order)
+  IF (isok) CALL GetEdgeConnectivity_Prism(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Prism(con=faceCon, order=order)
@@ -408,8 +402,7 @@ CASE (TypeElemNameOpt%pyramid)
   IF (isok) tFaces = 5_I4B
 
   isok = PRESENT(edgeCon)
-  IF (isok) CALL GetEdgeConnectivity_Pyramid(con=edgeCon, opt=edgeOpt, &
-                                             order=order)
+  IF (isok) CALL GetEdgeConnectivity_Pyramid(con=edgeCon, order=order)
 
   isok = PRESENT(faceCon)
   IF (isok) CALL GetFaceConnectivity_Pyramid(con=faceCon, order=order)
@@ -520,37 +513,37 @@ topo = refelem_ElementTopology1(elemType)
 SELECT CASE (topo)
 
 CASE (TypeElemNameOpt%line)
-  CALL GetEdgeConnectivity_Line(con=con, opt=opt, order=order, nrow=nrow, &
+  CALL GetEdgeConnectivity_Line(con=con, order=order, nrow=nrow, &
                                 ncol=ncol)
 
 CASE (TypeElemNameOpt%triangle)
 
-  CALL GetEdgeConnectivity_Triangle(con=con, opt=opt, order=order, &
+  CALL GetEdgeConnectivity_Triangle(con=con, order=order, &
                                     nrow=nrow, ncol=ncol)
 
 CASE (TypeElemNameOpt%quadrangle)
 
-  CALL GetEdgeConnectivity_Quadrangle(con=con, opt=opt, order=order, &
+  CALL GetEdgeConnectivity_Quadrangle(con=con, order=order, &
                                       nrow=nrow, ncol=ncol)
 
 CASE (TypeElemNameOpt%tetrahedron)
 
-  CALL GetEdgeConnectivity_Tetrahedron(con=con, opt=opt, order=order, &
+  CALL GetEdgeConnectivity_Tetrahedron(con=con, order=order, &
                                        nrow=nrow, ncol=ncol)
 
 CASE (TypeElemNameOpt%hexahedron)
 
-  CALL GetEdgeConnectivity_Hexahedron(con=con, opt=opt, order=order, &
+  CALL GetEdgeConnectivity_Hexahedron(con=con, order=order, &
                                       nrow=nrow, ncol=ncol)
 
 CASE (TypeElemNameOpt%prism)
 
-  CALL GetEdgeConnectivity_Prism(con=con, opt=opt, order=order, nrow=nrow, &
+  CALL GetEdgeConnectivity_Prism(con=con, order=order, nrow=nrow, &
                                  ncol=ncol)
 
 CASE (TypeElemNameOpt%pyramid)
 
-  CALL GetEdgeConnectivity_Pyramid(con=con, opt=opt, order=order, &
+  CALL GetEdgeConnectivity_Pyramid(con=con, order=order, &
                                    nrow=nrow, ncol=ncol)
 
 CASE DEFAULT

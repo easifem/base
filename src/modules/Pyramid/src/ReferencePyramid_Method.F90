@@ -617,11 +617,12 @@ END INTERFACE
 ! @note
 ! The caller must allocate `con` with at least 2 rows and 8 columns.
 ! The routine writes at most `SIZE(con, 1)` rows. It drops the nodes that
-! do not fit. The argument `opt` is not used.
+! do not fit.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-23: Uses `order`. It always wrote only the vertices before.
+!  - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -630,12 +631,10 @@ END INTERFACE
 ! See also: [[GetFaceConnectivity_Pyramid]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetEdgeConnectivity_Pyramid(con, opt, order, &
-                                                     nrow, ncol)
+  MODULE PURE SUBROUTINE GetEdgeConnectivity_Pyramid(con, order, nrow, &
+                                                     ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! edge connectivity, one edge per column
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! order of the pyramid; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

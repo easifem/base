@@ -278,7 +278,7 @@ REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 
 CALL DEALLOCATE (obj)
 
-CALL GetEdgeConnectivity_Prism(con=p1p2, opt=1_I4B, order=1_I4B)
+CALL GetEdgeConnectivity_Prism(con=p1p2, order=1_I4B)
 CALL GetFaceConnectivity_Prism(con=lloop, order=1_I4B)
 CALL GetFaceElemType_Prism(faceElemType=faceElemType, tFaceNodes=tFaceNodes)
 
