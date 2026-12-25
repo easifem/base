@@ -41,6 +41,16 @@ point = 1.0_DFP
 CALL OK(.NOT. Contains_Point_Triangle(ref, point, &
                               [1.0_DFP, 1.0_DFP]), "one point")
 
+! Test 4: vertices on the line y = 3x, the area is only rounding error
+BLOCK
+  REAL(DFP), PARAMETER :: s(3) = [0.1_DFP, 0.7_DFP, 0.5_DFP]
+  REAL(DFP) :: xij(2, 3)
+  xij(1, :) = s
+  xij(2, :) = 3.0_DFP * s
+  CALL OK(.NOT. Contains_Point_Triangle(ref, xij, &
+                              [0.25_DFP, 0.75_DFP]), "flat, inclined line")
+END BLOCK
+
 CONTAINS
 
 SUBROUTINE CheckTriangle(xij, msg)
