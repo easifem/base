@@ -21,16 +21,14 @@ explicitly labeled; they do not validate the affected numerical backends.
 | `getfaceelemtype_tetrahedron` | [ReferenceTetrahedronConnectivity_test_1.F90](ReferenceTetrahedronConnectivity_test_1.F90) |
 | `highorderelement_tetrahedron` | [HighOrderElement_Tetrahedron_test_1.F90](HighOrderElement_Tetrahedron_test_1.F90) |
 | `initiate` | [ReferenceTetrahedronConstructors_test_1.F90](ReferenceTetrahedronConstructors_test_1.F90) |
-| `maxorder_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
 | `measure_simplex_tetrahedron` | [ReferenceTetrahedronMeasure_test_1.F90](ReferenceTetrahedronMeasure_test_1.F90) |
 | `quality_tetrahedron` | [Quality_Tetrahedron_test_1.F90](Quality_Tetrahedron_test_1.F90) |
 | `refcoord_tetrahedron` | [ReferenceTetrahedronConstructors_test_1.F90](ReferenceTetrahedronConstructors_test_1.F90) |
 | `referencetetrahedron` | [ReferenceTetrahedronConstructors_test_1.F90](ReferenceTetrahedronConstructors_test_1.F90) |
 | `referencetetrahedron_pointer` | [ReferenceTetrahedronConstructors_test_1.F90](ReferenceTetrahedronConstructors_test_1.F90) |
-| `tetrahedron_quality` | [Quality_Tetrahedron_test_1.F90](Quality_Tetrahedron_test_1.F90) |
-| `tetrahedronvolume3d` | [TetrahedronVolume3D_test_1.F90](TetrahedronVolume3D_test_1.F90) |
 | `totalentities_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
 | `totalnodesinelement_tetrahedron` | [ReferenceTetrahedronMetadata_test_1.F90](ReferenceTetrahedronMetadata_test_1.F90) |
+| `volume3d_tetrahedron` | [Volume3D_Tetrahedron_test_1.F90](Volume3D_Tetrahedron_test_1.F90) |
 
 ## TetrahedronInterpolationUtility
 

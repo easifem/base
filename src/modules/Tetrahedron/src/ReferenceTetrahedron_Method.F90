@@ -28,9 +28,6 @@
 ! the node numbers of edges and faces. It gives the volume and the
 ! quality measures of a tetrahedron.
 !
-! The constant `MaxOrder_Tetrahedron` is the highest order the module
-! supports. Its default is 2.
-!
 ! Formula:
 !   $$ V = |\det[v_2-v_1, v_3-v_1, v_4-v_1]| / 6 $$
 !
@@ -45,18 +42,22 @@
 ! See also: [[TetrahedronInterpolationUtility]]
 
 MODULE ReferenceTetrahedron_Method
-USE GlobalData
-USE BaseType
+USE BaseType, ONLY: ReferenceElement_
+USE BaseType, ONLY: ReferenceTetrahedron_
+USE BaseType, ONLY: ReferenceTopology_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
+
 PUBLIC :: Initiate
 PUBLIC :: ReferenceTetrahedron
 PUBLIC :: ReferenceTetrahedron_Pointer
 PUBLIC :: HighOrderElement_Tetrahedron
 PUBLIC :: Measure_Simplex_Tetrahedron
-PUBLIC :: Tetrahedron_Quality
-PUBLIC :: TetrahedronVolume3D
 PUBLIC :: Quality_Tetrahedron
+PUBLIC :: Volume3D_Tetrahedron
 PUBLIC :: GetEdgeConnectivity_Tetrahedron
 PUBLIC :: GetFaceConnectivity_Tetrahedron
 PUBLIC :: RefCoord_Tetrahedron
@@ -68,13 +69,6 @@ PUBLIC :: TotalNodesInElement_Tetrahedron
 PUBLIC :: TotalEntities_Tetrahedron
 PUBLIC :: FacetTopology_Tetrahedron
 PUBLIC :: ElementName_Tetrahedron
-PUBLIC :: MaxOrder_Tetrahedron
-
-#ifdef MAX_TETRAHEDRON_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Tetrahedron = MAX_TETRAHEDRON_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Tetrahedron = 2_I4B
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -366,7 +360,7 @@ END INTERFACE FacetElements_Tetrahedron
 !
 ! - [test 1](|base|Tetrahedron/examples/Initiate_test_1.F90)
 !
-! See also: [[reference_Tetrahedron]]
+! See also: [[Reference_Tetrahedron]]
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE Initiate_Ref_Tetrahedron(obj, nsd, xij, domainName)
@@ -419,7 +413,7 @@ END INTERFACE Initiate
 ! See also: [[Initiate_Ref_Tetrahedron]]
 
 INTERFACE ReferenceTetrahedron
-  MODULE PURE FUNCTION reference_Tetrahedron(nsd, xij, domainName)  &
+  MODULE PURE FUNCTION Reference_Tetrahedron(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension, normally 3
@@ -430,7 +424,7 @@ INTERFACE ReferenceTetrahedron
     !! reference domain, `"UNIT"` or `"BIUNIT"`; default `"UNIT"`
     TYPE(ReferenceTetrahedron_) :: obj
     !! the reference tetrahedron
-  END FUNCTION reference_Tetrahedron
+  END FUNCTION Reference_Tetrahedron
 END INTERFACE ReferenceTetrahedron
 
 !----------------------------------------------------------------------------
@@ -456,10 +450,10 @@ END INTERFACE ReferenceTetrahedron
 !
 ! - [test 1](|base|Tetrahedron/examples/ReferenceTetrahedronConstructors_test_1.F90)
 !
-! See also: [[Initiate_Ref_Tetrahedron]], [[reference_Tetrahedron]]
+! See also: [[Initiate_Ref_Tetrahedron]], [[Reference_Tetrahedron]]
 
 INTERFACE ReferenceTetrahedron_Pointer
-  MODULE FUNCTION reference_Tetrahedron_Pointer(nsd, xij, domainName)  &
+  MODULE FUNCTION Reference_Tetrahedron_Pointer(nsd, xij, domainName)  &
     & RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension, normally 3
@@ -470,7 +464,7 @@ INTERFACE ReferenceTetrahedron_Pointer
     !! reference domain, `"UNIT"` or `"BIUNIT"`; default `"UNIT"`
     CLASS(ReferenceTetrahedron_), POINTER :: obj
     !! the new reference tetrahedron
-  END FUNCTION reference_Tetrahedron_Pointer
+  END FUNCTION Reference_Tetrahedron_Pointer
 END INTERFACE ReferenceTetrahedron_Pointer
 
 !----------------------------------------------------------------------------
@@ -541,7 +535,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Tetrahedron/examples/ReferenceTetrahedronMeasure_test_1.F90)
 !
-! See also: [[TetrahedronVolume3D]]
+! See also: [[Volume3D_Tetrahedron]]
 
 INTERFACE
   MODULE PURE FUNCTION Measure_Simplex_Tetrahedron(RefElem, XiJ) RESULT(ans)
@@ -555,7 +549,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                       Tetrahedron_Quality
+!                                                         Quality_Tetrahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -616,8 +610,8 @@ END INTERFACE
 !
 ! See also: [[Measure_Simplex_Tetrahedron]]
 
-INTERFACE Quality_Tetrahedron
-  MODULE FUNCTION Tetrahedron_Quality(refelem, xij, measure) RESULT(ans)
+INTERFACE
+  MODULE FUNCTION Quality_Tetrahedron(refelem, xij, measure) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! the reference tetrahedron; its data is not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -626,11 +620,11 @@ INTERFACE Quality_Tetrahedron
     !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: ans
     !! value of the selected quality measure
-  END FUNCTION Tetrahedron_Quality
-END INTERFACE Quality_Tetrahedron
+  END FUNCTION Quality_Tetrahedron
+END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                       TetrahedronVolume3D
+!                                                        Volume3D_Tetrahedron
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -645,17 +639,17 @@ END INTERFACE Quality_Tetrahedron
 !
 ! Examples
 !
-! - [test 1](|base|Tetrahedron/examples/TetrahedronVolume3D_test_1.F90)
+! - [test 1](|base|Tetrahedron/examples/Volume3D_Tetrahedron_test_1.F90)
 !
 ! See also: [[Measure_Simplex_Tetrahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE TetrahedronVolume3D(xij, ans)
+  MODULE PURE SUBROUTINE Volume3D_Tetrahedron(xij, ans)
     REAL(DFP), INTENT(IN) :: xij(3, 4)
     !! vertex coordinates, one vertex per column
     REAL(DFP), INTENT(OUT) :: ans
     !! the volume
-  END SUBROUTINE TetrahedronVolume3D
+  END SUBROUTINE Volume3D_Tetrahedron
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -731,11 +725,12 @@ END INTERFACE
 !
 ! @note
 ! The caller allocates `con` with `(order + 1) * (order + 2) / 2` rows and
-! 4 columns. The argument `opt` is not used.
+! 4 columns.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-10: Orders 3 and above get all the face nodes
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -746,13 +741,11 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Tetrahedron]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Tetrahedron(con, opt, order, &
-                                                         nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Tetrahedron(con, order, nrow, &
+                                                         ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, one face per column
     !! the caller allocates it
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order of the element; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
@@ -826,7 +819,8 @@ END INTERFACE
 ! See also: [[GetFaceElemType_Tetrahedron2]]
 
 INTERFACE GetFaceElemType_Tetrahedron
- MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron1(elemType, faceElemType, &
+  MODULE PURE SUBROUTINE GetFaceElemType_Tetrahedron1(elemType, &
+                                                      faceElemType, &
                                                       tFaceNodes, opt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! tetrahedron element type; default `Tetrahedron4`

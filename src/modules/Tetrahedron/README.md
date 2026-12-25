@@ -32,7 +32,7 @@ Volume is unsigned:
 
 $$V=|\det[v_2-v_1,v_3-v_1,v_4-v_1]|/6.$$
 
-The reference volume is `1/6` on UNIT and `4/3` on BIUNIT. `Tetrahedron_Quality`
+The reference volume is `1/6` on UNIT and `4/3` on BIUNIT. `Quality_Tetrahedron`
 returns the measure that a member of `QualityMeasure` selects.
 
 ## Polynomial spaces and data layouts
@@ -123,5 +123,5 @@ Building, installing and executing examples require explicit permission under
 ```sh
 easifem install base --no-download
 cd src/modules/Tetrahedron/examples
-easifem run TetrahedronVolume3D_test_1.F90
+easifem run Volume3D_Tetrahedron_test_1.F90
 ```

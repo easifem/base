@@ -41,8 +41,8 @@ USE ReferenceElement_Method, ONLY: ReferenceElement_Initiate => Initiate
 USE ReferenceElement_Method, ONLY: ReferenceTopology
 USE ReferenceLine_Method, ONLY: ElementOrder_Line
 USE ReferenceLine_Method, ONLY: ElementType_Line
-USE ReferenceLine_Method, ONLY: LineName
-USE ReferenceTriangle_Method, ONLY: TRIANGLEAREA2D
+USE ReferenceLine_Method, ONLY: ElementTypeFromOrder_Line
+USE ReferenceTriangle_Method, ONLY: TriangleArea2D => Area2D_Triangle
 USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
@@ -91,8 +91,7 @@ INTEGER(I4B), ALLOCATABLE :: con(:, :)
 
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(con, order + 1, 4)
-CALL GetEdgeConnectivity_Quadrangle(con=con, &
-                             opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, order=order)
+CALL GetFaceConnectivity_Quadrangle(con=con, order=order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 4
@@ -106,7 +105,7 @@ IF (ALLOCATED(con)) DEALLOCATE (con)
 END PROCEDURE FacetTopology_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                    TotalEntities_Quadrangle
+!                                                   TotalEntities_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalEntities_Quadrangle
@@ -115,7 +114,7 @@ ans(1) = TotalNodesInElement_Quadrangle(elemType)
 END PROCEDURE TotalEntities_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                              TotalNodesInElement_Quadrangle
+!                                             TotalNodesInElement_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalNodesInElement_Quadrangle
@@ -148,7 +147,7 @@ END SELECT
 END PROCEDURE TotalNodesInElement_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                     ElementOrder_Quadrangle
+!                                                    ElementOrder_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ElementOrder_Quadrangle
@@ -214,7 +213,7 @@ END SELECT
 END PROCEDURE ElementType_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                    FacetElements_Quadrangle
+!                                                   FacetElements_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Quadrangle1
@@ -248,11 +247,12 @@ DO ii = 1, 4
 
   DO jj = 1, tsize
     ans(ii)%topology(jj) = Referencetopology( &
-                          nptrs=topo%nptrs(jj:jj), name=TypeElemNameOpt%Point)
+                           nptrs=topo%nptrs(jj:jj), &
+                           name=TypeElemNameOpt%Point)
   END DO
 
   ans(ii)%topology(tsize + 1) = Referencetopology( &
-    & nptrs=topo%nptrs, name=topo%name)
+    & nptrs = topo%nptrs, name = topo%name)
 END DO
 
 CALL DEALLOCATE (topo)
@@ -260,7 +260,7 @@ CALL DEALLOCATE (topo)
 END PROCEDURE FacetElements_Quadrangle1
 
 !----------------------------------------------------------------------------
-!                                                    FacetElements_Quadrangle
+!                                                   FacetElements_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FacetElements_Quadrangle2
@@ -269,8 +269,7 @@ INTEGER(I4B), ALLOCATABLE :: edgeCon(:, :)
 
 order = ElementOrder_Quadrangle(elemType)
 CALL Reallocate(edgeCon, order + 1, 4)
-CALL GetEdgeConnectivity_Quadrangle(con=edgeCon, &
-                             opt=DEFAULT_OPT_QUADRANGLE_EDGE_CON, order=order)
+CALL GetFaceConnectivity_Quadrangle(con=edgeCon, order=order)
 !! The edges are accordign to gmsh
 !! [1,2], [2,3], [3,4], [4,1]
 
@@ -294,7 +293,8 @@ DO ii = 1, 4
   END DO
 
   ans(ii)%topology(order + 2) = Referencetopology( &
-                         nptrs=edgeCon(1:order + 1, ii), name=ans(ii)%name)
+                                nptrs=edgeCon(1:order + 1, ii), &
+                                name=ans(ii)%name)
 
 END DO
 
@@ -303,10 +303,10 @@ IF (ALLOCATED(edgeCon)) DEALLOCATE (edgeCon)
 END PROCEDURE FacetElements_Quadrangle2
 
 !----------------------------------------------------------------------------
-!                                                             Quadranglename1
+!                                            ElementTypeFromOrder_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Quadranglename1
+MODULE PROCEDURE ElementTypeFromOrder_Quadrangle
 SELECT CASE (order)
 CASE (1)
   ans = TypeQuadrangleNameOpt%Quadrangle
@@ -331,13 +331,13 @@ CASE (10)
 CASE DEFAULT
   ans = 0
 END SELECT
-END PROCEDURE Quadranglename1
+END PROCEDURE ElementTypeFromOrder_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                                  Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Initiate_ref_Quadrangle
+MODULE PROCEDURE Initiate_Ref_Quadrangle
 REAL(DFP) :: unit_xij(2, 4), biunit_xij(2, 4)
 CALL DEALLOCATE (obj)
 
@@ -346,9 +346,9 @@ biunit_xij = RefCoord_Quadrangle("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:2, 1:4)
-  IF (ALL(obj%xij(1:2, 1:4) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:2, 1:4) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:2, 1:4) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:2, 1:4) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -385,31 +385,31 @@ obj%topology(6) = ReferenceTopology([2, 3], TypeElemNameOpt%Line)
 obj%topology(7) = ReferenceTopology([3, 4], TypeElemNameOpt%Line)
 obj%topology(8) = ReferenceTopology([4, 1], TypeElemNameOpt%Line)
 obj%topology(9) = ReferenceTopology([1, 2, 3, 4], TypeElemNameOpt%Quadrangle)
-obj%highorderElement => highorderElement_Quadrangle
-END PROCEDURE Initiate_ref_Quadrangle
+obj%highorderElement => HighOrderElement_Quadrangle
+END PROCEDURE Initiate_Ref_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                       ReferenceQuadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE reference_Quadrangle
-CALL initiate_ref_quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
-END PROCEDURE reference_Quadrangle
+MODULE PROCEDURE Reference_Quadrangle
+CALL Initiate_Ref_Quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                               ReferenceQuadrangle_Pointer
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE reference_Quadrangle_Pointer
+MODULE PROCEDURE Reference_Quadrangle_Pointer
 ALLOCATE (obj)
-CALL initiate_ref_quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
-END PROCEDURE reference_Quadrangle_Pointer
+CALL Initiate_Ref_Quadrangle(obj=obj, nsd=NSD, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Quadrangle_Pointer
 
 !----------------------------------------------------------------------------
 !                                                            LagrangeElement
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE highorderElement_Quadrangle
+MODULE PROCEDURE HighOrderElement_Quadrangle
 INTEGER(I4B) :: NNS, I
 INTEGER(I4B), ALLOCATABLE :: aintvec(:)
 
@@ -424,55 +424,59 @@ CASE DEFAULT
   NNS = LagrangeDOF_Quadrangle(order=order)
   obj%entityCounts = [NNS, 4, 1, 0]
   obj%xidimension = 2
-  obj%name = QuadrangleName(order=order)
+  obj%name = ElementTypeFromOrder_Quadrangle(order=order)
   obj%order = order
   obj%NSD = refelem%NSD
   ALLOCATE (obj%topology(SUM(obj%entityCounts)))
   DO I = 1, NNS
     obj%topology(I) = ReferenceTopology([I], TypeElemNameOpt%Point)
   END DO
-  aintvec = [1, 2] .append.arange(5_I4B, 3_I4B + order)
-  obj%topology(NNS + 1) = ReferenceTopology(aintvec, Linename(order=order))
+  aintvec = [1, 2] .append. arange(5_I4B, 3_I4B + order)
+  obj%topology(NNS + 1) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
-  aintvec = [2, 3] .append.arange( &
+  aintvec = [2, 3] .append. arange( &
                                   & 3_I4B + order + 1, &
                                   & 3_I4B + order + order - 1_I4B)
-  obj%topology(NNS + 2) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 2) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
-  aintvec = [3, 4] .append.arange(&
+  aintvec = [3, 4] .append. arange(&
                                   & 2_I4B + 2_I4B * order + 1, &
                                   & 2_I4B + 2_I4B * order + order - 1_I4B)
-  obj%topology(NNS + 3) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 3) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
-  aintvec = [4, 1] .append.arange( &
+  aintvec = [4, 1] .append. arange( &
                             & 1_I4B + 3_I4B * order + 1,  &
                             & 1_I4B + 3_I4B * order + order - 1_I4B)
-  obj%topology(NNS + 4) = ReferenceTopology(aintvec, Linename(order=order))
+  obj%topology(NNS + 4) = ReferenceTopology( &
+                          aintvec, ElementTypeFromOrder_Line(order=order))
 
   obj%topology(NNS + 5) = ReferenceTopology( &
                             & arange(1_I4B, NNS, 1_I4B), obj%name)
   obj%highOrderElement => refelem%highOrderElement
   obj%interpolationPointType = ipType
 END SELECT
-END PROCEDURE highorderElement_Quadrangle
+END PROCEDURE HighOrderElement_Quadrangle
 
 !----------------------------------------------------------------------------
 !                                                              MeasureSimplex
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Quadrangle
-IF (refelem%nsd == 2) THEN
-  CALL QuadArea2D(xij(1:2, 1:4), Ans)
+IF (refelem%NSD .EQ. 2) THEN
+  CALL Area2D_Quadrangle(xij(1:2, 1:4), Ans)
 ELSE
-  CALL QuadArea3D(xij(1:3, 1:4), Ans)
+  CALL Area3D_Quadrangle(xij(1:3, 1:4), Ans)
 END IF
 END PROCEDURE Measure_Simplex_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                         Quadrangle_Quality
+!                                                         Quality_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Quadrangle_Quality
+MODULE PROCEDURE Quality_Quadrangle
 INTEGER(I4B) :: nsd, k, kn, kp
 REAL(DFP) :: x(3, 4), a(3), b(3), n(3), la, lb, nn, areal
 REAL(DFP) :: elen(4), sj(4), ang(4)
@@ -555,13 +559,13 @@ PURE FUNCTION Cross(u, v) RESULT(w)
   w(3) = u(1) * v(2) - u(2) * v(1)
 END FUNCTION Cross
 
-END PROCEDURE Quadrangle_Quality
+END PROCEDURE Quality_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                                 QuadArea3D
+!                                                          Area3D_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE QuadArea3D
+MODULE PROCEDURE Area3D_Quadrangle
 REAL(DFP) :: p(3, 4)
 ! Define a parallelogram by averaging consecutive vertices.
 p(1:3, 1:3) = (q(1:3, 1:3) + q(1:3, 2:4)) / 2.0_DFP
@@ -570,13 +574,13 @@ p(1:3, 4) = (q(1:3, 4) + q(1:3, 1)) / 2.0_DFP
 CALL PARALLELOGRAMAREA3D(p, ans)
 ! The quadrilateral's area is twice that of the parallelogram.
 ans = 2.0_DFP * ans
-END PROCEDURE QuadArea3D
+END PROCEDURE Area3D_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                                 QuadArea2D
+!                                                          Area2D_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE QuadArea2D
+MODULE PROCEDURE Area2D_Quadrangle
 INTEGER(I4B), PARAMETER :: dim_num = 2
 REAL(DFP) :: area_triangle
 REAL(DFP) :: t(dim_num, 3)
@@ -585,14 +589,14 @@ t(1:dim_num, 1:3) = RESHAPE( &
   & [q(1:2, 1), q(1:2, 2), q(1:2, 3)], &
   & [dim_num, 3] &
   & )
-CALL TRIANGLEAREA2D(t, area_triangle)
+CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
 t(1:dim_num, 1:3) = RESHAPE( &
   & [q(1:2, 3), q(1:2, 4), q(1:2, 1)],  &
   & [dim_num, 3])
-CALL TRIANGLEAREA2D(t, area_triangle)
+CALL TriangleArea2D(t, area_triangle)
 ans = ans + area_triangle
-END PROCEDURE QuadArea2D
+END PROCEDURE Area2D_Quadrangle
 
 !----------------------------------------------------------------------------
 !
@@ -637,10 +641,10 @@ PURE SUBROUTINE PARALLELOGRAMAREA3D(p, ans)
 END SUBROUTINE PARALLELOGRAMAREA3D
 
 !----------------------------------------------------------------------------
-!                                                        RefQuadrangleCoord
+!                                                        RefCoord_Quadrangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE RefQuadrangleCoord
+MODULE PROCEDURE RefCoord_Quadrangle
 CHARACTER(1) :: astr
 astr = refQuadrangle(1:1)
 
@@ -653,10 +657,10 @@ CASE DEFAULT
   ans(1, 1:4) = [-1.0_DFP, 1.0_DFP, 1.0_DFP, -1.0_DFP]
   ans(2, 1:4) = [-1.0_DFP, -1.0_DFP, 1.0_DFP, 1.0_DFP]
 END SELECT
-END PROCEDURE RefQuadrangleCoord
+END PROCEDURE RefCoord_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                              GetEdgeConnectivity_Quadrangle
+!                                             GetEdgeConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetEdgeConnectivity_Quadrangle
@@ -706,10 +710,19 @@ END PROCEDURE GetFaceConnectivity_Quadrangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FaceShapeMetaData_Quadrangle
+INTEGER(I4B), PARAMETER :: HelpFaceData_Quadrangle(3, 4) = &
+                           RESHAPE([ &
+                                   2, 3, 4, &
+                                   3, 4, 1, &
+                                   4, 1, 2, &
+                                   1, 2, 3 &
+                                   ], [3, 4])
+!! Column `i` holds the three vertices that follow vertex `i` in cyclic
+!! order
 ! corner(:, i) is the position of corner i of the face in the local axes:
 ! x1 runs from corner 1 to corner 2, x2 from corner 1 to corner 4
 INTEGER(I4B), PARAMETER :: corner(2, 4) = RESHAPE([0, 0, 1, 0, 1, 1, 0, 1], &
-                                                 [2, 4])
+                                                  [2, 4])
 INTEGER(I4B) :: a(4), localFaces0(4), pb, pd, db(2), dd(2)
 
 a(1) = MINLOC(face, 1)
@@ -730,7 +743,7 @@ sorted_face(3) = localFaces0(3)
 
 ! pb and pd are the positions in face of the two neighbours of the
 ! smallest vertex; pb holds the smaller one
-IF (localFaces0(2) < localFaces0(4)) THEN
+IF (localFaces0(2) .LT. localFaces0(4)) THEN
   sorted_face(2) = localFaces0(2)
   sorted_face(4) = localFaces0(4)
   pb = a(2)
@@ -772,7 +785,9 @@ INTEGER(I4B) :: order, elemType0
 
 elemType0 = Input(default=TypeElemNameOpt%Quadrangle, option=elemType)
 order = ElementOrder_Quadrangle(elemType0)
-IF (PRESENT(faceElemType)) faceElemType(1:4) = LineName(order)
+IF (PRESENT(faceElemType)) THEN
+  faceElemType(1:4) = ElementTypeFromOrder_Line(order)
+END IF
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:4) = order + 1
 END PROCEDURE GetFaceElemType_Quadrangle1
 
@@ -783,7 +798,7 @@ END PROCEDURE GetFaceElemType_Quadrangle1
 MODULE PROCEDURE GetFaceElemType_Quadrangle2
 INTEGER(I4B) :: order
 order = ElementOrder_Quadrangle(elemType)
-faceElemType = LineName(order)
+faceElemType = ElementTypeFromOrder_Line(order)
 tFaceNodes = order + 1
 END PROCEDURE GetFaceElemType_Quadrangle2
 

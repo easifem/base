@@ -11,7 +11,7 @@ USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line2
 USE GlobalData, ONLY: Quadrangle4
 USE ReferenceHexahedron_Method, ONLY: Initiate
-USE ReferenceHexahedron_Method, ONLY: RefHexahedronCoord
+USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
@@ -22,7 +22,7 @@ TYPE(ReferenceHexahedron_) :: obj
 BLOCK
   CALL Initiate(obj=obj, nsd=3_I4B)
   CALL OK(TRIM(obj%domainName) .EQ. "BIUNIT", "default: domain BIUNIT")
-  CALL OK(ALL(ABS(obj%xij - RefHexahedronCoord("BIUNIT")) .LT. tol), &
+  CALL OK(ALL(ABS(obj%xij - RefCoord_Hexahedron("BIUNIT")) .LT. tol), &
           "default: biunit coordinates")
   CALL OK(obj%nsd .EQ. 3 .AND. obj%xiDimension .EQ. 3 .AND. &
           obj%order .EQ. 1, "default: nsd, xiDimension and order")
@@ -51,7 +51,7 @@ END BLOCK
 BLOCK
   CALL Initiate(obj=obj, nsd=2_I4B, domainName="unit")
   CALL OK(TRIM(obj%domainName) .EQ. "UNIT", "domainName: UNIT")
-  CALL OK(ALL(ABS(obj%xij - RefHexahedronCoord("UNIT")) .LT. tol), &
+  CALL OK(ALL(ABS(obj%xij - RefCoord_Hexahedron("UNIT")) .LT. tol), &
           "domainName: unit coordinates")
   CALL OK(obj%nsd .EQ. 2, "domainName: nsd is 2")
 END BLOCK
@@ -60,7 +60,7 @@ END BLOCK
 BLOCK
   REAL(DFP) :: xij(3, 8)
 
-  xij = RefHexahedronCoord("UNIT")
+  xij = RefCoord_Hexahedron("UNIT")
   CALL Initiate(obj=obj, nsd=3_I4B, xij=xij)
   CALL OK(TRIM(obj%domainName) .EQ. "UNIT", "xij: unit is detected")
 

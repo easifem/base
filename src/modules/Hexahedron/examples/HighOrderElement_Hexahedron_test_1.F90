@@ -1,6 +1,6 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-28
-! summary: Testing HighorderElement_Hexahedron for orders 1 and 2
+! summary: Testing HighOrderElement_Hexahedron for orders 1 and 2
 
 PROGRAM main
 USE BaseType, ONLY: ReferenceElement_
@@ -11,7 +11,7 @@ USE GlobalData, ONLY: Hexahedron8
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: Line3
 USE GlobalData, ONLY: Quadrangle9
-USE ReferenceHexahedron_Method, ONLY: HighorderElement_Hexahedron
+USE ReferenceHexahedron_Method, ONLY: HighOrderElement_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: ReferenceHexahedron
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
@@ -23,7 +23,7 @@ ref = ReferenceHexahedron(nsd=3_I4B)
 
 ! Test 1: order 1 gives back a linear hexahedron
 BLOCK
-  CALL HighorderElement_Hexahedron(refelem=ref, order=1_I4B, obj=high, &
+  CALL HighOrderElement_Hexahedron(refelem=ref, order=1_I4B, obj=high, &
                                    ipType=Equidistance)
   CALL OK(high%name .EQ. Hexahedron8, "order 1: name is Hexahedron8")
   CALL OK(ALL(high%entityCounts .EQ. [8, 12, 6, 1]), &
@@ -33,7 +33,7 @@ END BLOCK
 
 ! Test 2: order 2 gives a 27 node hexahedron
 BLOCK
-  CALL HighorderElement_Hexahedron(refelem=ref, order=2_I4B, obj=high, &
+  CALL HighOrderElement_Hexahedron(refelem=ref, order=2_I4B, obj=high, &
                                    ipType=Equidistance)
   CALL OK(high%name .EQ. Hexahedron27, "order 2: name is Hexahedron27")
   CALL OK(high%order .EQ. 2, "order 2: order is 2")

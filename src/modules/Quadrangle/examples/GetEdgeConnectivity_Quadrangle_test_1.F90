@@ -41,11 +41,11 @@ BLOCK
           "order=3: first and last edge nodes")
 END BLOCK
 
-! Test 4: face connectivity ignores opt and uses the cyclic layout
+! Test 4: face connectivity uses the cyclic layout
 BLOCK
   INTEGER(I4B) :: con(3, 4), nrow, ncol
 
-  CALL GetFaceConnectivity_Quadrangle(con=con, opt=1_I4B, order=2_I4B, &
+  CALL GetFaceConnectivity_Quadrangle(con=con, order=2_I4B, &
                                       nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 3 .AND. ncol .EQ. 4, "face order=2: nrow and ncol")
   CALL OK(ALL(con(:, 2) .EQ. [2, 3, 6]), &

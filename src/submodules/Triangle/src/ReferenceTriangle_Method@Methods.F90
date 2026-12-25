@@ -20,23 +20,81 @@
 ! summary: This submodule contains methods for [[ReferenceTriangle_]]
 
 SUBMODULE(ReferenceTriangle_Method) Methods
+USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE ArangeUtility, ONLY: Arange
+USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: QualityMeasure
-USE ReferenceElement_Method
-USE StringUtility
-USE ApproxUtility
-USE ArangeUtility
-USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle, &
-                                        LagrangeDOF_Triangle
-USE Triangle_Method
-USE InputUtility
-USE ReferenceLine_Method, ONLY: ElementType_Line, &
-                                ElementOrder_Line
+USE Display_Method, ONLY: ToString
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: INT8
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Line3
+USE GlobalData, ONLY: Line4
+USE GlobalData, ONLY: Line5
+USE GlobalData, ONLY: Line6
+USE GlobalData, ONLY: Line7
+USE GlobalData, ONLY: Line8
+USE GlobalData, ONLY: Line9
+USE GlobalData, ONLY: Line10
+USE GlobalData, ONLY: Line11
+USE GlobalData, ONLY: Point
+USE GlobalData, ONLY: Triangle
+USE GlobalData, ONLY: Triangle3
+USE GlobalData, ONLY: Triangle6
+USE GlobalData, ONLY: Triangle9
+USE GlobalData, ONLY: Triangle10
+USE GlobalData, ONLY: Triangle12
+USE GlobalData, ONLY: Triangle15a
+USE GlobalData, ONLY: Triangle15b
+USE GlobalData, ONLY: Triangle18
+USE GlobalData, ONLY: Triangle21
+USE GlobalData, ONLY: Triangle21a
+USE GlobalData, ONLY: Triangle21b
+USE GlobalData, ONLY: Triangle24
+USE GlobalData, ONLY: Triangle27
+USE GlobalData, ONLY: Triangle28
+USE GlobalData, ONLY: Triangle30
+USE GlobalData, ONLY: Triangle36
+USE GlobalData, ONLY: Triangle45
+USE GlobalData, ONLY: Triangle55
+USE GlobalData, ONLY: Triangle66
+USE InputUtility, ONLY: Input
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE MiscUtility, ONLY: Int2Str
-USE Display_Method
-USE ReallocateUtility
-
-! USE BaseMethod
+USE ProductUtility, ONLY: VectorProduct
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceElement_Method, ONLY: RefTopoReallocate
+USE ReferenceLine_Method, ONLY: ElementOrder_Line
+USE ReferenceLine_Method, ONLY: ElementType_Line
+USE StringUtility, ONLY: UpperCase
+USE Triangle_Method, ONLY: triangle_angles_2d
+USE Triangle_Method, ONLY: triangle_angles_3d
+USE Triangle_Method, ONLY: triangle_area_2d
+USE Triangle_Method, ONLY: triangle_area_3d
+USE Triangle_Method, ONLY: triangle_area_vector_3d
+USE Triangle_Method, ONLY: triangle_barycentric_2d
+USE Triangle_Method, ONLY: triangle_centroid_2d
+USE Triangle_Method, ONLY: triangle_centroid_3d
+USE Triangle_Method, ONLY: triangle_circumcenter
+USE Triangle_Method, ONLY: triangle_circumcenter_2d
+USE Triangle_Method, ONLY: triangle_circumcircle_2d
+USE Triangle_Method, ONLY: triangle_circumradius_2d
+USE Triangle_Method, ONLY: triangle_contains_line_exp_3d
+USE Triangle_Method, ONLY: triangle_contains_line_par_3d
+USE Triangle_Method, ONLY: triangle_diameter_2d
+USE Triangle_Method, ONLY: triangle_edge_length_2d
+USE Triangle_Method, ONLY: triangle_incenter_2d
+USE Triangle_Method, ONLY: triangle_incircle_2d
+USE Triangle_Method, ONLY: triangle_inradius_2d
+USE Triangle_Method, ONLY: triangle_orthocenter_2d
+USE Triangle_Method, ONLY: triangle_point_dist_2d
+USE Triangle_Method, ONLY: triangle_point_dist_3d
+USE Triangle_Method, ONLY: triangle_point_near_2d
+USE Triangle_Method, ONLY: triangle_sample
+USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
+USE TriangleInterpolationUtility, ONLY: LagrangeDOF_Triangle
 IMPLICIT NONE
 CONTAINS
 
@@ -80,8 +138,7 @@ order = ElementOrder_Triangle(elemType)
 IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(con, order + 1, 3)
-CALL GetFaceConnectivity_Triangle(con=con,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
+CALL GetFaceConnectivity_Triangle(con=con, order=order)
 lineType = ElementType_Line("Line"//Int2Str(order + 1))
 
 DO ii = 1, 3
@@ -108,7 +165,7 @@ END PROCEDURE TotalEntities_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE TotalNodesInElement_Triangle
-SELECT CASE (ElemType)
+SELECT CASE (elemType)
 CASE (Triangle3)
   ans = 3
 CASE (Triangle6)
@@ -135,7 +192,7 @@ END PROCEDURE TotalNodesInElement_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE ElementOrder_Triangle
-SELECT CASE (ElemType)
+SELECT CASE (elemType)
 CASE (Triangle3)
   ans = 1
 CASE (Triangle6)
@@ -204,10 +261,10 @@ TYPE(ReferenceTopology_) :: topo
 
 istart = refelem%entityCounts(1)
 
-ans(1)%xij = InterpolationPoint_Line(  &
-  & order=refelem%order, &
-  & ipType=refelem%interpolationPointType, &
-  & layout="VEFC")
+ans(1)%xij = InterpolationPoint_Line( &
+             order=refelem%order, &
+             ipType=refelem%interpolationPointType, &
+             layout="VEFC")
 
 ans(1)%interpolationPointType = refelem%interpolationPointType
 ans(1)%nsd = refelem%nsd
@@ -227,12 +284,12 @@ DO ii = 1, 3
 
   ALLOCATE (ans(ii)%topology(tsize + 1))
   DO jj = 1, tsize
-    ans(ii)%topology(jj) = Referencetopology( &
-      & nptrs=topo%nptrs(jj:jj), name=Point)
+    ans(ii)%topology(jj) = ReferenceTopology( &
+                           nptrs=topo%nptrs(jj:jj), name=Point)
   END DO
 
-  ans(ii)%topology(tsize + 1) = Referencetopology( &
-    & nptrs=topo%nptrs, name=topo%name)
+  ans(ii)%topology(tsize + 1) = ReferenceTopology( &
+                                nptrs=topo%nptrs, name=topo%name)
 END DO
 
 CALL DEALLOCATE (topo)
@@ -252,32 +309,31 @@ order = ElementOrder_Triangle(elemType)
 IF (order .EQ. 0_I4B) RETURN
 
 CALL Reallocate(facecon, order + 1, 3)
-CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
-!! The edges are accordign to gmsh
+CALL GetFaceConnectivity_Triangle(con=facecon, order=order)
+!! The edges are according to gmsh
 !! [1,2], [2,3], [3,1]
 
 DO ii = 1, 3
 
   ans(ii)%xiDimension = 1
   ans(ii)%order = order
-  ans(ii)%name = ElementType_Line("Line"//tostring(order + 1))
+  ans(ii)%name = ElementType_Line("Line"//ToString(order + 1))
   ans(ii)%interpolationPointType = Equidistance
-  ans(ii)%xij = InterpolationPoint_Line(  &
-    & order=ans(ii)%order, &
-    & ipType=ans(ii)%interpolationPointType, &
-    & layout="VEFC")
+  ans(ii)%xij = InterpolationPoint_Line( &
+                order=ans(ii)%order, &
+                ipType=ans(ii)%interpolationPointType, &
+                layout="VEFC")
 
   ans(ii)%nsd = nsd
   ans(ii)%entityCounts = [order + 1, 1, 0, 0]
   ALLOCATE (ans(ii)%topology(order + 2))
 
   DO jj = 1, order + 1
-    ans(ii)%topology(jj) = Referencetopology(nptrs=facecon(jj:jj, ii),  &
-      & name=Point)
+    ans(ii)%topology(jj) = ReferenceTopology(nptrs=facecon(jj:jj, ii), &
+                                             name=Point)
   END DO
 
-  ans(ii)%topology(order + 2) = Referencetopology(nptrs=facecon(:, ii), &
+  ans(ii)%topology(order + 2) = ReferenceTopology(nptrs=facecon(:, ii), &
                                                   name=ans(ii)%name)
 
 END DO
@@ -290,7 +346,7 @@ END PROCEDURE FacetElements_Triangle2
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE initiate_ref_Triangle
+MODULE PROCEDURE Initiate_Ref_Triangle
 REAL(DFP) :: unit_xij(2, 3), biunit_xij(2, 3)
 INTEGER(I4B) :: facecon(2, 3), ii
 
@@ -301,9 +357,9 @@ biunit_xij = RefCoord_Triangle("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:2, 1:3)
-  IF (ALL(obj%xij(1:2, 1:3) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:2, 1:3) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:2, 1:3) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:2, 1:3) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -333,62 +389,60 @@ obj%order = 1
 obj%nsd = nsd
 
 ALLOCATE (obj%topology(7))
-obj%topology(1) = Referencetopology([1], Point)
-obj%topology(2) = Referencetopology([2], Point)
-obj%topology(3) = Referencetopology([3], Point)
+obj%topology(1) = ReferenceTopology([1], Point)
+obj%topology(2) = ReferenceTopology([2], Point)
+obj%topology(3) = ReferenceTopology([3], Point)
 
-CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON,  &
-  & order=1)
+CALL GetFaceConnectivity_Triangle(con=facecon, order=1)
 
 DO ii = 1, 3
-  obj%topology(3 + ii) = Referencetopology(facecon(1:2, ii), Line2)
+  obj%topology(3 + ii) = ReferenceTopology(facecon(1:2, ii), Line2)
 END DO
 
-obj%topology(7) = Referencetopology([1, 2, 3], Triangle3)
+obj%topology(7) = ReferenceTopology([1, 2, 3], Triangle3)
 
-obj%highorderElement => highorderElement_Triangle
-END PROCEDURE initiate_ref_Triangle
-
-!----------------------------------------------------------------------------
-!                                                          ReferenceTriangle
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE reference_Triangle
-CALL initiate_ref_triangle(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
-END PROCEDURE reference_Triangle
+obj%highOrderElement => HighorderElement_Triangle
+END PROCEDURE Initiate_Ref_Triangle
 
 !----------------------------------------------------------------------------
 !                                                          ReferenceTriangle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE reference_Triangle_Pointer
+MODULE PROCEDURE Reference_Triangle
+CALL Initiate_Ref_Triangle(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Triangle
+
+!----------------------------------------------------------------------------
+!                                                          ReferenceTriangle
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE Reference_Triangle_Pointer
 ALLOCATE (obj)
-CALL initiate_ref_triangle(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
-END PROCEDURE reference_Triangle_Pointer
+CALL Initiate_Ref_Triangle(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
+END PROCEDURE Reference_Triangle_Pointer
 
 !----------------------------------------------------------------------------
 !                                                           LagrangeElement
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighorderElement_Triangle
-INTEGER(I4B) :: linetype, ii, nns
+INTEGER(I4B) :: lineType, ii, nns
 INTEGER(I4B), ALLOCATABLE :: facecon(:, :)
 
 CALL DEALLOCATE (obj)
 
 obj%xij = InterpolationPoint_Triangle( &
-  & xij=refelem%xij(:, 1:3), &
-  & order=order, &
-  & ipType=ipType, &
-  & layout="VEFC")
+          xij=refelem%xij(:, 1:3), &
+          order=order, &
+          ipType=ipType, &
+          layout="VEFC")
 
 obj%domainName = refelem%domainName
 obj%nsd = refelem%nsd
 obj%highOrderElement => refelem%highOrderElement
 obj%order = order
 obj%interpolationPointType = ipType
-obj%xidimension = refelem%xidimension
+obj%xiDimension = refelem%xiDimension
 nns = LagrangeDOF_Triangle(order=order)
 obj%name = ElementType_Triangle("Triangle"//Int2Str(nns))
 obj%entityCounts = TotalEntities_Triangle(obj%name)
@@ -400,17 +454,16 @@ DO ii = 1, obj%entityCounts(1)
 END DO
 
 CALL Reallocate(facecon, order + 1, obj%entityCounts(2))
-CALL GetFaceConnectivity_Triangle(con=facecon,  &
-  & opt=DEFAULT_OPT_TRIANGLE_EDGE_CON, order=order)
+CALL GetFaceConnectivity_Triangle(con=facecon, order=order)
 
-linetype = ElementType_Line("Line"//Int2Str(order + 1))
+lineType = ElementType_Line("Line"//Int2Str(order + 1))
 ii = obj%entityCounts(1)
-obj%topology(ii + 1) = ReferenceTopology(facecon(:, 1), linetype)
-obj%topology(ii + 2) = ReferenceTopology(facecon(:, 2), linetype)
-obj%topology(ii + 3) = ReferenceTopology(facecon(:, 3), linetype)
+obj%topology(ii + 1) = ReferenceTopology(facecon(:, 1), lineType)
+obj%topology(ii + 2) = ReferenceTopology(facecon(:, 2), lineType)
+obj%topology(ii + 3) = ReferenceTopology(facecon(:, 3), lineType)
 
 ii = ii + obj%entityCounts(2)
-obj%topology(ii + 1) = ReferenceTopology(arange(1_I4B, nns), obj%name)
+obj%topology(ii + 1) = ReferenceTopology(Arange(1_I4B, nns), obj%name)
 
 IF (ALLOCATED(facecon)) DEALLOCATE (facecon)
 END PROCEDURE HighorderElement_Triangle
@@ -420,133 +473,119 @@ END PROCEDURE HighorderElement_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Triangle
-ans = triangle_area(refelem, xij)
+ans = Triangle_Area(refelem, xij)
 END PROCEDURE Measure_Simplex_Triangle
 
 !----------------------------------------------------------------------------
 !                                                           Triangle_Angles
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_angles
-SELECT CASE (refelem%nsd)
-CASE (2)
+MODULE PROCEDURE Triangle_Angles
+IF (refelem%nsd .EQ. 2) THEN
   ans = triangle_angles_2d(xij(1:2, 1:3))
-CASE (3)
+ELSE
   ans = triangle_angles_3d(xij(1:3, 1:3))
-END SELECT
-END PROCEDURE triangle_angles
+END IF
+END PROCEDURE Triangle_Angles
 
 !----------------------------------------------------------------------------
 !                                                             Triangle_Area
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_area
-SELECT CASE (refelem%nsd)
-CASE (2)
+MODULE PROCEDURE Triangle_Area
+IF (refelem%nsd .EQ. 2) THEN
   ans = triangle_area_2d(xij(1:2, 1:3))
-CASE (3)
-  ans = TRIANGLE_AREA_3D(xij(1:3, 1:3))
-END SELECT
-END PROCEDURE triangle_area
+ELSE IF (refelem%nsd .EQ. 3) THEN
+  ans = triangle_area_3d(xij(1:3, 1:3))
+END IF
+END PROCEDURE Triangle_Area
 
 !----------------------------------------------------------------------------
 !                                                        Triangle_ArealVector
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_ArealVector
-SELECT CASE (refelem%nsd)
-CASE (2)
+MODULE PROCEDURE Triangle_ArealVector
+IF (refelem%nsd .EQ. 2) THEN
   ans(1:2) = 0.0_DFP
   ans(3) = triangle_area_2d(xij(1:2, 1:3))
-CASE (3)
+ELSE IF (refelem%nsd .EQ. 3) THEN
   ans = triangle_area_vector_3d(xij(1:3, 1:3))
-END SELECT
-END PROCEDURE triangle_ArealVector
+END IF
+END PROCEDURE Triangle_ArealVector
 
 !----------------------------------------------------------------------------
 !                                                       Triangle_Barycentric
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_barycentric
+MODULE PROCEDURE Triangle_Barycentric
 REAL(DFP) :: e1(3), e2(3), r(3), normal(3), nn
 
 IF (refelem%nsd .EQ. 3) THEN
   e1 = xij(1:3, 2) - xij(1:3, 1)
   e2 = xij(1:3, 3) - xij(1:3, 1)
   r = x(1:3) - xij(1:3, 1)
-  normal = Cross(e1, e2)
+  normal = VectorProduct(e1, e2)
   nn = DOT_PRODUCT(normal, normal)
   ans = 0.0_DFP
   IF (nn .GT. 0.0_DFP) THEN
-    ans(2) = DOT_PRODUCT(Cross(r, e2), normal) / nn
-    ans(3) = DOT_PRODUCT(Cross(e1, r), normal) / nn
+    ans(2) = DOT_PRODUCT(VectorProduct(r, e2), normal) / nn
+    ans(3) = DOT_PRODUCT(VectorProduct(e1, r), normal) / nn
     ans(1) = 1.0_DFP - ans(2) - ans(3)
   END IF
 ELSE
   ans = triangle_barycentric_2d(xij(1:2, 1:3), x(1:2))
 END IF
 
-CONTAINS
-
-PURE FUNCTION Cross(a, b) RESULT(c)
-  REAL(DFP), INTENT(IN) :: a(3), b(3)
-  REAL(DFP) :: c(3)
-
-  c(1) = a(2) * b(3) - a(3) * b(2)
-  c(2) = a(3) * b(1) - a(1) * b(3)
-  c(3) = a(1) * b(2) - a(2) * b(1)
-END FUNCTION Cross
-
-END PROCEDURE triangle_barycentric
+END PROCEDURE Triangle_Barycentric
 
 !----------------------------------------------------------------------------
 !                                                         Triangle_Centroid
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_centroid
+MODULE PROCEDURE Triangle_Centroid
 IF (refelem%nsd .EQ. 2) THEN
-  Ans(3) = 0.0_DFP
+  ans(3) = 0.0_DFP
   ans(1:2) = triangle_centroid_2d(xij)
 ELSE
   ans = triangle_centroid_3d(xij)
 END IF
-END PROCEDURE triangle_centroid
+END PROCEDURE Triangle_Centroid
 
 !----------------------------------------------------------------------------
-!                                                      triangle_circumcentre
+!                                                      Triangle_Circumcentre
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_circumcentre
+MODULE PROCEDURE Triangle_Circumcentre
 IF (refelem%nsd .EQ. 2) THEN
-  Ans(3) = 0.0_DFP
+  ans(3) = 0.0_DFP
   ans(1:2) = triangle_circumcenter_2d(xij)
 ELSE
   ans = triangle_circumcenter(3_I4B, xij)
 END IF
-END PROCEDURE triangle_circumcentre
+END PROCEDURE Triangle_Circumcentre
 
 !----------------------------------------------------------------------------
-!                                                      triangle_circumcircle
+!                                                      Triangle_Circumcircle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_circumcircle
+MODULE PROCEDURE Triangle_Circumcircle
 IF (refelem%nsd .EQ. 3) THEN
   ans(1) = CircumRadius(refelem=refelem, xij=xij)
-  ans(2:4) = 0.0_DFP
-  IF (ans(1) .GT. 0.0_DFP) THEN
+  ans(2:4) = math%zero
+  IF (ans(1) .GT. math%zero) THEN
     ans(2:4) = CircumCenter(refelem=refelem, xij=xij)
   END IF
 ELSE
-  ans(4) = 0.0_DFP
+  ans(4) = math%zero
   CALL triangle_circumcircle_2d(xij, ans(1), ans(2:3))
 END IF
-END PROCEDURE triangle_circumcircle
+END PROCEDURE Triangle_Circumcircle
 
 !----------------------------------------------------------------------------
-!                                                     triangle_circumradius
+!                                                     Triangle_Circumradius
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_circumradius
+MODULE PROCEDURE Triangle_Circumradius
 REAL(DFP) :: area0
 
 IF (refelem%nsd .EQ. 3) THEN
@@ -558,53 +597,65 @@ IF (refelem%nsd .EQ. 3) THEN
 ELSE
   ans = triangle_circumradius_2d(xij)
 END IF
-END PROCEDURE triangle_circumradius
+END PROCEDURE Triangle_Circumradius
 
 !----------------------------------------------------------------------------
-!                                                   triangle_contains_line
+!                                                   Triangle_Contains_Line
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_contains_line
+MODULE PROCEDURE Triangle_Contains_Line
 IF (parametricLine) THEN
   CALL triangle_contains_line_par_3d(xij, x1, x2, &
-    & inside, xint)
+                                     inside, xint)
 ELSE
   CALL triangle_contains_line_exp_3d(xij, x1, x2, &
-    & inside, xint)
+                                     inside, xint)
 END IF
-END PROCEDURE triangle_contains_line
+END PROCEDURE Triangle_Contains_Line
 
 !----------------------------------------------------------------------------
-!                                                    triangle_contains_point
+!                                                    Triangle_Contains_Point
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_contains_point
+MODULE PROCEDURE Triangle_Contains_Point
 REAL(DFP), PARAMETER :: tol = SQRT(EPSILON(1.0_DFP))
-REAL(DFP) :: xi(3), height
+REAL(DFP) :: xi(3), height, e1(2), e2(2), r(2), det
 
 IF (refelem%nsd .EQ. 3) THEN
   xi = Barycentric(refelem=refelem, xij=xij, x=x)
   ! distance between x and the plane of the triangle
   height = NORM2(x(1:3) - MATMUL(xij(1:3, 1:3), xi))
-  ! the sum of xi is 0 if the area of the triangle is zero
-  ans = SUM(xi) .GT. 0.5_DFP .AND. ALL(xi .GE. -tol) .AND. &
+  ! the sum of xi is 0 if the Area of the triangle is zero
+  ans = (SUM(xi) .GT. 0.5_DFP) .AND. &
+        ALL(xi .GE. -tol) .AND. &
         height .LE. tol * MAXVAL(EdgeLength(refelem=refelem, xij=xij))
 ELSE
-  ans = triangle_contains_point_2d_1(xij(1:2, 1:3), x(1:2))
+  e1 = xij(1:2, 2) - xij(1:2, 1)
+  e2 = xij(1:2, 3) - xij(1:2, 1)
+  r = x(1:2) - xij(1:2, 1)
+  ! twice the signed Area of the triangle
+  det = e1(1) * e2(2) - e1(2) * e2(1)
+  ans = .FALSE.
+  IF (ABS(det) .GT. 0.0_DFP) THEN
+    xi(2) = (r(1) * e2(2) - r(2) * e2(1)) / det
+    xi(3) = (e1(1) * r(2) - e1(2) * r(1)) / det
+    xi(1) = 1.0_DFP - xi(2) - xi(3)
+    ans = ALL(xi .GE. -tol)
+  END IF
 END IF
-END PROCEDURE triangle_contains_point
+END PROCEDURE Triangle_Contains_Point
 
 !----------------------------------------------------------------------------
-!                                                         triangle_diameter
+!                                                         Triangle_Diameter
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_diameter
+MODULE PROCEDURE Triangle_Diameter
 REAL(DFP) :: rvar(3)
 
 IF (refelem%nsd .EQ. 3) THEN
   rvar = EdgeLength(refelem=refelem, xij=xij)
   IF (2.0_DFP * MAXVAL(rvar)**2 .GE. SUM(rvar**2)) THEN
-    ! right or obtuse triangle, or a triangle with zero area
+    ! right or obtuse triangle, or a triangle with zero Area
     ans = MAXVAL(rvar)
   ELSE
     ans = 2.0_DFP * CircumRadius(refelem=refelem, xij=xij)
@@ -612,13 +663,13 @@ IF (refelem%nsd .EQ. 3) THEN
 ELSE
   ans = triangle_diameter_2d(xij(1:2, 1:3))
 END IF
-END PROCEDURE triangle_diameter
+END PROCEDURE Triangle_Diameter
 
 !----------------------------------------------------------------------------
-!                                                       triangle_edge_length
+!                                                       Triangle_Edge_Length
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_edge_length
+MODULE PROCEDURE Triangle_Edge_Length
 IF (refelem%nsd .EQ. 3) THEN
   ans(1) = NORM2(xij(1:3, 2) - xij(1:3, 1))
   ans(2) = NORM2(xij(1:3, 3) - xij(1:3, 2))
@@ -626,13 +677,13 @@ IF (refelem%nsd .EQ. 3) THEN
 ELSE
   ans = triangle_edge_length_2d(xij(1:2, 1:3))
 END IF
-END PROCEDURE triangle_edge_length
+END PROCEDURE Triangle_Edge_Length
 
 !----------------------------------------------------------------------------
-!                                                        triangle_incenter
+!                                                        Triangle_Incenter
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_incenter
+MODULE PROCEDURE Triangle_Incenter
 REAL(DFP) :: rvar(3)
 
 IF (refelem%nsd .EQ. 3) THEN
@@ -648,13 +699,13 @@ ELSE
   ans(3) = 0.0_DFP
   ans(1:2) = triangle_incenter_2d(xij(1:2, 1:3))
 END IF
-END PROCEDURE triangle_incenter
+END PROCEDURE Triangle_Incenter
 
 !----------------------------------------------------------------------------
-!                                                         triangle_incircle
+!                                                         Triangle_Incircle
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_incircle
+MODULE PROCEDURE Triangle_Incircle
 IF (refelem%nsd .EQ. 3) THEN
   ans(1) = Inradius(refelem=refelem, xij=xij)
   ans(2:4) = Incenter(refelem=refelem, xij=xij)
@@ -662,13 +713,13 @@ ELSE
   ans(4) = 0.0_DFP
   CALL triangle_incircle_2d(xij(1:2, 1:3), ans(1), ans(2:3))
 END IF
-END PROCEDURE triangle_incircle
+END PROCEDURE Triangle_Incircle
 
 !----------------------------------------------------------------------------
-!                                                          triangle_inradius
+!                                                          Triangle_Inradius
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_inradius
+MODULE PROCEDURE Triangle_Inradius
 REAL(DFP) :: perimeter
 
 IF (refelem%nsd .EQ. 3) THEN
@@ -680,13 +731,13 @@ IF (refelem%nsd .EQ. 3) THEN
 ELSE
   ans = triangle_inradius_2d(xij(1:2, 1:3))
 END IF
-END PROCEDURE triangle_inradius
+END PROCEDURE Triangle_Inradius
 
 !----------------------------------------------------------------------------
-!                                                      triangle_orthocenter
+!                                                      Triangle_Orthocenter
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_orthocenter
+MODULE PROCEDURE Triangle_Orthocenter
 IF (refelem%nsd .EQ. 3) THEN
   ans = HUGE(1.0_DFP)
   IF (triangle_area_3d(xij(1:3, 1:3)) .GT. 0.0_DFP) THEN
@@ -697,26 +748,25 @@ ELSE
   ans(3) = 0.0_DFP
   ans(1:2) = triangle_orthocenter_2d(xij(1:2, 1:3))
 END IF
-END PROCEDURE triangle_orthocenter
+END PROCEDURE Triangle_Orthocenter
 
 !----------------------------------------------------------------------------
-!                                                       triangle_point_dist
+!                                                       Triangle_Point_Dist
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_point_dist
-SELECT CASE (refelem%nsd)
-CASE (2)
+MODULE PROCEDURE Triangle_Point_Dist
+IF (refelem%nsd .EQ. 2) THEN
   ans = triangle_point_dist_2d(xij(1:2, 1:3), x(1:2))
-CASE (3)
+ELSE
   ans = triangle_point_dist_3d(xij(1:3, 1:3), x(1:3))
-END SELECT
-END PROCEDURE triangle_point_dist
+END IF
+END PROCEDURE Triangle_Point_Dist
 
 !----------------------------------------------------------------------------
-!                                                     triangle_nearest_point
+!                                                Triangle_Get_Nearest_Point
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_get_nearest_point
+MODULE PROCEDURE Triangle_Get_Nearest_Point
 REAL(DFP) :: edge(3), pn(3), edge2, dist0, s
 INTEGER(I4B) :: ii
 
@@ -740,16 +790,17 @@ IF (refelem%nsd .EQ. 3) THEN
 ELSE
   CALL triangle_point_near_2d(xij(1:2, 1:3), x(1:2), xn(1:2), dist)
 END IF
-END PROCEDURE triangle_get_nearest_point
+END PROCEDURE Triangle_Get_Nearest_Point
 
 !----------------------------------------------------------------------------
-!                                                      triangle_random_point
+!                                                      Triangle_Random_Point
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_random_point
+MODULE PROCEDURE Triangle_Random_Point
 ! vertices of the unit triangle
 REAL(DFP), PARAMETER :: unit(2, 3) = RESHAPE( &
-  [0.0_DFP, 0.0_DFP, 1.0_DFP, 0.0_DFP, 0.0_DFP, 1.0_DFP], [2, 3])
+                        [0.0_DFP, 0.0_DFP, 1.0_DFP, 0.0_DFP, 0.0_DFP, &
+                         1.0_DFP], [2, 3])
 REAL(DFP) :: xi(2, n)
 INTEGER(I4B) :: seed0, ii
 
@@ -765,41 +816,41 @@ ELSE
   ans = 0.0_DFP
   ans(1:2, 1:n) = triangle_sample(xij(1:2, 1:3), n, seed0)
 END IF
-END PROCEDURE triangle_random_point
+END PROCEDURE Triangle_Random_Point
 
 !----------------------------------------------------------------------------
-!                                                          triangle_quality
+!                                                          Triangle_Quality
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE triangle_quality
+MODULE PROCEDURE Triangle_Quality
 REAL(DFP) :: rvar(3)
 
 SELECT CASE (measure)
 
-CASE (QualityMeasure%area)
-  Ans = Area(refelem=refelem, xij=xij)
+CASE (QualityMeasure%Area)
+  ans = Area(refelem=refelem, xij=xij)
 
 CASE (QualityMeasure%maxangle)
-  Ans = MAXVAL(Angles(refelem=refelem, xij=xij))
+  ans = MAXVAL(Angles(refelem=refelem, xij=xij))
 
 CASE (QualityMeasure%minangle)
-  Ans = MINVAL(Angles(refelem=refelem, xij=xij))
+  ans = MINVAL(Angles(refelem=refelem, xij=xij))
 
 CASE (QualityMeasure%angleratio)
-  Ans = 3.0_DFP * MINVAL(Angles(refelem=refelem, xij=xij)) / Pi
+  ans = 3.0_DFP * MINVAL(Angles(refelem=refelem, xij=xij)) / math%pi
 
 CASE (QualityMeasure%radiusRatio)
-  Ans = 2.0_DFP * InRadius(refelem=refelem, xij=xij) &
-    & / CircumRadius(refelem=refelem, xij=xij)
+  ans = 2.0_DFP * Inradius(refelem=refelem, xij=xij) &
+        /CircumRadius(refelem=refelem, xij=xij)
 
 CASE (QualityMeasure%edgeRatio)
   rvar = EdgeLength(refelem=refelem, xij=xij)
-  Ans = MINVAL(rvar) / MAXVAL(rvar)
+  ans = MINVAL(rvar) / MAXVAL(rvar)
 
 CASE (QualityMeasure%aspectRatio)
   rvar = EdgeLength(refelem=refelem, xij=xij)
-  Ans = MAXVAL(rvar) * SUM(rvar) &
-    & / (4.0_DFP * SQRT(3.0_DFP) * area(refelem=refelem, xij=xij))
+  ans = MAXVAL(rvar) * SUM(rvar) &
+        /(4.0_DFP * SQRT(3.0_DFP) * Area(refelem=refelem, xij=xij))
 
 CASE (QualityMeasure%ScaledJacobian)
   rvar = EdgeLength(refelem=refelem, xij=xij)
@@ -808,13 +859,13 @@ CASE (QualityMeasure%ScaledJacobian)
   ans = 0.0_DFP
   IF (MINVAL(rvar) .GT. 0.0_DFP) THEN
     ans = 4.0_DFP * Area(refelem=refelem, xij=xij) &
-          / (SQRT(3.0_DFP) * MAXVAL(rvar))
+          /(SQRT(3.0_DFP) * MAXVAL(rvar))
   END IF
 
 CASE DEFAULT
   ans = 0.0_DFP
 END SELECT
-END PROCEDURE triangle_quality
+END PROCEDURE Triangle_Quality
 
 !----------------------------------------------------------------------------
 !
@@ -906,6 +957,10 @@ CASE (2_I4B)
     jj = jj + 1
     con(2 + ii, iface) = jj
   END DO
+
+CASE DEFAULT
+  con(1:1 + order0, 1:3) = 0_I4B
+
 END SELECT
 
 END PROCEDURE GetEdgeConnectivity_Triangle
@@ -915,7 +970,7 @@ END PROCEDURE GetEdgeConnectivity_Triangle
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceConnectivity_Triangle
-CALL GetEdgeconnectivity_Triangle(con=con, opt=2_I4B, order=order, &
+CALL GetEdgeConnectivity_Triangle(con=con, opt=2_I4B, order=order, &
                                   nrow=nrow, ncol=ncol)
 END PROCEDURE GetFaceConnectivity_Triangle
 
@@ -926,7 +981,7 @@ END PROCEDURE GetFaceConnectivity_Triangle
 MODULE PROCEDURE RefTriangleCoord
 CHARACTER(1) :: astr
 
-astr = reftriangle(1:1)
+astr = refTriangle(1:1)
 
 SELECT CASE (astr)
 CASE ("B", "b")
@@ -938,6 +993,9 @@ CASE ("U", "u")
   ans(1:2, 1) = [0.0_DFP, 0.0_DFP]
   ans(1:2, 2) = [1.0_DFP, 0.0_DFP]
   ans(1:2, 3) = [0.0_DFP, 1.0_DFP]
+
+CASE DEFAULT
+  ans(1:2, 1:3) = math%zero
 END SELECT
 END PROCEDURE RefTriangleCoord
 
@@ -946,18 +1004,14 @@ END PROCEDURE RefTriangleCoord
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE FaceShapeMetaData_Triangle
-INTEGER(I4B), PARAMETER :: HelpFaceData_Triangle(2, 3) =  &
-  & RESHAPE([ &
-    & 2, 3, &
-    & 3, 1, &
-    & 1, 2  &
-  & ], [2, 3])
+INTEGER(I4B), PARAMETER :: HelpFaceData_Triangle(2, 3) = &
+                           RESHAPE([2, 3, 3, 1, 1, 2], [2, 3])
 
 INTEGER(I4B) :: a(3), localFaces0(3)
 
 a(1) = MINLOC(face, 1)
-a(2) = HelpFaceData_Triangle(1, a(1)) !b
-a(3) = HelpFaceData_Triangle(2, a(1)) !c
+a(2) = HelpFaceData_Triangle(1, a(1))  ! b
+a(3) = HelpFaceData_Triangle(2, a(1))  ! c
 
 localFaces0 = face(a)
 IF (PRESENT(localFaces)) THEN

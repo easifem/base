@@ -20,7 +20,7 @@
 ! summary: ReferenceLine geometry and interpolation utilities.
 !
 ! ReferenceLine_ stores one intrinsic coordinate row even when nsd is larger.
-! Constructors default to BIUNIT; specify domainName explicitly. Line_Quality
+! Constructors default to BIUNIT; specify domainName explicitly. Quality_Line
 ! returns 1 for a segment of positive length and 0 for a degenerate one.
 ! Metadata identifiers distinguish element order from node count.
 !
@@ -43,7 +43,6 @@
 ! USE ReferenceLine_Method, ONLY: Initiate
 ! USE ReferenceLine_Method, ONLY: ReferenceLine
 ! USE ReferenceLine_Method, ONLY: ReferenceLine_Pointer
-! USE ReferenceLine_Method, ONLY: RefLineCoord
 ! USE ReferenceLine_Method, ONLY: RefCoord_Line
 ! USE Test_Method, ONLY: OK
 ! IMPLICIT NONE
@@ -56,9 +55,9 @@
 ! p => ReferenceLine_Pointer(nsd=1_I4B, domainName="UNIT")
 ! CALL OK(a%order == 1 .AND. b%order == 1, "Linear reference objects")
 ! CALL OK(ASSOCIATED(p), "Pointer constructor allocates its result")
-! x = RefLineCoord("UNIT")
-! CALL OK(MAXVAL(ABS(x-RefCoord_Line("UNIT"))) < 1.0E-12_DFP, &
-!   "Coordinate aliases agree")
+! x = RESHAPE([0.0_DFP, 1.0_DFP], [1, 2])
+! CALL OK(MAXVAL(ABS(x - RefCoord_Line("UNIT"))) < 1.0E-12_DFP, &
+!   "Unit line coordinates")
 ! CALL OK(MAXVAL(ABS(a%xij-x)) < 1.0E-12_DFP, "Stored reference coordinates")
 ! DEALLOCATE(p)
 ! END PROGRAM main
@@ -68,13 +67,10 @@ MODULE ReferenceLine_Method
 USE BaseType, ONLY: ReferenceTopology_
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceLine_
-
 USE GlobalData, ONLY: I4B
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: LGT
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: Initiate
@@ -82,12 +78,9 @@ PUBLIC :: ReferenceLine
 PUBLIC :: ReferenceLine_Pointer
 PUBLIC :: HighOrderElement_Line
 PUBLIC :: Measure_Simplex_Line
-PUBLIC :: Line_Quality
 PUBLIC :: Quality_Line
-PUBLIC :: LineName
-PUBLIC :: RefLineCoord
+PUBLIC :: ElementTypeFromOrder_Line
 PUBLIC :: RefCoord_Line
-PUBLIC :: DEFAULT_Ref_LINE_COORD
 PUBLIC :: FacetElements_Line
 PUBLIC :: ElementType_Line
 PUBLIC :: ElementOrder_Line
@@ -95,24 +88,9 @@ PUBLIC :: TotalNodesInElement_Line
 PUBLIC :: TotalEntities_Line
 PUBLIC :: FacetTopology_Line
 PUBLIC :: ElementName_Line
-PUBLIC :: MaxOrder_Line
 PUBLIC :: GetFaceElemType_Line
 PUBLIC :: GetEdgeConnectivity_Line
 PUBLIC :: GetFaceConnectivity_Line
-
-#ifdef MAX_LINE_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Line = MAX_LINE_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Line = 5_I4B
-#endif
-
-#ifdef REF_LINE_IS_UNIT
-REAL(DFP), PARAMETER :: DEFAULT_Ref_LINE_COORD(3, 2) = &
-                        RESHAPE([0, 0, 0, 1, 0, 0], [3, 2])
-#else
-REAL(DFP), PARAMETER :: DEFAULT_Ref_LINE_COORD(3, 2) = &
-                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
-#endif
 
 !----------------------------------------------------------------------------
 !                                                              ElementName
@@ -264,7 +242,7 @@ END INTERFACE
 !
 ! - [test 1](|base|Line/examples/ElementOrder_Line_test_1.F90)
 !
-! See also: [[LineName1]]
+! See also: [[ElementTypeFromOrder_Line]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Line(elemType) RESULT(ans)
@@ -397,7 +375,7 @@ INTERFACE FacetElements_Line
 END INTERFACE FacetElements_Line
 
 !----------------------------------------------------------------------------
-!                                                                 LineName
+!                                                  ElementTypeFromOrder_Line
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -414,18 +392,18 @@ END INTERFACE FacetElements_Line
 !
 ! Examples
 !
-! - [test 1](|base|Line/examples/LineName_test_1.F90)
+! - [test 1](|base|Line/examples/ElementTypeFromOrder_Line_test_1.F90)
 !
 ! See also: [[ElementOrder_Line]]
 
-INTERFACE LineName
-  MODULE PURE FUNCTION LineName1(order) RESULT(ans)
+INTERFACE
+  MODULE PURE FUNCTION ElementTypeFromOrder_Line(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! polynomial order, from 1 to 10
     INTEGER(I4B) :: ans
     !! element type number
-  END FUNCTION LineName1
-END INTERFACE LineName
+  END FUNCTION ElementTypeFromOrder_Line
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                           Initiate@Methods
@@ -635,7 +613,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                      line_quality@Methods
+!                                                      Quality_Line@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -652,13 +630,13 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|Line/examples/Line_Quality_test_1.F90)
-! - [test 2](|base|Line/examples/Line_Quality_test_2.F90)
+! - [test 1](|base|Line/examples/Quality_Line_test_1.F90)
+! - [test 2](|base|Line/examples/Quality_Line_test_2.F90)
 !
 ! See also: [[Measure_Simplex_Line]]
 
-INTERFACE Quality_Line
-  MODULE FUNCTION Line_Quality(refelem, xij, measure) RESULT(Ans)
+INTERFACE
+  MODULE FUNCTION Quality_Line(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference line element, not used
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -668,11 +646,11 @@ INTERFACE Quality_Line
     !! quality measure, not used: all measures agree for a line
     REAL(DFP) :: Ans
     !! 1 for a segment of positive length, 0 for a degenerate one
-  END FUNCTION Line_Quality
-END INTERFACE Quality_Line
+  END FUNCTION Quality_Line
+END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                           RefLineCoord
+!                                                           RefCoord_Line
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -691,21 +669,21 @@ END INTERFACE Quality_Line
 !
 ! Examples
 !
-! - [test 1](|base|Line/examples/RefLineCoord_test_1.F90)
-! - [test 2](|base|Line/examples/RefLineCoord_test_2.F90):
+! - [test 1](|base|Line/examples/RefCoord_Line_test_1.F90)
+! - [test 2](|base|Line/examples/RefCoord_Line_test_2.F90):
 !   unknown names give the biunit line
 !
 ! See also: [[ReferenceLine]]
 
-INTERFACE RefCoord_Line
-  MODULE PURE FUNCTION RefLineCoord(refLine) RESULT(ans)
+INTERFACE
+  MODULE PURE FUNCTION RefCoord_Line(refLine) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refLine
     !! name of the reference line, `"UNIT"` or `"BIUNIT"`
     !! lower case names are also accepted, other names give `"BIUNIT"`
     REAL(DFP) :: ans(1, 2)
     !! end point coordinates, `ans(1, 1)` is the first end point
-  END FUNCTION RefLineCoord
-END INTERFACE RefCoord_Line
+  END FUNCTION RefCoord_Line
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                    GetFaceConnectivity_Line
@@ -722,6 +700,9 @@ END INTERFACE RefCoord_Line
 !
 ! The caller must allocate `con` with at least 1 row and 2 columns.
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! Examples
 !
 ! - [test 1](|base|Line/examples/GetFaceConnectivity_Line_test_1.F90)
@@ -729,12 +710,10 @@ END INTERFACE RefCoord_Line
 ! See also: [[GetEdgeConnectivity_Line]], [[GetFaceElemType_Line]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Line(con, opt, order, nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Line(con, order, nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, allocated by the caller
     !! the routine writes the first row, column `j` is face `j`
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! order of the element, not used
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

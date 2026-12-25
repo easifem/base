@@ -20,27 +20,24 @@
 ! summary:         This submodule contains methods for [[ReferenceLine_]]
 
 SUBMODULE(ReferenceLine_Method) Methods
-
-USE GlobalData, ONLY: Line1, Line2, Line3, Line4, Line5, &
-                      Line6, Point1, Equidistance
-
-USE BaseType, ONLY: TypeLineNameOpt
-
-USE ReallocateUtility, ONLY: Reallocate
-
-USE ReferenceElement_Method, ONLY: ReferenceTopology, &
-                                   ElementType, DEALLOCATE
-
-USE StringUtility, ONLY: UpperCase
-
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
-
-USE String_Class, ONLY: String
-
-USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
-
+USE BaseType, ONLY: TypeLineNameOpt
 USE Display_Method, ONLY: ToString
-
+USE GlobalData, ONLY: Equidistance
+USE GlobalData, ONLY: Line1
+USE GlobalData, ONLY: Line2
+USE GlobalData, ONLY: Line3
+USE GlobalData, ONLY: Line4
+USE GlobalData, ONLY: Line5
+USE GlobalData, ONLY: Line6
+USE GlobalData, ONLY: Point1
+USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: ElementType
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE String_Class, ONLY: String
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 
 CONTAINS
@@ -206,13 +203,15 @@ END PROCEDURE ElementType_Line
 MODULE PROCEDURE FacetElements_Line1
 INTEGER(I4B) :: ii
 INTEGER(I4B) :: nptrs(1)
+REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
+                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
 
 DO ii = 1, 2
   nptrs = refelem%topology(ii)%nptrs
   ! clear the old content, so the routine can be called again
   CALL DEALLOCATE (ans(ii))
   CALL Reallocate(ans(ii)%xij, 3_I4B, 1)
-  ans(ii)%xij(1:3, 1) = DEFAULT_REF_LINE_COORD(1:3, ii)
+  ans(ii)%xij(1:3, 1) = DefaultRefCoord_Line(1:3, ii)
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
   ans(ii)%name = Point1
@@ -232,11 +231,13 @@ END PROCEDURE FacetElements_Line1
 MODULE PROCEDURE FacetElements_Line2
 INTEGER(I4B), PARAMETER :: nptrs(2) = [1, 2]
 INTEGER(I4B) :: ii
+REAL(DFP), PARAMETER :: DefaultRefCoord_Line(3, 2) = &
+                        RESHAPE([-1, 0, 0, 1, 0, 0], [3, 2])
 
 DO ii = 1, 2
   ! clear the old content, so the routine can be called again
   CALL DEALLOCATE (ans(ii))
-  ans(ii)%xij = RESHAPE(DEFAULT_REF_LINE_COORD(1:3, ii), [3, 1])
+  ans(ii)%xij = RESHAPE(DefaultRefCoord_Line(1:3, ii), [3, 1])
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
   ans(ii)%name = Point1
@@ -250,10 +251,10 @@ END DO
 END PROCEDURE FacetElements_Line2
 
 !----------------------------------------------------------------------------
-!                                                                  LineName
+!                                                  ElementTypeFromOrder_Line
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE LineName1
+MODULE PROCEDURE ElementTypeFromOrder_Line
 SELECT CASE (order)
 CASE (1)
   ans = TypeLineNameOpt%Line2
@@ -278,13 +279,13 @@ CASE (10)
 CASE default
   ans = 0
 END SELECT
-END PROCEDURE LineName1
+END PROCEDURE ElementTypeFromOrder_Line
 
 !----------------------------------------------------------------------------
 !                                                                   Initiate
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Initiate_ref_Line
+MODULE PROCEDURE Initiate_Ref_Line
 REAL(DFP) :: unit_xij(1, 2), biunit_xij(1, 2)
 
 CALL DEALLOCATE (obj)
@@ -294,9 +295,9 @@ biunit_xij = RefCoord_Line("BIUNIT")
 
 IF (PRESENT(xij)) THEN
   obj%xij = xij(1:1, 1:2)
-  IF (ALL(obj%xij(1:1, 1:2) .approxeq.unit_xij)) THEN
+  IF (ALL(obj%xij(1:1, 1:2) .approxeq. unit_xij)) THEN
     obj%domainName = "UNIT"
-  ELSE IF (ALL(obj%xij(1:1, 1:2) .approxeq.biunit_xij)) THEN
+  ELSE IF (ALL(obj%xij(1:1, 1:2) .approxeq. biunit_xij)) THEN
     obj%domainName = "BIUNIT"
   ELSE
     obj%domainName = "GENERAL"
@@ -323,15 +324,15 @@ ALLOCATE (obj%topology(3))
 obj%topology(1) = ReferenceTopology([1], Point1)
 obj%topology(2) = ReferenceTopology([2], Point1)
 obj%topology(3) = ReferenceTopology([1, 2], Line2)
-obj%highorderElement => highorderElement_Line
-END PROCEDURE Initiate_ref_Line
+obj%highorderElement => HighOrderElement_Line
+END PROCEDURE Initiate_Ref_Line
 
 !----------------------------------------------------------------------------
 !                                                              ReferenceLine
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Reference_Line
-CALL Initiate_ref_line(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
+CALL Initiate_Ref_Line(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
 END PROCEDURE Reference_Line
 
 !----------------------------------------------------------------------------
@@ -340,14 +341,14 @@ END PROCEDURE Reference_Line
 
 MODULE PROCEDURE Reference_Line_Pointer_1
 ALLOCATE (obj)
-CALL Initiate_ref_line(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
+CALL Initiate_Ref_Line(obj=obj, nsd=nsd, xij=xij, domainName=domainName)
 END PROCEDURE Reference_Line_Pointer_1
 
 !----------------------------------------------------------------------------
 !                                                           LagrangeElement
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HighorderElement_Line
+MODULE PROCEDURE HighOrderElement_Line
 INTEGER(I4B) :: nns, i
 
 ! clear the old content, so the routine can be called again
@@ -372,7 +373,7 @@ DO CONCURRENT(i=1:nns)
   obj%topology(i) = ReferenceTopology([i], Point1)
 END DO
 obj%topology(nns + 1) = ReferenceTopology([(i, i=1, nns)], obj%name)
-END PROCEDURE HighorderElement_Line
+END PROCEDURE HighOrderElement_Line
 
 !----------------------------------------------------------------------------
 !                                                              MeasureSimplex
@@ -393,23 +394,23 @@ END SELECT
 END PROCEDURE Measure_Simplex_Line
 
 !----------------------------------------------------------------------------
-!                                                               Line_Quality
+!                                                               Quality_Line
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Line_quality
+MODULE PROCEDURE Quality_Line
 ! every segment of positive length is a perfect line element
 IF (Measure_Simplex_Line(refelem, xij) .GT. 0.0_DFP) THEN
   ans = 1.0_DFP
 ELSE
   ans = 0.0_DFP
 END IF
-END PROCEDURE Line_quality
+END PROCEDURE Quality_Line
 
 !----------------------------------------------------------------------------
-!                                                              RefLineCoord
+!                                                              RefCoord_Line
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE RefLineCoord
+MODULE PROCEDURE RefCoord_Line
 CHARACTER(1) :: astr
 
 ! first letter, a blank for an empty name
@@ -421,7 +422,7 @@ CASE DEFAULT
   ! BIUNIT, also the fallback for an unknown name
   ans(1, 1:2) = [-1.0_DFP, 1.0_DFP]
 END SELECT
-END PROCEDURE RefLineCoord
+END PROCEDURE RefCoord_Line
 
 !----------------------------------------------------------------------------
 !                                                 GetEdgeElemType_Line

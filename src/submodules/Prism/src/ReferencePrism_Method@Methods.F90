@@ -21,24 +21,16 @@
 
 SUBMODULE(ReferencePrism_Method) Methods
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
-USE ArangeUtility, ONLY: arange
+USE ArangeUtility, ONLY: Arange
 USE BaseType, ONLY: QualityMeasure
+USE BaseType, ONLY: TypeInterpolationOpt
+USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
+USE BaseType, ONLY: TypePrismNameOpt
+USE BaseType, ONLY: TypeQuadrangleNameOpt
+USE BaseType, ONLY: TypeTriangleNameOpt
 USE ErrorHandling, ONLY: ErrorMsg
-USE GlobalData, ONLY: Equidistance
-USE GlobalData, ONLY: LGT
-USE GlobalData, ONLY: Line2
-USE GlobalData, ONLY: Line3
-USE GlobalData, ONLY: Point
-USE GlobalData, ONLY: Prism
-USE GlobalData, ONLY: Prism15
-USE GlobalData, ONLY: Prism18
-USE GlobalData, ONLY: Prism6
-USE GlobalData, ONLY: Quadrangle4
-USE GlobalData, ONLY: Quadrangle8
-USE GlobalData, ONLY: Quadrangle9
 USE GlobalData, ONLY: stderr
-USE GlobalData, ONLY: Triangle3
-USE GlobalData, ONLY: Triangle6
 USE PrismInterpolationUtility, ONLY: InterpolationPoint_Prism
 USE ProductUtility, ONLY: VectorProduct
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
@@ -64,13 +56,13 @@ CONTAINS
 
 MODULE PROCEDURE ElementName_Prism
 SELECT CASE (elemType)
-CASE (Prism6)
+CASE (TypePrismNameOpt%Prism6)
   ans = "Prism6"
 
-CASE (Prism15)
+CASE (TypePrismNameOpt%Prism15)
   ans = "Prism15"
 
-CASE (Prism18)
+CASE (TypePrismNameOpt%Prism18)
   ans = "Prism18"
 
 CASE DEFAULT
@@ -114,11 +106,11 @@ END PROCEDURE TotalEntities_Prism
 
 MODULE PROCEDURE TotalNodesInElement_Prism
 SELECT CASE (elemType)
-CASE (Prism6)
+CASE (TypePrismNameOpt%Prism6)
   ans = 6
-CASE (Prism15)
+CASE (TypePrismNameOpt%Prism15)
   ans = 15
-CASE (Prism18)
+CASE (TypePrismNameOpt%Prism18)
   ans = 18
 CASE DEFAULT
   ans = 0
@@ -132,11 +124,11 @@ END PROCEDURE TotalNodesInElement_Prism
 MODULE PROCEDURE ElementType_Prism
 SELECT CASE (elemName)
 CASE ("Prism", "Prism6")
-  ans = Prism6
+  ans = TypePrismNameOpt%Prism6
 CASE ("Prism15")
-  ans = Prism15
+  ans = TypePrismNameOpt%Prism15
 CASE ("Prism18")
-  ans = Prism18
+  ans = TypePrismNameOpt%Prism18
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -148,11 +140,11 @@ END PROCEDURE ElementType_Prism
 
 MODULE PROCEDURE ElementOrder_Prism
 SELECT CASE (elemType)
-CASE (Prism6)
+CASE (TypePrismNameOpt%Prism6)
   ans = 1
-CASE (Prism15)
+CASE (TypePrismNameOpt%Prism15)
   ans = 2
-CASE (Prism18)
+CASE (TypePrismNameOpt%Prism18)
   ans = 2
 CASE DEFAULT
   ans = 0
@@ -193,12 +185,12 @@ IF (tnodes .EQ. 0) THEN
   RETURN
 END IF
 
-CALL FacetTopology_Prism(elemType=elemType, nptrs=arange(1_I4B, tnodes), &
+CALL FacetTopology_Prism(elemType=elemType, nptrs=Arange(1_I4B, tnodes), &
                          ans=topo)
 
 DO ii = 1, 5
   CALL SetFacetElement(obj=ans(ii), topo=topo(ii), nsd=nsd, &
-                       ipType=Equidistance)
+                       ipType=TypeInterpolationOpt%Equidistance)
 END DO
 END PROCEDURE FacetElements_Prism2
 
@@ -221,7 +213,8 @@ SUBROUTINE SetFacetElement(obj, topo, nsd, ipType)
   INTEGER(I4B) :: ii, tnodes, tedges
   LOGICAL(LGT) :: isTriangle
 
-  isTriangle = topo%name .EQ. Triangle3 .OR. topo%name .EQ. Triangle6
+  isTriangle = topo%name .EQ. TypeTriangleNameOpt%Triangle3 .OR. &
+               topo%name .EQ. TypeTriangleNameOpt%Triangle6
 
   CALL DEALLOCATE (obj)
 
@@ -252,7 +245,8 @@ SUBROUTINE SetFacetElement(obj, topo, nsd, ipType)
 
   ! points
   DO ii = 1, tnodes
-    obj%topology(ii) = ReferenceTopology(nptrs=topo%nptrs(ii:ii), name=Point)
+    obj%topology(ii) = ReferenceTopology(nptrs=topo%nptrs(ii:ii), &
+                                         name=TypePointNameOpt%Point)
   END DO
 
   ! lines
@@ -276,7 +270,7 @@ END SUBROUTINE SetFacetElement
 MODULE PROCEDURE Initiate_Ref_Prism
 INTEGER(I4B) :: ii, jj
 INTEGER(I4B), PARAMETER :: tNodes = 6, tFaces = 5, tEdges = 9, xidim = 3, &
-  & max_nodes_face = 4, name = Prism
+  & max_nodes_face = 4, name = TypePrismNameOpt%Prism
 INTEGER(I4B) :: p1p2(2, tEdges), lloop(max_nodes_face, tFaces), &
   vol(tNodes, 1), faceElemType(tFaces), tFaceNodes(tFaces)
 REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
@@ -284,10 +278,10 @@ REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
 CALL DEALLOCATE (obj)
 
 CALL GetEdgeConnectivity_Prism(con=p1p2, opt=1_I4B, order=1_I4B)
-CALL GetFaceConnectivity_Prism(con=lloop, opt=1_I4B, order=1_I4B)
+CALL GetFaceConnectivity_Prism(con=lloop, order=1_I4B)
 CALL GetFaceElemType_Prism(faceElemType=faceElemType, tFaceNodes=tFaceNodes)
 
-vol(:, 1) = arange(1_I4B, tNodes)
+vol(:, 1) = Arange(1_I4B, tNodes)
 
 unit_xij = RefCoord_Prism("UNIT")
 biunit_xij = RefCoord_Prism("BIUNIT")
@@ -325,12 +319,13 @@ obj%nsd = nsd
 
 ALLOCATE (obj%topology(SUM(obj%entityCounts)))
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 jj = obj%entityCounts(1)
 DO ii = 1, obj%entityCounts(2)
-  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), Line2)
+  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), &
+                                            TypeLineNameOpt%Line2)
 END DO
 
 jj = jj + obj%entityCounts(2)
@@ -344,7 +339,7 @@ DO ii = 1, obj%entityCounts(4)
   obj%topology(jj + ii) = ReferenceTopology(vol(:, ii), name)
 END DO
 
-obj%highorderElement => highorderElement_Prism
+obj%highorderElement => HighOrderElement_Prism
 END PROCEDURE Initiate_Ref_Prism
 
 !----------------------------------------------------------------------------
@@ -369,9 +364,11 @@ END PROCEDURE Reference_Prism_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Prism
-INTEGER(I4B), PARAMETER :: names(2) = [Prism6, Prism18]
+INTEGER(I4B), PARAMETER :: names(2) = [TypePrismNameOpt%Prism6, &
+                                       TypePrismNameOpt%Prism18]
 !! name of the prism, from its order
-INTEGER(I4B), PARAMETER :: edgeNames(2) = [Line2, Line3]
+INTEGER(I4B), PARAMETER :: edgeNames(2) = [TypeLineNameOpt%Line2, &
+                                           TypeLineNameOpt%Line3]
 !! name of the edges, from the order of the prism
 INTEGER(I4B) :: edgecon(3, 9), facecon(9, 5), faceElemType(5), &
                 tFaceNodes(5), ii, jj, tnodes
@@ -410,7 +407,7 @@ CALL RefTopoReallocate(obj%topology, SUM(obj%entityCounts))
 
 ! points
 DO ii = 1, tnodes
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 ! lines
@@ -435,7 +432,7 @@ END DO
 
 ! cell
 jj = jj + obj%entityCounts(3)
-obj%topology(jj + 1) = ReferenceTopology(nptrs=arange(1_I4B, tnodes), &
+obj%topology(jj + 1) = ReferenceTopology(nptrs=Arange(1_I4B, tnodes), &
                                          name=obj%name)
 END PROCEDURE HighOrderElement_Prism
 
@@ -460,10 +457,10 @@ CALL POLYHEDRONVOLUME3D(coord=XiJ(1:3, 1:6), &
 END PROCEDURE Measure_Simplex_Prism
 
 !----------------------------------------------------------------------------
-!                                                             Prism_Quality
+!                                                             Quality_Prism
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Prism_Quality
+MODULE PROCEDURE Quality_Prism
 INTEGER(I4B), PARAMETER :: corners(3, 6) = RESHAPE( &
                            [2, 3, 4, 3, 1, 5, 1, 2, 6, &
                             6, 5, 1, 4, 6, 2, 5, 4, 3], [3, 6])
@@ -571,7 +568,7 @@ PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
   END IF
 END FUNCTION Dihedral
 
-END PROCEDURE Prism_Quality
+END PROCEDURE Quality_Prism
 
 !----------------------------------------------------------------------------
 !                                                        PolyhedronVolume3D
@@ -745,25 +742,25 @@ END PROCEDURE GetFaceConnectivity_Prism
 MODULE PROCEDURE GetFaceElemType_Prism1
 INTEGER(I4B) :: elemType0, triType, quadType, triNodes, quadNodes
 
-elemType0 = Prism6
+elemType0 = TypePrismNameOpt%Prism6
 IF (PRESENT(elemType)) elemType0 = elemType
 
 SELECT CASE (elemType0)
-CASE (Prism6)
-  triType = Triangle3
-  quadType = Quadrangle4
+CASE (TypePrismNameOpt%Prism6)
+  triType = TypeTriangleNameOpt%Triangle3
+  quadType = TypeQuadrangleNameOpt%Quadrangle4
   triNodes = 3
   quadNodes = 4
 
-CASE (Prism15)
-  triType = Triangle6
-  quadType = Quadrangle8
+CASE (TypePrismNameOpt%Prism15)
+  triType = TypeTriangleNameOpt%Triangle6
+  quadType = TypeQuadrangleNameOpt%Quadrangle8
   triNodes = 6
   quadNodes = 8
 
-CASE (Prism18)
-  triType = Triangle6
-  quadType = Quadrangle9
+CASE (TypePrismNameOpt%Prism18)
+  triType = TypeTriangleNameOpt%Triangle6
+  quadType = TypeQuadrangleNameOpt%Quadrangle9
   triNodes = 6
   quadNodes = 9
 

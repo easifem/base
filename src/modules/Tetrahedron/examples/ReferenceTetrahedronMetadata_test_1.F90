@@ -10,7 +10,6 @@ USE ReferenceTetrahedron_Method, ONLY: ElementType_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: ElementOrder_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TotalNodesInElement_Tetrahedron
 USE ReferenceTetrahedron_Method, ONLY: TotalEntities_Tetrahedron
-USE ReferenceTetrahedron_Method, ONLY: MaxOrder_Tetrahedron
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 INTEGER(I4B) :: kind,counts(4)
@@ -23,5 +22,4 @@ CALL OK(TotalNodesInElement_Tetrahedron(kind) == 4, "Four vertices")
 counts = TotalEntities_Tetrahedron(kind)
 CALL OK(ALL(counts == [4_I4B,6_I4B,4_I4B,1_I4B]), &
   "Node, edge, face and cell counts")
-CALL OK(MaxOrder_Tetrahedron >= 1, "Configured maximum order")
 END PROGRAM main

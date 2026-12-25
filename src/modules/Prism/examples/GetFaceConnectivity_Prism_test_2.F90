@@ -12,7 +12,7 @@ IMPLICIT NONE
 BLOCK
   INTEGER(I4B) :: con(9, 5), nrow, ncol
   con = -1
-  CALL GetFaceConnectivity_Prism(con=con, opt=2_I4B, order=2_I4B, &
+  CALL GetFaceConnectivity_Prism(con=con, order=2_I4B, &
                                  nrow=nrow, ncol=ncol)
   CALL OK(nrow .EQ. 9, "Prism18: nrow is 9")
   CALL OK(ncol .EQ. 5, "Prism18: ncol is 5")
@@ -32,7 +32,7 @@ END BLOCK
 BLOCK
   INTEGER(I4B) :: con(8, 5), nrow
   con = -1
-  CALL GetFaceConnectivity_Prism(con=con, opt=2_I4B, order=2_I4B, nrow=nrow)
+  CALL GetFaceConnectivity_Prism(con=con, order=2_I4B, nrow=nrow)
   CALL OK(nrow .EQ. 8, "Prism15: nrow is 8")
   CALL OK(ALL(con(:, 2) .EQ. [2, 3, 6, 5, 10, 12, 15, 11]), &
           "Prism15: face 2")

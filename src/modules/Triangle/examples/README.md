@@ -14,6 +14,8 @@ They do not validate the affected numerical implementation.
 | --- | --- |
 | `angles` | [Angles_test_1.F90](Angles_test_1.F90) |
 | `area` | [Area_test_1.F90](Area_test_1.F90) |
+| `area2d_triangle` | [Area2D_Triangle_test_1.F90](Area2D_Triangle_test_1.F90) |
+| `area3d_triangle` | [Area3D_Triangle_test_1.F90](Area3D_Triangle_test_1.F90) |
 | `arealvector` | [ArealVector_test_1.F90](ArealVector_test_1.F90) |
 | `barycentric` | [Barycentric_test_1.F90](Barycentric_test_1.F90) |
 | `centroid` | [Centroid_test_1.F90](Centroid_test_1.F90) |
@@ -22,7 +24,6 @@ They do not validate the affected numerical implementation.
 | `circumradius` | [CircumRadius_test_1.F90](CircumRadius_test_1.F90) |
 | `contains_point_triangle` | [Contains_Point_Triangle_test_1.F90](Contains_Point_Triangle_test_1.F90) |
 | `containsline` | [ContainsLine_test_1.F90](ContainsLine_test_1.F90) |
-| `default_opt_triangle_edge_con` | [ReferenceTriangleMetadata_test_1.F90](ReferenceTriangleMetadata_test_1.F90) |
 | `diameter` | [Diameter_test_1.F90](Diameter_test_1.F90) |
 | `distancefrompoint` | [DistanceFromPoint_test_1.F90](DistanceFromPoint_test_1.F90) |
 | `edgelength` | [EdgeLength_test_1.F90](EdgeLength_test_1.F90) |
@@ -40,7 +41,6 @@ They do not validate the affected numerical implementation.
 | `incircle` | [Incircle_test_1.F90](Incircle_test_1.F90) |
 | `initiate` | [ReferenceTriangleConstructors_test_1.F90](ReferenceTriangleConstructors_test_1.F90) |
 | `inradius` | [Inradius_test_1.F90](Inradius_test_1.F90) |
-| `maxorder_triangle` | [ReferenceTriangleMetadata_test_1.F90](ReferenceTriangleMetadata_test_1.F90) |
 | `measure_simplex_triangle` | [Measure_Simplex_Triangle_test_1.F90](Measure_Simplex_Triangle_test_1.F90) |
 | `nearestpoint` | [NearestPoint_test_1.F90](NearestPoint_test_1.F90) |
 | `orthocenter` | [Orthocenter_test_1.F90](Orthocenter_test_1.F90) |
@@ -49,13 +49,8 @@ They do not validate the affected numerical implementation.
 | `refcoord_triangle` | [ReferenceTriangleConstructors_test_1.F90](ReferenceTriangleConstructors_test_1.F90) |
 | `referencetriangle` | [ReferenceTriangleConstructors_test_1.F90](ReferenceTriangleConstructors_test_1.F90) |
 | `referencetriangle_pointer` | [ReferenceTriangleConstructors_test_1.F90](ReferenceTriangleConstructors_test_1.F90) |
-| `reftrianglecoord` | [ReferenceTriangleConstructors_test_1.F90](ReferenceTriangleConstructors_test_1.F90) |
 | `totalentities_triangle` | [ReferenceTriangleMetadata_test_1.F90](ReferenceTriangleMetadata_test_1.F90) |
 | `totalnodesinelement_triangle` | [ReferenceTriangleMetadata_test_1.F90](ReferenceTriangleMetadata_test_1.F90) |
-| `triangle_contains_point` | [Contains_Point_Triangle_test_1.F90](Contains_Point_Triangle_test_1.F90) |
-| `triangle_quality` | [Quality_Triangle_test_1.F90](Quality_Triangle_test_1.F90) |
-| `trianglearea2d` | [TriangleArea2D_test_1.F90](TriangleArea2D_test_1.F90) |
-| `trianglearea3d` | [TriangleArea3D_test_1.F90](TriangleArea3D_test_1.F90) |
 
 ## TriangleInterpolationUtility
 

@@ -31,15 +31,17 @@
 !    `DistanceFromPoint` and `RandomPoint`.
 ! 4. Topology: edge and face connectivity, facet elements, element names,
 !    element types and entity counts.
-! 5. Reference coordinates: `RefTriangleCoord` and `RefCoord_Triangle`.
+! 5. Reference coordinates: `RefCoord_Triangle`.
 !
 ! Some geometry functions use only the planar coordinates of the vertices.
 
 MODULE ReferenceTriangle_Method
-USE GlobalData
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceTopology_
 USE BaseType, ONLY: ReferenceTriangle_
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
@@ -47,7 +49,6 @@ PUBLIC :: ReferenceTriangle
 PUBLIC :: ReferenceTriangle_Pointer
 PUBLIC :: HighorderElement_Triangle
 PUBLIC :: Measure_Simplex_Triangle
-PUBLIC :: Triangle_Contains_Point
 PUBLIC :: Contains_Point_Triangle
 PUBLIC :: Angles
 PUBLIC :: Area
@@ -67,40 +68,21 @@ PUBLIC :: Orthocenter
 PUBLIC :: DistanceFromPoint
 PUBLIC :: NearestPoint
 PUBLIC :: RandomPoint
-PUBLIC :: Triangle_Quality
 PUBLIC :: Quality_Triangle
-PUBLIC :: TriangleArea3D
-PUBLIC :: TriangleArea2D
+PUBLIC :: Area3D_Triangle
+PUBLIC :: Area2D_Triangle
 PUBLIC :: GetEdgeConnectivity_Triangle
 PUBLIC :: GetFaceConnectivity_Triangle
-PUBLIC :: RefTriangleCoord
 PUBLIC :: RefCoord_Triangle
 PUBLIC :: FacetElements_Triangle
-PUBLIC :: DEFAULT_OPT_TRIANGLE_EDGE_CON
 PUBLIC :: ElementOrder_Triangle
 PUBLIC :: ElementType_Triangle
 PUBLIC :: TotalNodesInElement_Triangle
 PUBLIC :: TotalEntities_Triangle
 PUBLIC :: FacetTopology_Triangle
 PUBLIC :: ElementName_Triangle
-PUBLIC :: MaxOrder_Triangle
 PUBLIC :: FaceShapeMetaData_Triangle
 PUBLIC :: GetFaceElemType_Triangle
-
-#ifdef MAX_TRIANGLE_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Triangle = MAX_TRIANGLE_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Triangle = 2_I4B
-#endif
-
-#ifdef TRIANGLE_EDGE_CON_DEFAULT_OPT_1
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_TRIANGLE_EDGE_CON = 1_I4B
-!! This means edges are [1,2], [1,3], [2,3]
-#else
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_TRIANGLE_EDGE_CON = 2_I4B
-!! This means edges are [1,2], [2,3], [3,1]
-!! This is default option
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -136,7 +118,7 @@ END INTERFACE
 ! summary: Builds the topology of the three edges of a triangle.
 !
 ! Sets the topology of each edge of the triangle `elemType`.
-! The edges follow the order given by `DEFAULT_OPT_TRIANGLE_EDGE_CON`.
+! The edges are [1,2], [2,3] and [3,1].
 ! Each edge is a line element with the same order as the triangle.
 !
 ! For edge `ii`, `ans(ii)%nptrs` holds the entries of `nptrs` that
@@ -479,7 +461,7 @@ END INTERFACE ReferenceTriangle
 
 INTERFACE ReferenceTriangle_Pointer
   MODULE FUNCTION Reference_Triangle_Pointer(nsd, xij, domainName) &
-    & RESULT(obj)
+    RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: nsd
     !! spatial dimension of the space around the triangle
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
@@ -603,14 +585,14 @@ END INTERFACE
 ! - [test 1](|base|Triangle/examples/Angles_test_1.F90)
 
 INTERFACE Angles
-  MODULE PURE FUNCTION Triangle_angles(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Angles(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! angles at the three vertices, in radians
-  END FUNCTION Triangle_angles
+  END FUNCTION Triangle_Angles
 END INTERFACE Angles
 
 !----------------------------------------------------------------------------
@@ -640,14 +622,14 @@ END INTERFACE Angles
 ! See also: [[ArealVector]]
 
 INTERFACE Area
-  MODULE PURE FUNCTION Triangle_area(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Area(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! area of the triangle
-  END FUNCTION Triangle_area
+  END FUNCTION Triangle_Area
 END INTERFACE Area
 
 !----------------------------------------------------------------------------
@@ -686,14 +668,14 @@ END INTERFACE Area
 ! See also: [[Area]]
 
 INTERFACE ArealVector
-  MODULE PURE FUNCTION Triangle_arealVector(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_ArealVector(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! area vector of the triangle
-  END FUNCTION Triangle_arealVector
+  END FUNCTION Triangle_ArealVector
 END INTERFACE ArealVector
 
 !----------------------------------------------------------------------------
@@ -733,7 +715,7 @@ END INTERFACE ArealVector
 ! - [test 2](|base|Triangle/examples/Barycentric_test_2.F90)
 
 INTERFACE Barycentric
-  MODULE PURE FUNCTION Triangle_barycentric(refelem, xij, x) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Barycentric(refelem, xij, x) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -742,7 +724,7 @@ INTERFACE Barycentric
     !! the point, at least `nsd` entries
     REAL(DFP) :: ans(3)
     !! barycentric coordinates of `x`
-  END FUNCTION Triangle_barycentric
+  END FUNCTION Triangle_Barycentric
 END INTERFACE Barycentric
 
 !----------------------------------------------------------------------------
@@ -768,14 +750,14 @@ END INTERFACE Barycentric
 ! - [test 1](|base|Triangle/examples/Centroid_test_1.F90)
 
 INTERFACE Centroid
-  MODULE PURE FUNCTION Triangle_centroid(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Centroid(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! coordinates of the centroid
-  END FUNCTION Triangle_centroid
+  END FUNCTION Triangle_Centroid
 END INTERFACE Centroid
 
 !----------------------------------------------------------------------------
@@ -804,14 +786,14 @@ END INTERFACE Centroid
 ! See also: [[CircumCircle]]
 
 INTERFACE CircumCenter
-  MODULE PURE FUNCTION Triangle_circumcentre(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Circumcentre(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! coordinates of the circumcentre
-  END FUNCTION Triangle_circumcentre
+  END FUNCTION Triangle_Circumcentre
 END INTERFACE CircumCenter
 
 !----------------------------------------------------------------------------
@@ -850,14 +832,14 @@ END INTERFACE CircumCenter
 ! See also: [[CircumCenter]]
 
 INTERFACE CircumCircle
-  MODULE PURE FUNCTION Triangle_circumcircle(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Circumcircle(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(4)
     !! `ans(1)` is the radius, `ans(2:4)` is the centre
-  END FUNCTION Triangle_circumcircle
+  END FUNCTION Triangle_Circumcircle
 END INTERFACE CircumCircle
 
 !----------------------------------------------------------------------------
@@ -895,14 +877,14 @@ END INTERFACE CircumCircle
 ! See also: [[CircumCircle]]
 
 INTERFACE CircumRadius
-  MODULE PURE FUNCTION Triangle_circumradius(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Circumradius(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! circumradius
-  END FUNCTION Triangle_circumradius
+  END FUNCTION Triangle_Circumradius
 END INTERFACE CircumRadius
 
 !----------------------------------------------------------------------------
@@ -938,8 +920,8 @@ END INTERFACE CircumRadius
 ! See also: [[Contains_Point_Triangle]]
 
 INTERFACE ContainsLine
-  MODULE PURE SUBROUTINE Triangle_contains_line(refelem, xij, x1, x2, &
-    & parametricLine, inside, xint)
+  MODULE PURE SUBROUTINE Triangle_Contains_Line(refelem, xij, x1, x2, &
+                                                parametricLine, inside, xint)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle; the routine does not use it
     REAL(DFP), INTENT(IN) :: xij(:, :), x1(3), x2(3)
@@ -953,7 +935,7 @@ INTERFACE ContainsLine
     !! true if the line meets the triangle
     REAL(DFP), INTENT(OUT) :: xint(3)
     !! point where the line meets the plane of the triangle
-  END SUBROUTINE Triangle_contains_line
+  END SUBROUTINE Triangle_Contains_Line
 END INTERFACE ContainsLine
 
 !----------------------------------------------------------------------------
@@ -970,10 +952,12 @@ END INTERFACE ContainsLine
 ! the routine works in 2D. Then it uses only the first two rows of `xij`
 ! and the first two entries of `x`.
 !
-! If `nsd` is 3, `x` must also be in the plane of the triangle. The test has
-! a tolerance of `SQRT(EPSILON(1.0_DFP))`, relative to the longest edge.
-! Because of this, a point on an edge is in the triangle. If the area of
-! the triangle is zero, the result is false.
+! The test has a tolerance of `SQRT(EPSILON(1.0_DFP))` on the barycentric
+! coordinates. Because of this, a point on an edge is in the triangle. If
+! the area of the triangle is zero, the result is false.
+!
+! If `nsd` is 3, `x` must also be in the plane of the triangle. Here the
+! tolerance is relative to the longest edge.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `x` lies in the triangle
@@ -986,11 +970,13 @@ END INTERFACE ContainsLine
 ! Changes:
 !
 !   - 2026-12-24: Use the z coordinate if `refelem%nsd` is 3
+!   - 2026-12-25: Use the tolerance and the zero area check in 2D too
 !
 ! Examples
 !
 ! - [test 1](|base|Triangle/examples/Contains_Point_Triangle_test_1.F90)
 ! - [test 2](|base|Triangle/examples/Contains_Point_Triangle_test_2.F90)
+! - [test 3](|base|Triangle/examples/Contains_Point_Triangle_test_3.F90)
 !
 ! See also: [[Barycentric]]
 
@@ -1043,14 +1029,14 @@ END INTERFACE Contains_Point_Triangle
 ! See also: [[CircumRadius]]
 
 INTERFACE Diameter
-  MODULE PURE FUNCTION triangle_diameter(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Diameter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! diameter
-  END FUNCTION triangle_diameter
+  END FUNCTION Triangle_Diameter
 END INTERFACE Diameter
 
 !----------------------------------------------------------------------------
@@ -1083,14 +1069,14 @@ END INTERFACE Diameter
 ! - [test 2](|base|Triangle/examples/EdgeLength_test_2.F90)
 
 INTERFACE EdgeLength
-  MODULE PURE FUNCTION triangle_edge_length(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Edge_Length(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! lengths of the three edges
-  END FUNCTION triangle_edge_length
+  END FUNCTION Triangle_Edge_Length
 END INTERFACE EdgeLength
 
 !----------------------------------------------------------------------------
@@ -1132,14 +1118,14 @@ END INTERFACE EdgeLength
 ! See also: [[Incircle]], [[Inradius]]
 
 INTERFACE Incenter
-  MODULE PURE FUNCTION triangle_incenter(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Incenter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! incenter, `ans(3)` is 0 in 2D
-  END FUNCTION triangle_incenter
+  END FUNCTION Triangle_Incenter
 END INTERFACE Incenter
 
 !----------------------------------------------------------------------------
@@ -1179,14 +1165,14 @@ END INTERFACE Incenter
 ! See also: [[Incenter]], [[Inradius]]
 
 INTERFACE Incircle
-  MODULE PURE FUNCTION triangle_incircle(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Incircle(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(4)
     !! radius, then x, y and z of the centre
-  END FUNCTION triangle_incircle
+  END FUNCTION Triangle_Incircle
 END INTERFACE Incircle
 
 !----------------------------------------------------------------------------
@@ -1223,14 +1209,14 @@ END INTERFACE Incircle
 ! See also: [[Incircle]], [[Incenter]]
 
 INTERFACE Inradius
-  MODULE PURE FUNCTION triangle_inradius(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Inradius(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans
     !! inradius
-  END FUNCTION triangle_inradius
+  END FUNCTION Triangle_Inradius
 END INTERFACE Inradius
 
 !----------------------------------------------------------------------------
@@ -1270,14 +1256,14 @@ END INTERFACE Inradius
 ! See also: [[Centroid]], [[CircumCenter]]
 
 INTERFACE Orthocenter
-  MODULE PURE FUNCTION triangle_orthocenter(refelem, xij) RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Orthocenter(refelem, xij) RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
     !! vertex coordinates in columns, `nsd` rows and 3 columns
     REAL(DFP) :: ans(3)
     !! orthocenter, `ans(3)` is 0 in 2D
-  END FUNCTION triangle_orthocenter
+  END FUNCTION Triangle_Orthocenter
 END INTERFACE Orthocenter
 
 !----------------------------------------------------------------------------
@@ -1319,8 +1305,8 @@ END INTERFACE Orthocenter
 ! See also: [[NearestPoint]]
 
 INTERFACE DistanceFromPoint
-  MODULE PURE FUNCTION triangle_point_dist(refelem, xij, x) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Point_Dist(refelem, xij, x) &
+    RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `refelem%nsd` must be 2 or 3
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
@@ -1328,7 +1314,7 @@ INTERFACE DistanceFromPoint
     !! `x`: point, at least `nsd` entries.
     REAL(DFP) :: ans
     !! distance from `x` to the edges
-  END FUNCTION triangle_point_dist
+  END FUNCTION Triangle_Point_Dist
 END INTERFACE DistanceFromPoint
 
 !----------------------------------------------------------------------------
@@ -1365,8 +1351,8 @@ END INTERFACE DistanceFromPoint
 ! See also: [[DistanceFromPoint]]
 
 INTERFACE NearestPoint
-  MODULE PURE SUBROUTINE triangle_get_nearest_point(refelem, xij, x, xn,  &
-    & dist)
+  MODULE PURE SUBROUTINE Triangle_Get_Nearest_Point(refelem, xij, x, xn, &
+                                                    dist)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
@@ -1376,7 +1362,7 @@ INTERFACE NearestPoint
     !! Nearest boundary point. The routine sets `xn(1:nsd)`.
     REAL(DFP), INTENT(OUT) :: dist
     !! Distance between `x` and `xn`.
-  END SUBROUTINE triangle_get_nearest_point
+  END SUBROUTINE Triangle_Get_Nearest_Point
 END INTERFACE NearestPoint
 
 !----------------------------------------------------------------------------
@@ -1413,8 +1399,8 @@ END INTERFACE NearestPoint
 ! - [test 3](|base|Triangle/examples/RandomPoint_test_3.F90)
 
 INTERFACE RandomPoint
-  MODULE PURE FUNCTION triangle_random_point(refelem, xij, n, seed) &
-    & RESULT(ans)
+  MODULE PURE FUNCTION Triangle_Random_Point(refelem, xij, n, seed) &
+    RESULT(ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -1425,7 +1411,7 @@ INTERFACE RandomPoint
     !! Seed of the random generator. Default 1.
     REAL(DFP) :: ans(3, n)
     !! Points in columns. The third row is zero in 2D.
-  END FUNCTION triangle_random_point
+  END FUNCTION Triangle_Random_Point
 END INTERFACE RandomPoint
 
 !----------------------------------------------------------------------------
@@ -1513,18 +1499,18 @@ END INTERFACE Quality_Triangle
 !
 ! Examples
 !
-! - [test 1](|base|Triangle/examples/TriangleArea3D_test_1.F90)
+! - [test 1](|base|Triangle/examples/Area3D_Triangle_test_1.F90)
 !
 ! See also: [[TriangleArea2D]]
 
-INTERFACE
+INTERFACE Area3D_Triangle
   MODULE PURE SUBROUTINE TriangleArea3D(t, ans)
     REAL(DFP), INTENT(IN) :: t(3, 3)
     !! Vertex coordinates, one vertex per column.
     REAL(DFP), INTENT(OUT) :: ans
     !! Area of the triangle.
   END SUBROUTINE TriangleArea3D
-END INTERFACE
+END INTERFACE Area3D_Triangle
 
 !----------------------------------------------------------------------------
 !                                                              TriangleArea2D
@@ -1544,18 +1530,18 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|Triangle/examples/TriangleArea2D_test_1.F90)
+! - [test 1](|base|Triangle/examples/Area2D_Triangle_test_1.F90)
 !
 ! See also: [[TriangleArea3D]]
 
-INTERFACE
+INTERFACE Area2D_Triangle
   MODULE PURE SUBROUTINE TriangleArea2D(t, ans)
     REAL(DFP), INTENT(IN) :: t(2, 3)
     !! Vertex coordinates, one vertex per column.
     REAL(DFP), INTENT(OUT) :: ans
     !! Signed area of the triangle.
   END SUBROUTINE TriangleArea2D
-END INTERFACE
+END INTERFACE Area2D_Triangle
 
 !----------------------------------------------------------------------------
 !                                                        GetEdgeConnectivity
@@ -1628,21 +1614,21 @@ END INTERFACE
 ! The routine sets `nrow` to `order + 1` and `ncol` to 3.
 !
 ! @note
-! The routine ignores `opt`. It always uses the Lagrange numbering.
 ! The caller allocates `con` with at least `order + 1` rows and 3
 ! columns.
 ! @endnote
 !
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
+!
 ! See also: [[GetEdgeConnectivity_Triangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Triangle(con, opt, order, &
-                                                      nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Triangle(con, order, nrow, &
+                                                      ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! Face connectivity.
     !! Column `j` holds the local node numbers of face `j`.
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! Not used.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! Polynomial order of the element. Default 1.
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
@@ -1765,9 +1751,8 @@ END INTERFACE
 ! - [test 2](|base|Triangle/examples/GetFaceElemType_Triangle_test_2.F90)
 
 INTERFACE GetFaceElemType_Triangle
-MODULE PURE SUBROUTINE GetFaceElemType_Triangle1(elemType, faceElemType, &
-    opt, &
-                                                   tFaceNodes)
+  MODULE PURE SUBROUTINE GetFaceElemType_Triangle1(elemType, faceElemType, &
+                                                   opt, tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), OPTIONAL, INTENT(INOUT) :: faceElemType(:)
@@ -1824,8 +1809,10 @@ END INTERFACE GetFaceElemType_Triangle
 ! See also: [[GetFaceElemType_Triangle1]]
 
 INTERFACE GetFaceElemType_Triangle
- MODULE PURE SUBROUTINE GetFaceElemType_Triangle2(elemType, localFaceNumber, &
-                                                faceElemType, opt, tFaceNodes)
+  MODULE PURE SUBROUTINE GetFaceElemType_Triangle2(elemType, &
+                                                   localFaceNumber, &
+                                                   faceElemType, opt, &
+                                                   tFaceNodes)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: elemType
     !! Element type of the triangle. Default `Triangle`.
     INTEGER(I4B), INTENT(IN) :: localFaceNumber

@@ -8,7 +8,7 @@ USE BaseType, ONLY: ReferenceHexahedron_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: I4B
-USE ReferenceHexahedron_Method, ONLY: HighorderElement_Hexahedron
+USE ReferenceHexahedron_Method, ONLY: HighOrderElement_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: Measure_Simplex_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: RefCoord_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: ReferenceHexahedron
@@ -21,7 +21,7 @@ TYPE(ReferenceElement_) :: high
 REAL(DFP) :: ans
 
 ref = ReferenceHexahedron(nsd=3_I4B)
-CALL HighorderElement_Hexahedron(refelem=ref, order=2_I4B, obj=high, &
+CALL HighOrderElement_Hexahedron(refelem=ref, order=2_I4B, obj=high, &
                                  ipType=Equidistance)
 
 ! Test 1: the 27 nodes of the biunit hexahedron, volume 8

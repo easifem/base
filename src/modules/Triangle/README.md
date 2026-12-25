@@ -44,8 +44,8 @@ lookup strings are case sensitive. Node, edge, face and cell counts are stored
 in that order; the node count includes high order nodes.
 
 Connectivity option 1 uses edges `[1,2], [1,3], [2,3]`, and option 2 uses
-`[1,2], [2,3], [3,1]`. `GetFaceConnectivity_Triangle` currently forces option 2,
-regardless of its `opt` argument. `FacetConnectivity_Triangle` also returns the
+`[1,2], [2,3], [3,1]`. `GetFaceConnectivity_Triangle` always uses option 2.
+`FacetConnectivity_Triangle` also returns the
 option 2 vertex connectivity. Keep basis orientation conventions consistent
 with the chosen connectivity.
 

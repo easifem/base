@@ -58,10 +58,12 @@ explicitly labeled; they do not validate the affected numerical backends.
 
 | Public API | Example |
 | --- | --- |
-| `default_opt_quadrangle_edge_con` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
+| `area2d_quadrangle` | [Area2D_Quadrangle_test_1.F90](Area2D_Quadrangle_test_1.F90) |
+| `area3d_quadrangle` | [Area3D_Quadrangle_test_1.F90](Area3D_Quadrangle_test_1.F90) |
 | `elementname_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `elementorder_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `elementtype_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
+| `elementtypefromorder_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `faceshapemetadata_quadrangle` | [QuadrangleFaceOrientation_test_1.F90](QuadrangleFaceOrientation_test_1.F90) |
 | `facetelements_quadrangle` | [ReferenceQuadrangleConnectivity_test_1.F90](ReferenceQuadrangleConnectivity_test_1.F90) |
 | `facettopology_quadrangle` | [ReferenceQuadrangleConnectivity_test_1.F90](ReferenceQuadrangleConnectivity_test_1.F90) |
@@ -70,18 +72,10 @@ explicitly labeled; they do not validate the affected numerical backends.
 | `getfaceelemtype_quadrangle` | [ReferenceQuadrangleConnectivity_test_1.F90](ReferenceQuadrangleConnectivity_test_1.F90) |
 | `highorderelement_quadrangle` | [HighOrderElement_Quadrangle_test_1.F90](HighOrderElement_Quadrangle_test_1.F90) |
 | `initiate` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
-| `maxorder_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `measure_simplex_quadrangle` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90) |
-| `quadarea2d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
-| `quadarea3d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
-| `quadrangle_quality` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90), [Quality_Quadrangle_test_1.F90](Quality_Quadrangle_test_1.F90) |
-| `quadranglearea2d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
-| `quadranglearea3d` | [QuadrangleArea_test_1.F90](QuadrangleArea_test_1.F90) |
-| `quadranglename` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `quality_quadrangle` | [ReferenceQuadrangleMeasure_test_1.F90](ReferenceQuadrangleMeasure_test_1.F90), [Quality_Quadrangle_test_1.F90](Quality_Quadrangle_test_1.F90) |
 | `refcoord_quadrangle` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
 | `referencequadrangle` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
 | `referencequadrangle_pointer` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
-| `refquadranglecoord` | [ReferenceQuadrangleConstructors_test_1.F90](ReferenceQuadrangleConstructors_test_1.F90) |
 | `totalentities_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |
 | `totalnodesinelement_quadrangle` | [ReferenceQuadrangleMetadata_test_1.F90](ReferenceQuadrangleMetadata_test_1.F90) |

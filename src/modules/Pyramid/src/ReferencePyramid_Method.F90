@@ -25,6 +25,7 @@ USE BaseType, ONLY: ReferencePyramid_
 USE BaseType, ONLY: ReferenceTopology_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 PUBLIC :: Initiate
@@ -32,7 +33,6 @@ PUBLIC :: ReferencePyramid
 PUBLIC :: ReferencePyramid_Pointer
 PUBLIC :: HighOrderElement_Pyramid
 PUBLIC :: Measure_Simplex_Pyramid
-PUBLIC :: Pyramid_Quality
 PUBLIC :: Quality_Pyramid
 PUBLIC :: GetEdgeConnectivity_Pyramid
 PUBLIC :: GetFaceConnectivity_Pyramid
@@ -45,15 +45,6 @@ PUBLIC :: TotalNodesInElement_Pyramid
 PUBLIC :: TotalEntities_Pyramid
 PUBLIC :: FacetTopology_Pyramid
 PUBLIC :: ElementName_Pyramid
-PUBLIC :: MaxOrder_Pyramid
-
-#ifdef MAX_PYRAMID_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Pyramid = MAX_PYRAMID_ORDER
-!! highest pyramid order supported; set by the macro `MAX_PYRAMID_ORDER`
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Pyramid = 2_I4B
-!! highest pyramid order supported; default 2
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -482,7 +473,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                            Pyramid_Quality
+!                                                            Quality_Pyramid
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -552,10 +543,10 @@ END INTERFACE
 !
 ! - [test 1](|base|Pyramid/examples/Quality_Pyramid_test_1.F90)
 !
-! See also: [[Measure_Simplex_Pyramid]], [[Prism_Quality]]
+! See also: [[Measure_Simplex_Pyramid]], [[Quality_Prism]]
 
-INTERFACE Quality_Pyramid
-  MODULE FUNCTION Pyramid_Quality(refelem, xij, measure) RESULT(Ans)
+INTERFACE
+  MODULE FUNCTION Quality_Pyramid(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference element of the pyramid; the volume and the aspect ratio
     !! use its faces
@@ -565,8 +556,8 @@ INTERFACE Quality_Pyramid
     !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! quality of the pyramid
-  END FUNCTION Pyramid_Quality
-END INTERFACE Quality_Pyramid
+  END FUNCTION Quality_Pyramid
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                        GetEdgeConnectivity
@@ -634,11 +625,12 @@ END INTERFACE
 ! The caller must allocate `con` with at least 4 rows and 5 columns.
 ! The routine writes at most `SIZE(con, 1)` rows. It drops the nodes that
 ! do not fit. With 8 rows and order 2, the result is the connectivity of
-! `Pyramid13`. The argument `opt` is not used.
+! `Pyramid13`.
 ! @endnote
 !
 ! Changes:
 !   - 2026-12-23: Uses `order`. It always wrote only the vertices before.
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -647,12 +639,9 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Pyramid]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Pyramid(con, opt, order, &
-                                                     nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Pyramid(con, order, nrow, ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, one face per column
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! order of the pyramid; default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow

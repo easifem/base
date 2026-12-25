@@ -1,7 +1,7 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-11-26
-! summary: Testing TotalEntities_Pyramid, TotalNodesInElement_Pyramid,
-! ElementOrder_Pyramid and MaxOrder_Pyramid
+! summary: Testing TotalEntities_Pyramid, TotalNodesInElement_Pyramid
+! and ElementOrder_Pyramid
 
 PROGRAM main
 USE GlobalData, ONLY: I4B
@@ -9,7 +9,6 @@ USE GlobalData, ONLY: Pyramid13
 USE GlobalData, ONLY: Pyramid14
 USE GlobalData, ONLY: Pyramid5
 USE ReferencePyramid_Method, ONLY: ElementOrder_Pyramid
-USE ReferencePyramid_Method, ONLY: MaxOrder_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalEntities_Pyramid
 USE ReferencePyramid_Method, ONLY: TotalNodesInElement_Pyramid
 USE Test_Method, ONLY: OK
@@ -48,10 +47,5 @@ BLOCK
   counts = TotalEntities_Pyramid(Pyramid14)
   CALL OK(ALL(counts == [14, 8, 5, 1]), &
           "TotalEntities_Pyramid: Pyramid14")
-END BLOCK
-
-! Test 4: maximum order is at least 1
-BLOCK
-  CALL OK(MaxOrder_Pyramid >= 1, "MaxOrder_Pyramid >= 1")
 END BLOCK
 END PROGRAM main

@@ -25,20 +25,20 @@ entry. Metadata support for serendipity elements does not change the complete
 tensor-product polynomial dimension.
 
 Edge option 1 uses `[1,2],[4,3],[1,4],[2,3]`. Option 2 traverses
-`[1,2],[2,3],[3,4],[4,1]`. `GetFaceConnectivity_Quadrangle` always forces option 2,
-regardless of `opt`; `FacetConnectivity_Quadrangle` also returns option 2.
-`FacetTopology_Quadrangle` uses the configured default edge option, so verify
-that ordering before combining connectivity from different APIs.
+`[1,2],[2,3],[3,4],[4,1]`. `GetFaceConnectivity_Quadrangle`,
+`FacetConnectivity_Quadrangle` and `FacetTopology_Quadrangle` always use
+option 2. `GetEdgeConnectivity_Quadrangle` uses option 1 by default, so check
+the ordering before combining connectivity from different APIs.
 
 `FaceShapeMetaData_Quadrangle` returns three orientation signs, unlike the
 Triangle rotation/sign code. Its `localFaces` output holds cyclic vertex
 identifiers. The oriented hierarchical overloads use the three-sign code with
 four boundary edge signs.
 
-`QuadArea2D` and `QuadrangleArea2D` are aliases and return signed area.
-`QuadArea3D` and `QuadrangleArea3D` use the midpoint parallelogram construction.
-The spatial example is planar and convex; it does not validate arbitrary warped
-or self-intersecting quadrilaterals. `Quadrangle_Quality` returns the measure
+`Area2D_Quadrangle` returns the signed area.
+`Area3D_Quadrangle` uses the midpoint parallelogram construction.
+The spatial examples are planar and convex; they do not validate arbitrary warped
+or self-intersecting quadrilaterals. `Quality_Quadrangle` returns the measure
 that a member of `QualityMeasure` selects.
 
 ## Polynomial spaces and layouts

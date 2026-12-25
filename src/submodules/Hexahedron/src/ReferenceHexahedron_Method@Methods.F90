@@ -20,33 +20,33 @@
 ! summary: This module contains method for [[ReferenceHexahedron_]]
 
 SUBMODULE(ReferenceHexahedron_Method) Methods
-USE ReferenceElement_Method
-USE ApproxUtility
-USE InvUtility
+USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE ArangeUtility, ONLY: Arange
 USE BaseType, ONLY: QualityMeasure
-USE InputUtility
+USE BaseType, ONLY: TypeHexahedronNameOpt
+USE BaseType, ONLY: TypeInterpolationOpt
+USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
+USE BaseType, ONLY: TypeQuadrangleNameOpt
+USE HexahedronInterpolationUtility, ONLY: IJK2VEFC_Hexahedron
+USE HexahedronInterpolationUtility, ONLY: InterpolationPoint_Hexahedron
+USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron
+USE InputUtility, ONLY: Input
+USE MiscUtility, ONLY: Int2Str
 USE ProductUtility, ONLY: VectorProduct
-USE StringUtility
-USE ArangeUtility
-USE MiscUtility, ONLY: Int2STR
-
-USE ReferenceLine_Method, ONLY: ElementType_Line
-
-USE ReferenceQuadrangle_Method, ONLY: RefQuadrangleCoord,  &
-  & ElementOrder_Quadrangle,  &
-  & TotalEntities_Quadrangle,  &
-  & FacetTopology_Quadrangle
-
 USE QuadrangleInterpolationUtility, ONLY: IJ2VEFC_Quadrangle_AntiClockwise
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
-
-USE HexahedronInterpolationUtility, ONLY: IJK2VEFC_Hexahedron
-USE HexahedronInterpolationUtility, ONLY: LagrangeDOF_Hexahedron,  &
-  & InterpolationPoint_Hexahedron
-
-USE ReferencePrism_Method, ONLY: PolyhedronVolume3d
-USE ReallocateUtility
-
+USE ReallocateUtility, ONLY: Reallocate
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceElement_Method, ONLY: RefTopoReallocate
+USE ReferenceLine_Method, ONLY: ElementType_Line
+USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
+USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: FacetTopology_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: RefCoord_Quadrangle
+USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
+USE StringUtility, ONLY: UpperCase
 IMPLICIT NONE
 CONTAINS
 
@@ -56,19 +56,19 @@ CONTAINS
 
 MODULE PROCEDURE ElementName_Hexahedron
 SELECT CASE (elemType)
-CASE (Hexahedron8)
+CASE (TypeHexahedronNameOpt%Hexahedron8)
   ans = "Hexahedron8"
 
-CASE (Hexahedron27)
+CASE (TypeHexahedronNameOpt%Hexahedron27)
   ans = "Hexahedron27"
 
-CASE (Hexahedron20)
+CASE (TypeHexahedronNameOpt%Hexahedron20)
   ans = "Hexahedron20"
 
-CASE (Hexahedron64)
+CASE (TypeHexahedronNameOpt%Hexahedron64)
   ans = "Hexahedron64"
 
-CASE (Hexahedron125)
+CASE (TypeHexahedronNameOpt%Hexahedron125)
   ans = "Hexahedron125"
 
 CASE DEFAULT
@@ -119,7 +119,7 @@ DO ii = 1, tface
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = ReferenceTopology(nptrs=topo%nptrs(jj:jj), &
-      & name=Point)
+      & name=TypePointNameOpt%Point)
   END DO
 
   ! lines
@@ -170,7 +170,7 @@ DO ii = 1, tface
   ans(ii)%xiDimension = 2
   ans(ii)%order = order
   ans(ii)%name = faceElemType(ii)
-  ans(ii)%interpolationPointType = Equidistance
+  ans(ii)%interpolationPointType = TypeInterpolationOpt%Equidistance
 
   ans(ii)%nsd = nsd
   ans(ii)%entityCounts = TotalEntities_Quadrangle(ans(ii)%name)
@@ -189,7 +189,7 @@ DO ii = 1, tface
   ! points
   DO jj = 1, ans(ii)%entityCounts(1)
     ans(ii)%topology(jj) = Referencetopology(nptrs=faceCon(jj:jj, ii),  &
-      & name=Point)
+      & name=TypePointNameOpt%Point)
   END DO
 
   ! lines
@@ -250,15 +250,15 @@ END PROCEDURE TotalEntities_Hexahedron
 
 MODULE PROCEDURE TotalNodesInElement_Hexahedron
 SELECT CASE (elemType)
-CASE (Hexahedron8)
+CASE (TypeHexahedronNameOpt%Hexahedron8)
   ans = 8
-CASE (Hexahedron20)
+CASE (TypeHexahedronNameOpt%Hexahedron20)
   ans = 20
-CASE (Hexahedron27)
+CASE (TypeHexahedronNameOpt%Hexahedron27)
   ans = 27
-CASE (Hexahedron64)
+CASE (TypeHexahedronNameOpt%Hexahedron64)
   ans = 64
-CASE (Hexahedron125)
+CASE (TypeHexahedronNameOpt%Hexahedron125)
   ans = 125
 CASE DEFAULT
   ans = 0
@@ -272,15 +272,15 @@ END PROCEDURE TotalNodesInElement_Hexahedron
 MODULE PROCEDURE ElementType_Hexahedron
 SELECT CASE (elemName)
 CASE ("Hexahedron8", "Hexahedron")
-  ans = Hexahedron8
+  ans = TypeHexahedronNameOpt%Hexahedron8
 CASE ("Hexahedron20")
-  ans = Hexahedron20
+  ans = TypeHexahedronNameOpt%Hexahedron20
 CASE ("Hexahedron27")
-  ans = Hexahedron27
+  ans = TypeHexahedronNameOpt%Hexahedron27
 CASE ("Hexahedron64")
-  ans = Hexahedron64
+  ans = TypeHexahedronNameOpt%Hexahedron64
 CASE ("Hexahedron125")
-  ans = Hexahedron125
+  ans = TypeHexahedronNameOpt%Hexahedron125
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -292,15 +292,15 @@ END PROCEDURE ElementType_Hexahedron
 
 MODULE PROCEDURE ElementOrder_Hexahedron
 SELECT CASE (ElemType)
-CASE (Hexahedron)
+CASE (TypeHexahedronNameOpt%Hexahedron)
   ans = 1
-CASE (Hexahedron20)
+CASE (TypeHexahedronNameOpt%Hexahedron20)
   ans = 2
-CASE (Hexahedron27)
+CASE (TypeHexahedronNameOpt%Hexahedron27)
   ans = 2
-CASE (Hexahedron64)
+CASE (TypeHexahedronNameOpt%Hexahedron64)
   ans = 3
-CASE (Hexahedron125)
+CASE (TypeHexahedronNameOpt%Hexahedron125)
   ans = 4
 CASE DEFAULT
   ans = 0
@@ -349,9 +349,9 @@ CALL GetFaceConnectivity_Hexahedron(con=lloop, order=1_I4B)
 
 vol(:, 1) = arange(1_I4B, 8_I4B)
 
-obj%entityCounts = TotalEntities_Hexahedron(Hexahedron8)
+obj%entityCounts = TotalEntities_Hexahedron(TypeHexahedronNameOpt%Hexahedron8)
 obj%xidimension = 3
-obj%name = Hexahedron8
+obj%name = TypeHexahedronNameOpt%Hexahedron8
 obj%order = 1
 obj%nsd = nsd
 
@@ -360,28 +360,29 @@ CALL RefTopoReallocate(obj%topology, ii)
 
 ! points
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 ! lines
 jj = obj%entityCounts(1)
 DO ii = 1, obj%entityCounts(2)
   obj%topology(jj + ii) = ReferenceTopology(nptrs=p1p2(:, ii),  &
-    & name=Line2)
+    & name=TypeLineNameOpt%Line2)
 END DO
 
 ! faces
 jj = jj + obj%entityCounts(2)
 DO ii = 1, obj%entityCounts(3)
   obj%topology(jj + ii) = ReferenceTopology(nptrs=lloop(:, ii),  &
-  & name=Quadrangle4)
+  & name=TypeQuadrangleNameOpt%Quadrangle4)
 END DO
 
 ! cell
 jj = jj + obj%entityCounts(3)
-obj%topology(jj + 1) = ReferenceTopology(vol(:, 1), Hexahedron8)
+obj%topology(jj + 1) = ReferenceTopology( &
+                       vol(:, 1), TypeHexahedronNameOpt%Hexahedron8)
 
-obj%highorderElement => HighorderElement_Hexahedron
+obj%highorderElement => HighOrderElement_Hexahedron
 END PROCEDURE Initiate_Ref_Hexahedron
 
 !----------------------------------------------------------------------------
@@ -407,7 +408,7 @@ END PROCEDURE Reference_Hexahedron_Pointer
 !                                                          highOrderElement
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HighorderElement_Hexahedron
+MODULE PROCEDURE HighOrderElement_Hexahedron
 INTEGER(I4B) :: ii, tFaceNodes(6), faceElemType(6), jj,  &
   & edgetype
 INTEGER(I4B), ALLOCATABLE :: edgecon(:, :), facecon(:, :)
@@ -436,7 +437,7 @@ CALL RefTopoReallocate(obj%topology, ii)
 
 ! points
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 CALL Reallocate(edgecon, order + 1, obj%entityCounts(2))
@@ -473,21 +474,21 @@ obj%topology(jj + 1) = ReferenceTopology( &
 IF (ALLOCATED(edgecon)) DEALLOCATE (edgecon)
 IF (ALLOCATED(facecon)) DEALLOCATE (facecon)
 
-END PROCEDURE HighorderElement_Hexahedron
+END PROCEDURE HighOrderElement_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                                              MeasureSimplex
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE Measure_Simplex_Hexahedron
-CALL HexahedronVolume3D(xij=xij, ans=ans)
+CALL Volume3D_Hexahedron(xij=xij, ans=ans)
 END PROCEDURE Measure_Simplex_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                          Hexahedron_Quality
+!                                                          Quality_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Hexahedron_Quality
+MODULE PROCEDURE Quality_Hexahedron
 INTEGER(I4B), PARAMETER :: corners(3, 8) = RESHAPE( &
                            [2, 4, 5, 3, 1, 6, 4, 2, 7, 1, 3, 8, &
                             8, 6, 1, 5, 7, 2, 6, 8, 3, 7, 5, 4], [3, 8])
@@ -592,13 +593,13 @@ PURE FUNCTION Dihedral(n1, n2) RESULT(angle)
   END IF
 END FUNCTION Dihedral
 
-END PROCEDURE Hexahedron_Quality
+END PROCEDURE Quality_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                       HexahedronVolume3D
+!                                                       Volume3D_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HexahedronVolume3D
+MODULE PROCEDURE Volume3D_Hexahedron
 INTEGER(I4B), PARAMETER :: tface = 6, tvert = 4
 INTEGER(I4B), PARAMETER :: order(tface) = tvert
 INTEGER(I4B) :: con(tvert, tface)
@@ -608,13 +609,13 @@ CALL GetFaceConnectivity_Hexahedron(con=con, order=1_I4B)
 CALL PolyhedronVolume3D(coord=xij(1:3, 1:8), order_max=tvert, &
                         face_num=tface, node=TRANSPOSE(con), &
                         node_num=8_I4B, order=order, ans=ans)
-END PROCEDURE HexahedronVolume3D
+END PROCEDURE Volume3D_Hexahedron
 
 !----------------------------------------------------------------------------
-!                                                       RefHexahedronCoord
+!                                                       RefCoord_Hexahedron
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE RefHexahedronCoord
+MODULE PROCEDURE RefCoord_Hexahedron
 REAL(DFP) :: one, mone
 CHARACTER(1) :: astr
 
@@ -633,10 +634,10 @@ END SELECT
 
 ans(3, 1:4) = mone
 ans(3, 5:8) = one
-ans(1:2, 1:4) = RefQuadrangleCoord(astr)
+ans(1:2, 1:4) = RefCoord_Quadrangle(astr)
 ans(1:2, 5:8) = ans(1:2, 1:4)
 
-END PROCEDURE RefHexahedronCoord
+END PROCEDURE RefCoord_Hexahedron
 
 !----------------------------------------------------------------------------
 !                                            GetEdgeConnectivity_Hexahedron
@@ -700,7 +701,8 @@ con(1:4, 6) = [3, 4, 8, 7] ! top
 order0 = Input(default=1_I4B, option=order)
 
 isHexahedron20 = .FALSE.
-IF (PRESENT(elemType)) isHexahedron20 = elemType .EQ. Hexahedron20
+IF (PRESENT(elemType)) &
+  isHexahedron20 = elemType .EQ. TypeHexahedronNameOpt%Hexahedron20
 IF (isHexahedron20) order0 = 2
 
 tsize = MAX(4, (order0 + 1)**2)
@@ -769,28 +771,33 @@ END PROCEDURE GetFaceConnectivity_Hexahedron
 
 MODULE PROCEDURE GetFaceElemType_Hexahedron1
 INTEGER(I4B) :: elemType0
-elemType0 = Input(default=Hexahedron8, option=elemType)
+elemType0 = Input(default=TypeHexahedronNameOpt%Hexahedron8, option=elemType)
 
 SELECT CASE (elemType0)
-CASE (Hexahedron8)
+CASE (TypeHexahedronNameOpt%Hexahedron8)
 
-  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle4
+  IF (PRESENT(faceElemType)) &
+    faceElemType(1:6) = TypeQuadrangleNameOpt%Quadrangle4
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 4_I4B
 
-CASE (Hexahedron20)
-  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle8
+CASE (TypeHexahedronNameOpt%Hexahedron20)
+  IF (PRESENT(faceElemType)) &
+    faceElemType(1:6) = TypeQuadrangleNameOpt%Quadrangle8
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 8_I4B
 
-CASE (Hexahedron27)
-  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle9
+CASE (TypeHexahedronNameOpt%Hexahedron27)
+  IF (PRESENT(faceElemType)) &
+    faceElemType(1:6) = TypeQuadrangleNameOpt%Quadrangle9
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 9_I4B
 
-CASE (Hexahedron64)
-  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle16
+CASE (TypeHexahedronNameOpt%Hexahedron64)
+  IF (PRESENT(faceElemType)) &
+    faceElemType(1:6) = TypeQuadrangleNameOpt%Quadrangle16
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 16_I4B
 
-CASE (Hexahedron125)
-  IF (PRESENT(faceElemType)) faceElemType(1:6) = Quadrangle25
+CASE (TypeHexahedronNameOpt%Hexahedron125)
+  IF (PRESENT(faceElemType)) &
+    faceElemType(1:6) = TypeQuadrangleNameOpt%Quadrangle25
   IF (PRESENT(tFaceNodes)) tFaceNodes(1:6) = 25_I4B
 
 CASE DEFAULT
@@ -806,24 +813,24 @@ END PROCEDURE GetFaceElemType_Hexahedron1
 
 MODULE PROCEDURE GetFaceElemType_Hexahedron2
 SELECT CASE (elemType)
-CASE (Hexahedron8)
-  faceElemType = Quadrangle4
+CASE (TypeHexahedronNameOpt%Hexahedron8)
+  faceElemType = TypeQuadrangleNameOpt%Quadrangle4
   tFaceNodes = 4_I4B
 
-CASE (Hexahedron20)
-  faceElemType = Quadrangle8
+CASE (TypeHexahedronNameOpt%Hexahedron20)
+  faceElemType = TypeQuadrangleNameOpt%Quadrangle8
   tFaceNodes = 8_I4B
 
-CASE (Hexahedron27)
-  faceElemType = Quadrangle9
+CASE (TypeHexahedronNameOpt%Hexahedron27)
+  faceElemType = TypeQuadrangleNameOpt%Quadrangle9
   tFaceNodes = 9_I4B
 
-CASE (Hexahedron64)
-  faceElemType = Quadrangle16
+CASE (TypeHexahedronNameOpt%Hexahedron64)
+  faceElemType = TypeQuadrangleNameOpt%Quadrangle16
   tFaceNodes = 16_I4B
 
-CASE (Hexahedron125)
-  faceElemType = Quadrangle25
+CASE (TypeHexahedronNameOpt%Hexahedron125)
+  faceElemType = TypeQuadrangleNameOpt%Quadrangle25
   tFaceNodes = 25_I4B
 
 CASE DEFAULT

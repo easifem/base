@@ -10,9 +10,7 @@ USE ReferenceQuadrangle_Method, ONLY: ElementType_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: ElementOrder_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalNodesInElement_Quadrangle
 USE ReferenceQuadrangle_Method, ONLY: TotalEntities_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: MaxOrder_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: QuadrangleName
-USE ReferenceQuadrangle_Method, ONLY: DEFAULT_OPT_QUADRANGLE_EDGE_CON
+USE ReferenceQuadrangle_Method, ONLY: ElementTypeFromOrder_Quadrangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 INTEGER(I4B) :: kind,counts(4)
@@ -25,8 +23,6 @@ CALL OK(TotalNodesInElement_Quadrangle(kind) == 4, "Four vertices")
 counts = TotalEntities_Quadrangle(kind)
 CALL OK(ALL(counts == [4_I4B,4_I4B,1_I4B,0_I4B]), &
   "Node, edge, face and cell counts")
-CALL OK(MaxOrder_Quadrangle >= 1, "Configured maximum order")
-CALL OK(QuadrangleName(1_I4B) == kind, "Order to element identifier")
-CALL OK(DEFAULT_OPT_QUADRANGLE_EDGE_CON == 1 .OR. &
-  DEFAULT_OPT_QUADRANGLE_EDGE_CON == 2, "Connectivity configuration")
+CALL OK(ElementTypeFromOrder_Quadrangle(1_I4B) == kind, &
+  "Order to element identifier")
 END PROGRAM main

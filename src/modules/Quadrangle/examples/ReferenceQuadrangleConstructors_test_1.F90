@@ -10,7 +10,6 @@ USE ReferenceQuadrangle_Method, ONLY: Initiate
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle
 USE ReferenceQuadrangle_Method, ONLY: ReferenceQuadrangle_Pointer
 USE ReferenceQuadrangle_Method, ONLY: RefCoord_Quadrangle
-USE ReferenceQuadrangle_Method, ONLY: RefQuadrangleCoord
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 TYPE(ReferenceQuadrangle_) :: a,b
@@ -25,6 +24,4 @@ CALL OK(a%order == 1 .AND. b%order == 1, "Linear reference objects")
 CALL OK(ASSOCIATED(p), "Pointer constructor allocates a target")
 CALL OK(MAXVAL(ABS(a%xij-x)) < 1.0E-12_DFP, "Reference coordinate rows")
 DEALLOCATE(p)
-CALL OK(MAXVAL(ABS(x-RefQuadrangleCoord("UNIT"))) &
-  < 1.0E-12_DFP, "Coordinate aliases agree")
 END PROGRAM main

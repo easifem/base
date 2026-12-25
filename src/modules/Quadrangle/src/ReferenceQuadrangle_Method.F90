@@ -28,77 +28,38 @@
 ! 3. get the edge and face connectivity;
 ! 4. build the edge elements and topology;
 ! 5. compute the area of a quadrangle.
-!
-! @note
-! `MaxOrder_Quadrangle` is 2 by default.
-! Define `MAX_QUADRANGLE_ORDER` at compile time to change it.
-! @endnote
-!
-! `DEFAULT_OPT_QUADRANGLE_EDGE_CON` sets the default edge numbering.
-! It is 2 by default. The edges are then [1,2], [2,3], [3,4], [4,1].
-! Define `QUADRANGLE_EDGE_CON_DEFAULT_OPT_1` at compile time to get
-! [1,2], [4,3], [1,4], [2,3] instead.
 
 MODULE ReferenceQuadrangle_Method
-USE GlobalData, ONLY: DFP
-USE GlobalData, ONLY: I4B
-USE GlobalData, ONLY: LGT
 USE BaseType, ONLY: ReferenceQuadrangle_
 USE BaseType, ONLY: ReferenceElement_
 USE BaseType, ONLY: ReferenceTopology_
-
+USE GlobalData, ONLY: DFP
+USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: Initiate
 PUBLIC :: ReferenceQuadrangle
 PUBLIC :: ReferenceQuadrangle_Pointer
-PUBLIC :: HighorderElement_Quadrangle
+PUBLIC :: HighOrderElement_Quadrangle
 PUBLIC :: Measure_Simplex_Quadrangle
-PUBLIC :: Quadrangle_Quality
 PUBLIC :: Quality_Quadrangle
-PUBLIC :: QuadArea3D, QuadrangleArea3D
-PUBLIC :: QuadArea2D, QuadrangleArea2D
-PUBLIC :: QuadrangleName
+PUBLIC :: Area3D_Quadrangle
+PUBLIC :: Area2D_Quadrangle
+PUBLIC :: ElementTypeFromOrder_Quadrangle
 PUBLIC :: GetEdgeConnectivity_Quadrangle
 PUBLIC :: GetFaceConnectivity_Quadrangle
-PUBLIC :: RefQuadrangleCoord
 PUBLIC :: RefCoord_Quadrangle
 PUBLIC :: FaceShapeMetaData_Quadrangle
 PUBLIC :: FacetElements_Quadrangle
-PUBLIC :: DEFAULT_OPT_QUADRANGLE_EDGE_CON
 PUBLIC :: ElementOrder_Quadrangle
 PUBLIC :: ElementType_Quadrangle
 PUBLIC :: TotalNodesInElement_Quadrangle
 PUBLIC :: TotalEntities_Quadrangle
 PUBLIC :: FacetTopology_Quadrangle
 PUBLIC :: ElementName_Quadrangle
-PUBLIC :: MaxOrder_Quadrangle
 PUBLIC :: GetFaceElemType_Quadrangle
-
-#ifdef MAX_QUADRANGLE_ORDER
-INTEGER(I4B), PARAMETER :: MaxOrder_Quadrangle = MAX_QUADRANGLE_ORDER
-#else
-INTEGER(I4B), PARAMETER :: MaxOrder_Quadrangle = 2_I4B
-#endif
-
-INTEGER(I4B), PUBLIC, PARAMETER :: HelpFaceData_Quadrangle(3, 4) = &
-                                   RESHAPE([ &
-                                           2, 3, 4, &
-                                           3, 4, 1, &
-                                           4, 1, 2, &
-                                           1, 2, 3 &
-                                           ], [3, 4])
-
-#ifdef QUADRANGLE_EDGE_CON_DEFAULT_OPT_1
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_QUADRANGLE_EDGE_CON = 1_I4B
-!! This means edges are [1,2], [4,3], [1,4], [2, 3]
-#else
-INTEGER(I4B), PARAMETER :: DEFAULT_OPT_QUADRANGLE_EDGE_CON = 2_I4B
-!! This means edges are [1,2], [2,3], [3,4], [4,1]
-!! This is default option
-#endif
 
 !----------------------------------------------------------------------------
 !                                                               ElementName
@@ -138,8 +99,8 @@ END INTERFACE
 ! For each edge, it picks the edge nodes out of `nptrs`.
 ! It then sets the dimension to 1 and the name to the line element
 ! of the same order.
-! The edges follow the default edge connectivity of this module.
-! See [[GetEdgeConnectivity_Quadrangle]].
+! The edges are [1,2], [2,3], [3,4] and [4,1].
+! See [[GetFaceConnectivity_Quadrangle]].
 !
 ! @note
 ! The caller must allocate `ans` with at least four entries.
@@ -159,7 +120,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                    TotalEntities_Quadrangle
+!                                                   TotalEntities_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -260,7 +221,7 @@ END INTERFACE
 ! Returns:
 !   ans : INTEGER(I4B) - polynomial order, or 0 for an unknown type
 !
-! See also: [[ElementType_Quadrangle]], [[QuadrangleName1]]
+! See also: [[ElementType_Quadrangle]], [[ElementTypeFromOrder_Quadrangle]]
 
 INTERFACE
   MODULE PURE FUNCTION ElementOrder_Quadrangle(elemType) RESULT(ans)
@@ -316,8 +277,8 @@ END INTERFACE FacetElements_Quadrangle
 ! Each edge is a line element with the same order as the quadrangle.
 ! The edge nodes use equidistant interpolation points.
 ! Each edge stores `nsd` as its spatial dimension.
-! The edges follow the default edge connectivity of this module.
-! See [[GetEdgeConnectivity_Quadrangle]].
+! The edges are [1,2], [2,3], [3,4] and [4,1].
+! See [[GetFaceConnectivity_Quadrangle]].
 ! The last topology entry of each edge lists all nodes of the edge.
 ! The two end nodes come first, then the interior nodes.
 !
@@ -350,7 +311,7 @@ INTERFACE FacetElements_Quadrangle
 END INTERFACE FacetElements_Quadrangle
 
 !----------------------------------------------------------------------------
-!                                                       QuadrangleName
+!                                            ElementTypeFromOrder_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -368,14 +329,14 @@ END INTERFACE FacetElements_Quadrangle
 !
 ! See also: [[ElementType_Quadrangle]], [[ElementOrder_Quadrangle]]
 
-INTERFACE QuadrangleName
-  MODULE PURE FUNCTION QuadrangleName1(order) RESULT(ans)
+INTERFACE
+  MODULE PURE FUNCTION ElementTypeFromOrder_Quadrangle(order) RESULT(ans)
     INTEGER(I4B), INTENT(IN) :: order
     !! polynomial order of the quadrangle, from 1 to 10
     INTEGER(I4B) :: ans
     !! element type
-  END FUNCTION QuadrangleName1
-END INTERFACE QuadrangleName
+  END FUNCTION ElementTypeFromOrder_Quadrangle
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                       Initiate@Quadrangle
@@ -419,7 +380,7 @@ END INTERFACE QuadrangleName
 ! See also: [[ReferenceQuadrangle]], [[ReferenceQuadrangle_Pointer]]
 
 INTERFACE Initiate
-  MODULE PURE SUBROUTINE initiate_ref_Quadrangle(obj, NSD, xij, domainName)
+  MODULE PURE SUBROUTINE Initiate_Ref_Quadrangle(obj, NSD, xij, domainName)
     CLASS(ReferenceQuadrangle_), INTENT(INOUT) :: obj
     !! reference quadrangle to initiate
     INTEGER(I4B), INTENT(IN) :: NSD
@@ -430,7 +391,7 @@ INTERFACE Initiate
     CHARACTER(*), OPTIONAL, INTENT(IN) :: domainName
     !! reference domain name, ignored when `xij` is present
     !! "UNIT" or "BIUNIT", default "BIUNIT"
-  END SUBROUTINE initiate_ref_Quadrangle
+  END SUBROUTINE Initiate_Ref_Quadrangle
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -451,7 +412,7 @@ END INTERFACE Initiate
 ! See also: [[ReferenceQuadrangle_Pointer]]
 
 INTERFACE ReferenceQuadrangle
-  MODULE PURE FUNCTION reference_Quadrangle(NSD, xij, domainName) RESULT(obj)
+  MODULE PURE FUNCTION Reference_Quadrangle(NSD, xij, domainName) RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
     !! number of spatial dimensions of the space the element lives in
     REAL(DFP), INTENT(IN), OPTIONAL :: xij(:, :)
@@ -462,7 +423,7 @@ INTERFACE ReferenceQuadrangle
     !! "UNIT" or "BIUNIT", default "BIUNIT"
     TYPE(ReferenceQuadrangle_) :: obj
     !! new reference quadrangle
-  END FUNCTION reference_Quadrangle
+  END FUNCTION Reference_Quadrangle
 END INTERFACE ReferenceQuadrangle
 
 !----------------------------------------------------------------------------
@@ -488,7 +449,7 @@ END INTERFACE ReferenceQuadrangle
 ! See also: [[ReferenceQuadrangle]]
 
 INTERFACE ReferenceQuadrangle_Pointer
-  MODULE FUNCTION reference_Quadrangle_Pointer(NSD, xij, domainName) &
+  MODULE FUNCTION Reference_Quadrangle_Pointer(NSD, xij, domainName) &
     RESULT(obj)
     INTEGER(I4B), INTENT(IN) :: NSD
     !! number of spatial dimensions of the space the element lives in
@@ -500,7 +461,7 @@ INTERFACE ReferenceQuadrangle_Pointer
     !! "UNIT" or "BIUNIT", default "BIUNIT"
     CLASS(ReferenceQuadrangle_), POINTER :: obj
     !! new reference quadrangle
-  END FUNCTION reference_Quadrangle_Pointer
+  END FUNCTION Reference_Quadrangle_Pointer
 END INTERFACE ReferenceQuadrangle_Pointer
 
 !----------------------------------------------------------------------------
@@ -539,10 +500,11 @@ END INTERFACE ReferenceQuadrangle_Pointer
 ! - [test 1](|base|Quadrangle/examples/HighOrderElement_Quadrangle_test_1.F90) with order 2
 ! - [test 2](|base|Quadrangle/examples/HighOrderElement_Quadrangle_test_2.F90) with order 3
 !
-! See also: [[QuadrangleName]], [[GetEdgeConnectivity_Quadrangle]]
+! See also: [[ElementTypeFromOrder_Quadrangle]],
+! [[GetEdgeConnectivity_Quadrangle]]
 
 INTERFACE
-  MODULE SUBROUTINE HighorderElement_Quadrangle(refelem, order, obj, &
+  MODULE SUBROUTINE HighOrderElement_Quadrangle(refelem, order, obj, &
                                                 ipType)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! linear reference quadrangle, it gives the vertex coordinates
@@ -552,7 +514,7 @@ INTERFACE
     !! high order element, cleared on entry
     INTEGER(I4B), INTENT(IN) :: ipType
     !! interpolation point type, for example `Equidistance`
-  END SUBROUTINE HighorderElement_Quadrangle
+  END SUBROUTINE HighOrderElement_Quadrangle
 END INTERFACE
 
 !----------------------------------------------------------------------------
@@ -567,9 +529,9 @@ END INTERFACE
 ! The result depends on `refelem%nsd`.
 !
 ! 1. If `refelem%nsd` is 2, it returns the signed area, see
-!    [[QuadrangleArea2D]]. It is negative for clockwise vertices.
+!    [[Area2D_Quadrangle]]. It is negative for clockwise vertices.
 ! 2. Otherwise it returns the area in three dimensions, see
-!    [[QuadrangleArea3D]]. It is never negative.
+!    [[Area3D_Quadrangle]]. It is never negative.
 !
 ! Only the first four columns of `xij` matter.
 !
@@ -595,7 +557,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                         Quadrangle_quality
+!                                                         Quality_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -650,8 +612,8 @@ END INTERFACE
 !
 ! See also: [[Measure_Simplex_Quadrangle]]
 
-INTERFACE Quality_Quadrangle
-  MODULE FUNCTION Quadrangle_Quality(refelem, xij, measure) RESULT(Ans)
+INTERFACE
+  MODULE FUNCTION Quality_Quadrangle(refelem, xij, measure) RESULT(Ans)
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference element, only `refelem%nsd` matters
     REAL(DFP), INTENT(IN) :: xij(:, :)
@@ -661,11 +623,11 @@ INTERFACE Quality_Quadrangle
     !! quality measure, a member of `QualityMeasure`
     REAL(DFP) :: Ans
     !! value of the selected quality measure
-  END FUNCTION Quadrangle_Quality
-END INTERFACE Quality_Quadrangle
+  END FUNCTION Quality_Quadrangle
+END INTERFACE
 
 !----------------------------------------------------------------------------
-!
+!                                                          Area3D_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -687,19 +649,23 @@ END INTERFACE Quality_Quadrangle
 ! For a warped quadrangle it is an approximation.
 ! @endnote
 !
-! See also: [[QuadrangleArea2D]]
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Area3D_Quadrangle_test_1.F90)
+!
+! See also: [[Area2D_Quadrangle]]
 
-INTERFACE QuadrangleArea3D
-  MODULE PURE SUBROUTINE QuadArea3D(q, ans)
+INTERFACE
+  MODULE PURE SUBROUTINE Area3D_Quadrangle(q, ans)
     REAL(DFP), INTENT(IN) :: q(3, 4)
     !! vertex coordinates, one vertex per column, in cyclic order
     REAL(DFP), INTENT(OUT) :: ans
     !! area of the quadrangle, never negative
-  END SUBROUTINE QuadArea3D
-END INTERFACE QuadrangleArea3D
+  END SUBROUTINE Area3D_Quadrangle
+END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                          QuadrangleArea2D
+!                                                          Area2D_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -723,16 +689,20 @@ END INTERFACE QuadrangleArea3D
 ! Formula:
 ! $$A=\tfrac12\sum_{i=1}^4(x_i y_{i+1}-x_{i+1}y_i)$$
 !
-! See also: [[QuadrangleArea3D]]
+! Examples
+!
+! - [test 1](|base|Quadrangle/examples/Area2D_Quadrangle_test_1.F90)
+!
+! See also: [[Area3D_Quadrangle]]
 
-INTERFACE QuadrangleArea2D
-  MODULE PURE SUBROUTINE QuadArea2D(q, ans)
+INTERFACE
+  MODULE PURE SUBROUTINE Area2D_Quadrangle(q, ans)
     REAL(DFP), INTENT(IN) :: q(2, 4)
     !! vertex coordinates, one vertex per column, in cyclic order
     REAL(DFP), INTENT(OUT) :: ans
     !! signed area of the quadrangle
-  END SUBROUTINE QuadArea2D
-END INTERFACE QuadrangleArea2D
+  END SUBROUTINE Area2D_Quadrangle
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                                        GetEdgeConnectivity
@@ -802,9 +772,8 @@ END INTERFACE
 ! [[GetEdgeConnectivity_Quadrangle]] with `opt = 2`.
 ! The vertex pairs are [1,2], [2,3], [3,4] and [4,1].
 !
-! @note
-! The argument `opt` is not used.
-! @endnote
+! Changes:
+!   - 2026-12-25: Removed the argument `opt`, which had no effect.
 !
 ! Examples
 !
@@ -813,14 +782,12 @@ END INTERFACE
 ! See also: [[GetEdgeConnectivity_Quadrangle]]
 
 INTERFACE
-  MODULE PURE SUBROUTINE GetFaceConnectivity_Quadrangle(con, opt, order, &
-                                                        nrow, ncol)
+  MODULE PURE SUBROUTINE GetFaceConnectivity_Quadrangle(con, order, nrow, &
+                                                        ncol)
     INTEGER(I4B), INTENT(INOUT) :: con(:, :)
     !! face connectivity, one face per column
     !! the caller must allocate `con`
     !! it needs at least `order + 1` rows and 4 columns
-    INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-    !! not used
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: order
     !! polynomial order of the element, default 1
     INTEGER(I4B), OPTIONAL, INTENT(OUT) :: nrow
@@ -831,7 +798,7 @@ INTERFACE
 END INTERFACE
 
 !----------------------------------------------------------------------------
-!                                                   RefQuadrangleCoord
+!                                                        RefCoord_Quadrangle
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph.D.
@@ -855,14 +822,14 @@ END INTERFACE
 ! Formula:
 !   $$ Q = [0, 1]^2 \quad \text{or} \quad Q = [-1, 1]^2 $$
 
-INTERFACE RefCoord_Quadrangle
-  MODULE PURE FUNCTION RefQuadrangleCoord(refQuadrangle) RESULT(ans)
+INTERFACE
+  MODULE PURE FUNCTION RefCoord_Quadrangle(refQuadrangle) RESULT(ans)
     CHARACTER(*), INTENT(IN) :: refQuadrangle
     !! reference domain, `"UNIT"` or `"BIUNIT"`
     REAL(DFP) :: ans(2, 4)
     !! vertex coordinates, one column per vertex
-  END FUNCTION RefQuadrangleCoord
-END INTERFACE RefCoord_Quadrangle
+  END FUNCTION RefCoord_Quadrangle
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                           FaceShapeMetaData_Quadrangle

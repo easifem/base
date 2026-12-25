@@ -5,7 +5,7 @@
 PROGRAM main
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
-USE ReferenceTriangle_Method, ONLY: TriangleArea2D
+USE ReferenceTriangle_Method, ONLY: Area2D_Triangle
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 REAL(DFP) :: t2(2, 3), t3(3, 3)
@@ -15,6 +15,6 @@ t2 = RESHAPE([0.0_DFP, 0.0_DFP, 2.0_DFP, &
   0.0_DFP, 0.0_DFP, 1.0_DFP], [2, 3])
 t3 = 0.0_DFP
 t3(1:2, :) = t2
-CALL TriangleArea2D(t2,y)
+CALL Area2D_Triangle(t2, y)
 CALL OK(ABS(y-1.0_DFP) < 1.0E-11_DFP, "Triangle area")
 END PROGRAM main

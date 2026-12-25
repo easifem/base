@@ -39,11 +39,11 @@ BLOCK
   CALL OK(ALL(tFaceNodes .EQ. 3), "Triangle6: 3 nodes per face")
 END BLOCK
 
-! Test 3: Lagrange face connectivity of a Quadrangle4
+! Test 3: face connectivity of a Quadrangle4
 BLOCK
   INTEGER(I4B) :: faceCon(2, 4)
   CALL RefElemGetGeoParam(elemType=Quadrangle4, faceCon=faceCon, &
-                          faceOpt=2_I4B, order=1_I4B)
+                          order=1_I4B)
   CALL OK(ALL(faceCon(:, 1) .EQ. [1, 2]) .AND. &
           ALL(faceCon(:, 2) .EQ. [2, 3]) .AND. &
           ALL(faceCon(:, 3) .EQ. [3, 4]) .AND. &
