@@ -20,29 +20,25 @@
 ! summary:         This submodule contians methods for [[ReferencePyramid_]]
 
 SUBMODULE(ReferencePyramid_Method) Methods
-USE ArangeUtility
-USE ApproxUtility
+USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE ArangeUtility, ONLY: Arange
 USE BaseType, ONLY: QualityMeasure
+USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
+USE BaseType, ONLY: TypePyramidNameOpt
+USE BaseType, ONLY: TypeQuadrangleNameOpt
+USE BaseType, ONLY: TypeTriangleNameOpt
 USE ErrorHandling, ONLY: ErrorMsg
-USE GlobalData, ONLY: Line2
-USE GlobalData, ONLY: Line3
-USE GlobalData, ONLY: Point
-USE GlobalData, ONLY: Pyramid
-USE GlobalData, ONLY: Pyramid13
-USE GlobalData, ONLY: Pyramid14
-USE GlobalData, ONLY: Pyramid5
-USE GlobalData, ONLY: Quadrangle4
-USE GlobalData, ONLY: Quadrangle8
-USE GlobalData, ONLY: Quadrangle9
 USE GlobalData, ONLY: stderr
-USE GlobalData, ONLY: Triangle3
-USE GlobalData, ONLY: Triangle6
 USE ProductUtility, ONLY: VectorProduct
 USE PyramidInterpolationUtility, ONLY: FacetConnectivity_Pyramid
 USE PyramidInterpolationUtility, ONLY: InterpolationPoint_Pyramid
-USE StringUtility
-USE ReferenceElement_Method
+USE ReferenceElement_Method, ONLY: DEALLOCATE
+USE ReferenceElement_Method, ONLY: FacetMatrix
+USE ReferenceElement_Method, ONLY: ReferenceTopology
+USE ReferenceElement_Method, ONLY: RefTopoReallocate
 USE ReferencePrism_Method, ONLY: PolyhedronVolume3D
+USE StringUtility, ONLY: UpperCase
 
 IMPLICIT NONE
 CONTAINS
@@ -53,13 +49,13 @@ CONTAINS
 
 MODULE PROCEDURE ElementName_Pyramid
 SELECT CASE (elemType)
-CASE (Pyramid5)
+CASE (TypePyramidNameOpt%Pyramid5)
   ans = "Pyramid5"
 
-CASE (Pyramid13)
+CASE (TypePyramidNameOpt%Pyramid13)
   ans = "Pyramid13"
 
-CASE (Pyramid14)
+CASE (TypePyramidNameOpt%Pyramid14)
   ans = "Pyramid14"
 
 CASE default
@@ -108,13 +104,13 @@ END PROCEDURE TotalEntities_Pyramid
 
 MODULE PROCEDURE TotalNodesInElement_Pyramid
 SELECT CASE (elemType)
-CASE (Pyramid5)
+CASE (TypePyramidNameOpt%Pyramid5)
   ans = 5
 
-CASE (Pyramid13)
+CASE (TypePyramidNameOpt%Pyramid13)
   ans = 13
 
-CASE (Pyramid14)
+CASE (TypePyramidNameOpt%Pyramid14)
   ans = 14
 
 CASE DEFAULT
@@ -129,11 +125,11 @@ END PROCEDURE TotalNodesInElement_Pyramid
 MODULE PROCEDURE ElementType_Pyramid
 SELECT CASE (elemName)
 CASE ("Pyramid", "Pyramid5")
-  ans = Pyramid5
+  ans = TypePyramidNameOpt%Pyramid5
 CASE ("Pyramid13")
-  ans = Pyramid13
+  ans = TypePyramidNameOpt%Pyramid13
 CASE ("Pyramid14")
-  ans = Pyramid14
+  ans = TypePyramidNameOpt%Pyramid14
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -145,13 +141,13 @@ END PROCEDURE ElementType_Pyramid
 
 MODULE PROCEDURE ElementOrder_Pyramid
 SELECT CASE (elemType)
-CASE (Pyramid5)
+CASE (TypePyramidNameOpt%Pyramid5)
   ans = 1
 
-CASE (Pyramid13)
+CASE (TypePyramidNameOpt%Pyramid13)
   ans = 2
 
-CASE (Pyramid14)
+CASE (TypePyramidNameOpt%Pyramid14)
   ans = 2
 
 CASE DEFAULT
@@ -184,7 +180,7 @@ END PROCEDURE FacetElements_Pyramid2
 MODULE PROCEDURE Initiate_Ref_Pyramid
 INTEGER(I4B) :: ii, jj
 INTEGER(I4B), PARAMETER :: tNodes = 5, tFaces = 5, tEdges = 8, xidim = 3, &
-  & max_nodes_face = 4, name = Pyramid
+  & max_nodes_face = 4, name = TypePyramidNameOpt%Pyramid
 INTEGER(I4B) :: p1p2(2, tEdges), lloop(max_nodes_face + 2, tFaces), &
   & vol(tNodes, 1)
 REAL(DFP) :: unit_xij(xidim, tNodes), biunit_xij(xidim, tNodes)
@@ -197,7 +193,7 @@ CALL GetEdgeConnectivity_Pyramid(con=p1p2, opt=1_I4B, order=1_I4B)
 lloop = FacetConnectivity_Pyramid(baseInterpol="LAGRANGE", &
                                   baseContinuity="H1")
 
-vol(:, 1) = arange(1_I4B, tNodes)
+vol(:, 1) = Arange(1_I4B, tNodes)
 
 unit_xij = RefCoord_Pyramid("UNIT")
 biunit_xij = RefCoord_Pyramid("BIUNIT")
@@ -236,12 +232,13 @@ obj%nsd = nsd
 
 ALLOCATE (obj%topology(SUM(obj%entityCounts)))
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 jj = obj%entityCounts(1)
 DO ii = 1, obj%entityCounts(2)
-  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), Line2)
+  obj%topology(jj + ii) = ReferenceTopology(p1p2(:, ii), &
+                                            TypeLineNameOpt%Line2)
 END DO
 
 jj = jj + obj%entityCounts(2)
@@ -255,7 +252,7 @@ DO ii = 1, obj%entityCounts(4)
   obj%topology(jj + ii) = ReferenceTopology(vol(:, ii), name)
 END DO
 
-obj%highorderElement => highorderElement_Pyramid
+obj%highorderElement => HighOrderElement_Pyramid
 END PROCEDURE Initiate_Ref_Pyramid
 
 !----------------------------------------------------------------------------
@@ -278,9 +275,11 @@ END PROCEDURE Reference_Pyramid_Pointer
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE HighOrderElement_Pyramid
-INTEGER(I4B), PARAMETER :: names(2) = [Pyramid5, Pyramid14]
+INTEGER(I4B), PARAMETER :: names(2) = [TypePyramidNameOpt%Pyramid5, &
+                                       TypePyramidNameOpt%Pyramid14]
 !! name of the pyramid, from its order
-INTEGER(I4B), PARAMETER :: edgeNames(2) = [Line2, Line3]
+INTEGER(I4B), PARAMETER :: edgeNames(2) = [TypeLineNameOpt%Line2, &
+                                           TypeLineNameOpt%Line3]
 !! name of the edges, from the order of the pyramid
 INTEGER(I4B) :: edgecon(3, 8), facecon(9, 5), faceElemType(5), &
                 tFaceNodes(5), ii, jj, tnodes
@@ -320,7 +319,7 @@ CALL RefTopoReallocate(obj%topology, SUM(obj%entityCounts))
 
 ! points
 DO ii = 1, tnodes
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 ! lines
@@ -345,7 +344,7 @@ END DO
 
 ! cell
 jj = jj + obj%entityCounts(3)
-obj%topology(jj + 1) = ReferenceTopology(nptrs=arange(1_I4B, tnodes), &
+obj%topology(jj + 1) = ReferenceTopology(nptrs=Arange(1_I4B, tnodes), &
                                          name=obj%name)
 END PROCEDURE HighOrderElement_Pyramid
 
@@ -618,25 +617,25 @@ END PROCEDURE GetFaceConnectivity_Pyramid
 MODULE PROCEDURE GetFaceElemType_Pyramid1
 INTEGER(I4B) :: elemType0, triType, quadType, triNodes, quadNodes
 
-elemType0 = Pyramid5
+elemType0 = TypePyramidNameOpt%Pyramid5
 IF (PRESENT(elemType)) elemType0 = elemType
 
 SELECT CASE (elemType0)
-CASE (Pyramid5)
-  quadType = Quadrangle4
-  triType = Triangle3
+CASE (TypePyramidNameOpt%Pyramid5)
+  quadType = TypeQuadrangleNameOpt%Quadrangle4
+  triType = TypeTriangleNameOpt%Triangle3
   quadNodes = 4
   triNodes = 3
 
-CASE (Pyramid13)
-  quadType = Quadrangle8
-  triType = Triangle6
+CASE (TypePyramidNameOpt%Pyramid13)
+  quadType = TypeQuadrangleNameOpt%Quadrangle8
+  triType = TypeTriangleNameOpt%Triangle6
   quadNodes = 8
   triNodes = 6
 
-CASE (Pyramid14)
-  quadType = Quadrangle9
-  triType = Triangle6
+CASE (TypePyramidNameOpt%Pyramid14)
+  quadType = TypeQuadrangleNameOpt%Quadrangle9
+  triType = TypeTriangleNameOpt%Triangle6
   quadNodes = 9
   triNodes = 6
 
