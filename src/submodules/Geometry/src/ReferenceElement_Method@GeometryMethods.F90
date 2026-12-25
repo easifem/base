@@ -32,6 +32,7 @@ USE LineInterpolationUtility, ONLY: LagrangeDOF_Line
 USE PrismInterpolationUtility, ONLY: LagrangeDOF_Prism
 USE PyramidInterpolationUtility, ONLY: LagrangeDOF_Pyramid
 USE QuadrangleInterpolationUtility, ONLY: LagrangeDOF_Quadrangle
+USE ReferenceHexahedron_Method, ONLY: Contains_Point_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetEdgeConnectivity_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetFaceConnectivity_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: GetFaceElemType_Hexahedron
@@ -52,6 +53,7 @@ USE ReferenceLine_Method, ONLY: TotalNodesInElement_Line
 USE ReferencePoint_Method, ONLY: Measure_Simplex_Point
 USE ReferencePoint_Method, ONLY: Point_quality
 USE ReferencePoint_Method, ONLY: TotalNodesInElement_Point
+USE ReferencePrism_Method, ONLY: Contains_Point_Prism
 USE ReferencePrism_Method, ONLY: GetEdgeConnectivity_Prism
 USE ReferencePrism_Method, ONLY: GetFaceConnectivity_Prism
 USE ReferencePrism_Method, ONLY: GetFaceElemType_Prism
@@ -60,6 +62,7 @@ USE ReferencePrism_Method, ONLY: Quality_Prism
 USE ReferencePrism_Method, ONLY: RefCoord_Prism
 USE ReferencePrism_Method, ONLY: TotalEntities_Prism
 USE ReferencePrism_Method, ONLY: TotalNodesInElement_Prism
+USE ReferencePyramid_Method, ONLY: Contains_Point_Pyramid
 USE ReferencePyramid_Method, ONLY: GetEdgeConnectivity_Pyramid
 USE ReferencePyramid_Method, ONLY: GetFaceConnectivity_Pyramid
 USE ReferencePyramid_Method, ONLY: GetFaceElemType_Pyramid
@@ -823,6 +826,12 @@ CLASS IS (ReferenceQuadrangle_)
   ans = Contains_Point_Quadrangle(refelem, xij, x)
 CLASS IS (ReferenceTetrahedron_)
   ans = Contains_Point_Tetrahedron(refelem, xij, x)
+CLASS IS (ReferenceHexahedron_)
+  ans = Contains_Point_Hexahedron(refelem, xij, x)
+CLASS IS (ReferencePrism_)
+  ans = Contains_Point_Prism(refelem, xij, x)
+CLASS IS (ReferencePyramid_)
+  ans = Contains_Point_Pyramid(refelem, xij, x)
 CLASS DEFAULT
   ! for example a high-order element, which is a ReferenceElement_
   topo = refelem_ElementTopology1(refelem%name)
@@ -836,11 +845,16 @@ CLASS DEFAULT
     ans = Contains_Point_Quadrangle(refelem, xij, x)
   CASE (TypeElemNameOpt%tetrahedron)
     ans = Contains_Point_Tetrahedron(refelem, xij, x)
+  CASE (TypeElemNameOpt%hexahedron)
+    ans = Contains_Point_Hexahedron(refelem, xij, x)
+  CASE (TypeElemNameOpt%prism)
+    ans = Contains_Point_Prism(refelem, xij, x)
+  CASE (TypeElemNameOpt%pyramid)
+    ans = Contains_Point_Pyramid(refelem, xij, x)
   CASE DEFAULT
     ans = .FALSE.
 #ifdef DEBUG_VER
-    CALL Errormsg(msg="only a line, triangle, quadrangle or "// &
-                  "tetrahedron is supported", &
+    CALL Errormsg(msg="this element is not supported", &
                   routine="contains_point()", file=__FILE__, &
                   line=__LINE__, unitno=stderr)
 #endif
