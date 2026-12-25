@@ -957,7 +957,9 @@ END INTERFACE ContainsLine
 ! the area of the triangle is zero, the result is false.
 !
 ! If `nsd` is 3, `x` must also be in the plane of the triangle. Here the
-! tolerance is relative to the longest edge.
+! tolerance is relative to the longest edge. If `xij` has only two rows,
+! the third coordinate of the vertices is zero. For example, `xij` of
+! `ReferenceTriangle_` always has two rows.
 !
 ! Returns:
 !   ans : LOGICAL(LGT) - true if `x` lies in the triangle
@@ -973,6 +975,8 @@ END INTERFACE ContainsLine
 !   - 2026-12-25: Use the tolerance and the zero area check in 2D too
 !   - 2026-12-25: In 2D, an area that is only rounding error counts as
 !     zero
+!   - 2026-12-25: Accept `xij` with two rows if `nsd` is 3. Before, the
+!     routine read past the array.
 !
 ! Examples
 !
@@ -987,7 +991,7 @@ INTERFACE Contains_Point_Triangle
     CLASS(ReferenceElement_), INTENT(IN) :: refelem
     !! reference triangle, `nsd` selects the 2D or the 3D formula
     REAL(DFP), INTENT(IN) :: xij(:, :), x(:)
-    !! `xij`: vertex coordinates in columns, `nsd` rows and 3 columns.
+    !! `xij`: vertex coordinates in columns, at least 2 rows and 3 columns.
     !! `x`: point to test, at least `nsd` entries.
     LOGICAL(LGT) :: ans
     !! true if `x` lies in the triangle
