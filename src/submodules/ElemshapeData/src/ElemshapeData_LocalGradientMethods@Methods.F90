@@ -37,7 +37,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetLocalGradient_1
-lg = MyMatmul(val, obj%dNdXi)
+lg = MyMatmul(val, &
+              obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! matmul r1 r3
 END PROCEDURE elemsd_GetLocalGradient_1
 
@@ -46,7 +47,8 @@ END PROCEDURE elemsd_GetLocalGradient_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetLocalGradient_2
-lg = MyMatmul(val, obj%dNdXi)
+lg = MyMatmul(val, &
+              obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! matmul r2 r3
 END PROCEDURE elemsd_GetLocalGradient_2
 
@@ -57,7 +59,8 @@ END PROCEDURE elemsd_GetLocalGradient_2
 MODULE PROCEDURE elemsd_GetLocalGradient_3
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
-  lg = MyMatmul(MATMUL(val, obj%T), obj%dNdXi)
+  lg = MyMatmul(MATMUL(val, obj%T(1:obj%nnt)), &
+                obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
   !! matmul r1 r3
 CLASS DEFAULT
 #ifdef DEBUG_VER
@@ -73,7 +76,8 @@ END PROCEDURE elemsd_GetLocalGradient_3
 MODULE PROCEDURE elemsd_GetLocalGradient_4
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
-  lg = MyMatmul(MyMatmul(val, obj%T), obj%dNdXi)
+  lg = MyMatmul(MyMatmul(val, obj%T(1:obj%nnt)), &
+                obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
   !! (r3.r1).r3 => r2.r3
 CLASS DEFAULT
 #ifdef DEBUG_VER
@@ -144,7 +148,8 @@ END PROCEDURE elemsd_GetLocalGradient_6
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetLocalGradient_7
-lg = MyMatmul(val, obj%dNdXi)
+lg = MyMatmul(val, &
+              obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! r3.r4
 END PROCEDURE elemsd_GetLocalGradient_7
 
@@ -155,7 +160,8 @@ END PROCEDURE elemsd_GetLocalGradient_7
 MODULE PROCEDURE elemsd_GetLocalGradient_8
 SELECT TYPE (obj)
 TYPE IS (STElemShapeData_)
-  lg = MyMatmul(MyMatmul(val, obj%T), obj%dNdXi)
+  lg = MyMatmul(MyMatmul(val, obj%T(1:obj%nnt)), &
+                obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
   !! (r4.r1).r3
 CLASS DEFAULT
 #ifdef DEBUG_VER
@@ -199,7 +205,7 @@ END PROCEDURE elemsd_GetLocalGradient_9
 
 MODULE PROCEDURE elemsd_GetLocalGradient_10
 REAL(DFP), ALLOCATABLE :: r2(:, :), r3(:, :, :)
-!!
+
 SELECT CASE (val%RANK)
 CASE (TypeFEVariableOpt%scalar)
   CALL GetLocalGradient(obj=obj, lg=r2, val=val)

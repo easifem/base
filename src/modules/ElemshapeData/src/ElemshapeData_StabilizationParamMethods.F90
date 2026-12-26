@@ -470,6 +470,8 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 ! - [test 1](|base|ElemshapeData/examples/GetSUPGParam_test_1.F90)
 !
 ! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetSUPGParam2]]
 
@@ -553,6 +555,8 @@ END INTERFACE GetSUPGParam
 ! - [test 3](|base|ElemshapeData/examples/GetSUPGParam_test_3.F90)
 !
 ! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetSUPGParam1]]
 
@@ -639,6 +643,8 @@ END INTERFACE GetSUPGParam
 ! - [test 4](|base|ElemshapeData/examples/GetSUPGParam_test_4.F90)
 !
 ! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetSUPGParam1]], [[elemsd_GetSUPGParam4]]
 
@@ -725,6 +731,8 @@ END INTERFACE GetSUPGParam
 ! - [test 3](|base|ElemshapeData/examples/GetSUPGParam_test_3.F90)
 !
 ! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetSUPGParam2]], [[elemsd_GetSUPGParam3]]
 

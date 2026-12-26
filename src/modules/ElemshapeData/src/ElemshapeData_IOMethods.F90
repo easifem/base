@@ -78,6 +78,8 @@ PUBLIC :: MdEncode
 !   arrays that are not allocated, and the number of time nodes
 ! - [test 4](|base|ElemshapeData/examples/Display_test_4.F90)
 !   plain text, cards and hidden points
+! - [test 5](|base|ElemshapeData/examples/Display_test_5.F90)
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_display_2]]
 
@@ -120,6 +122,8 @@ END INTERFACE Display
 ! table titles and `Not ALLOCATED` messages
 ! - [test 3](|base|ElemshapeData/examples/MdEncode_test_3.F90)
 ! `ws`, `coord` and `NLaplacian` tables
+! - [test 5](|base|ElemshapeData/examples/Display_test_5.F90)
+! arrays larger than the stored data
 
 INTERFACE MdEncode
   MODULE FUNCTION ElemshapeData_MdEncode(obj) RESULT(ans)

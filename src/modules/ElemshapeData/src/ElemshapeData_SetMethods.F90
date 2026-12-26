@@ -114,6 +114,7 @@ END INTERFACE SetNormal
 !
 ! Sets the thickness `obj%thickness(1:nips)` at the quadrature points.
 ! It interpolates the nodal thickness `val` with `N`.
+! It uses the first `MIN(SIZE(val), SIZE(N, 1))` nodes.
 !
 ! Formula:
 !   $$ thickness = val \cdot N $$
@@ -122,6 +123,8 @@ END INTERFACE SetNormal
 !
 ! - [test 1](|base|ElemshapeData/examples/SetThickness_test_1.F90)
 ! first block
+! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
+! arrays larger than the stored data
 !
 ! See also: [[stsd_SetThickness]]
 
@@ -133,8 +136,7 @@ INTERFACE SetThickness
     !! nodal thickness, val(nns)
     REAL(DFP), INTENT(IN) :: N(:, :)
     !! shape functions at quadrature points, N(nns, nips)
-    !! The number of rows equals `SIZE(val)`.
-    !! The number of columns equals `obj%nips`.
+    !! The number of columns is at least `obj%nips`.
   END SUBROUTINE elemsd_SetThickness
 END INTERFACE SetThickness
 
@@ -148,6 +150,7 @@ END INTERFACE SetThickness
 !
 ! Sets the thickness `obj%thickness` from space-time nodal values `val`.
 ! It interpolates `val` in time with `T`, then in space with `N`.
+! It uses the first `MIN(SIZE(val, 2), SIZE(T))` time nodes.
 !
 ! Formula:
 !   $$ thickness = (val \cdot T) \cdot N $$
@@ -156,6 +159,8 @@ END INTERFACE SetThickness
 !
 ! - [test 1](|base|ElemshapeData/examples/SetThickness_test_1.F90)
 ! second block
+! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_SetThickness]]
 
@@ -481,6 +486,8 @@ END INTERFACE SetJacobian
 !
 ! - [test 1](|base|ElemshapeData/examples/SetdNTdt_test_1.F90)
 ! fixed mesh
+! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
+! arrays larger than the stored data
 !
 ! See also: [[stsd_SetdNTdXt]]
 
@@ -502,11 +509,11 @@ END INTERFACE SetdNTdt
 ! summary: Set the space derivatives of space-time shape functions
 !
 ! Sets `obj%dNTdXt`, the space derivatives of `N_I T_a`.
-! It reallocates `obj%dNTdXt(nns, nnt, nsd, nips)`.
+! It sets `obj%dNTdXt(1:nns, 1:nnt, 1:nsd, 1:nips)`. It reallocates the
+! array only when it is too small.
 ! Set the Jacobian first.
 !
-! If `nsd /= xidim`, it only reallocates `dNTdXt` and leaves the values
-! zero.
+! If `nsd /= xidim`, it sets these values to zero.
 !
 ! Formula:
 !   $$ dNTdXt(I, a, k, ips) = \frac{\partial N_I}{\partial x_k} T_a,
@@ -516,6 +523,8 @@ END INTERFACE SetdNTdt
 !
 ! - [test 1](|base|ElemshapeData/examples/SetdNTdXt_test_1.F90)
 ! line element in space and time
+! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
+! arrays larger than the stored data
 !
 ! See also: [[stsd_SetdNTdt]]
 

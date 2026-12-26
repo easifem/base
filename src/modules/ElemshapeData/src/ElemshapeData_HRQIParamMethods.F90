@@ -83,6 +83,8 @@ PUBLIC :: GetHRQIParam
 !   matrix `val`
 ! - [test 8](|base|ElemshapeData/examples/GetHRQIParam_test_8.F90),
 !   UNIT reference element with `refLength`
+! - [test 9](|base|ElemshapeData/examples/GetHRQIParam_test_9.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetHRQIParam2]], [[elemsd_GetHRQIParam3]]
 

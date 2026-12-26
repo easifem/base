@@ -45,8 +45,10 @@ PUBLIC :: GetUnitNormal
 ! Returns the unit vector along the gradient of a scalar field `p`.
 ! It interpolates `p` from the nodal values `val`.
 ! It reallocates `R(nsd, nips)`. Where `grad(p)` is zero, `R` is zero.
+! A gradient as small as its rounding error counts as zero.
 !
 ! Changes:
+!   - 2026-12-27: Rounding errors no longer give a normal for constant `p`.
 !   - 2026-11-21: Share normalization with the scalar FEVariable overload.
 !
 ! Formula:
@@ -93,8 +95,10 @@ END INTERFACE GetUnitNormal
 ! Where `|p|` is zero, it sets `R` to zero.
 ! This rule also applies when the field gradient is nonzero.
 ! Where `m` is zero, `R` is zero.
+! An `m` as small as its rounding error counts as zero.
 !
 ! Changes:
+!   - 2026-12-27: Rounding errors no longer give a normal for constant `p`.
 !   - 2026-11-21: Share normalization with the vector FEVariable overload.
 !   - 2026-11-21: Return zero normals where the field vector is zero.
 !
@@ -155,6 +159,7 @@ END INTERFACE GetUnitNormal
 ! @endwarning
 !
 ! Changes:
+!   - 2026-12-27: Rounding errors no longer give a normal for constant `p`.
 !   - 2026-11-21: Reuse the raw-array normalization formulas.
 !   - 2026-11-21: Document unsupported inputs and unchanged outputs.
 !   - 2026-11-21: Return zero normals where the field vector is zero.
