@@ -40,45 +40,48 @@ PURE SUBROUTINE elemsd_getHRGNParam_a(obj, h, val, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: h(:)
   TYPE(FEVariable_), INTENT(IN) :: val
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-  !!
+
   !! define internal variables
-  !!
+
   INTEGER(I4B) :: ii
   REAL(DFP) :: areal
   REAL(DFP), ALLOCATABLE :: q(:, :), hmin(:), hmax(:)
   !! rdNdXt; (I,ips) => projection of dNdXt on unit normal
   TYPE(FEVariable_) :: rvar
   !! vector variable for keeping r
-  !!
+
   !! Main
-  !!
-  CALL Reallocate(h, SIZE(obj%N, 2))
-  !!
+
+  !! The arrays of obj can be larger than the stored data, so take the
+  !! sizes from obj and not from the arrays.
+
+  CALL Reallocate(h, obj%nips)
+
   !! Get unitNormal in q
-  !!
+
   CALL GetUnitNormal(obj=obj, val=val, r=q)
-  !!
+
   !! GetUnitNormal leaves q unallocated for a val that is neither a
   !! scalar nor a vector. Then there is no direction: q = 0, h = hmin.
-  !!
+
   IF (.NOT. ALLOCATED(q)) THEN
-    CALL Reallocate(q, obj%nsd, SIZE(obj%N, 2))
+    CALL Reallocate(q, obj%nsd, obj%nips)
     q = 0.0_DFP
   END IF
-  !!
+
   !! Convert unit normal to [[FEVariable_]]
-  !!
+
   rvar = QuadratureVariable(q, TypeFEVariableVector, TypeFEVariableSpace)
-  !!
+
   !! Call get projection of dNdXt in q
-  !!
+
   CALL GetProjectionOfdNdXt(obj=obj, ans=q, c=rvar, &
                             crank=TypeFEVariableVector)
-  !!
+
   !! Calculate hmin and hmax
-  !!
+
   CALL GetHminHmax(obj=obj, hmax=hmax, hmin=hmin)
-  !!
+
   DO ii = 1, SIZE(h)
     areal = SUM(ABS(q(:, ii)))
     !! zero direction: areal is zero up to round-off
@@ -88,12 +91,11 @@ PURE SUBROUTINE elemsd_getHRGNParam_a(obj, h, val, opt)
       h(ii) = 2.0_DFP / areal
     END IF
   END DO
-  !!
+
   IF (ALLOCATED(q)) DEALLOCATE (q)
   IF (ALLOCATED(hmin)) DEALLOCATE (hmin)
   IF (ALLOCATED(hmax)) DEALLOCATE (hmax)
   CALL DEALLOCATE (rvar)
-  !!
 END SUBROUTINE elemsd_getHRGNParam_a
 
 !----------------------------------------------------------------------------
@@ -105,45 +107,48 @@ PURE SUBROUTINE elemsd_getHRGNParam_b(obj, h, val, opt)
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: h(:)
   TYPE(FEVariable_), INTENT(IN) :: val
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
-  !!
+
   !! internal variables
-  !!
+
   INTEGER(I4B) :: ii
   REAL(DFP) :: areal
   REAL(DFP), ALLOCATABLE :: r(:, :), hmin(:), hmax(:)
   REAL(DFP), ALLOCATABLE :: q(:, :, :)
   !! rdNTdXt; (I,a,ips)m => projection of dNTdXt on unit normal
   TYPE(FEVariable_) :: rvar
-  !!
+
   !! main
-  !!
-  CALL Reallocate(h, SIZE(obj%N, 2))
-  !!
+
+  !! The arrays of obj can be larger than the stored data, so take the
+  !! sizes from obj and not from the arrays.
+
+  CALL Reallocate(h, obj%nips)
+
   !! Get unitNormal in r
-  !!
+
   CALL GetUnitNormal(obj=obj, val=val, r=r)
-  !!
+
   !! GetUnitNormal leaves r unallocated for a val that is neither a
   !! scalar nor a vector. Then there is no direction: r = 0, h = hmin.
-  !!
+
   IF (.NOT. ALLOCATED(r)) THEN
-    CALL Reallocate(r, obj%nsd, SIZE(obj%N, 2))
+    CALL Reallocate(r, obj%nsd, obj%nips)
     r = 0.0_DFP
   END IF
-  !!
+
   !! Make [[FEVariable_]]
-  !!
+
   rvar = QuadratureVariable(r, TypeFEVariableVector, TypeFEVariableSpace)
-  !!
+
   !! Get Projection of dNTdXt in q
-  !!
+
   CALL GetProjectionOfdNTdXt(obj=obj, ans=q, c=rvar, &
                              crank=TypeFEVariableVector)
-  !!
+
   !! Calculate hmin and hmax
-  !!
+
   CALL GetHminHmax(obj=obj, hmax=hmax, hmin=hmin)
-  !!
+
   DO ii = 1, SIZE(h, 1)
     areal = SUM(ABS(q(:, :, ii)))
     !! zero direction: areal is zero up to round-off
@@ -153,13 +158,12 @@ PURE SUBROUTINE elemsd_getHRGNParam_b(obj, h, val, opt)
       h(ii) = 2.0_DFP / areal
     END IF
   END DO
-  !!
+
   IF (ALLOCATED(r)) DEALLOCATE (r)
   IF (ALLOCATED(q)) DEALLOCATE (q)
   IF (ALLOCATED(hmin)) DEALLOCATE (hmin)
   IF (ALLOCATED(hmax)) DEALLOCATE (hmax)
   CALL DEALLOCATE (rvar)
-  !!
 END SUBROUTINE elemsd_getHRGNParam_b
 
 !----------------------------------------------------------------------------
@@ -168,23 +172,14 @@ END SUBROUTINE elemsd_getHRGNParam_b
 
 MODULE PROCEDURE elemsd_GetHRGNParam1
 SELECT TYPE (obj)
-!!
+
 TYPE IS (ElemshapeData_)
-  !!
-  CALL elemsd_getHRGNParam_a( &
-    & obj=obj, &
-    & h=h, &
-    & val=val, &
-    & opt=opt)
-  !!
+
+  CALL elemsd_getHRGNParam_a(obj=obj, h=h, val=val, opt=opt)
+
 CLASS IS (STElemshapeData_)
-  !!
-  CALL elemsd_getHRGNParam_b( &
-    & obj=obj, &
-    & h=h, &
-    & val=val, &
-    & opt=opt)
-  !!
+
+  CALL elemsd_getHRGNParam_b(obj=obj, h=h, val=val, opt=opt)
 END SELECT
 END PROCEDURE elemsd_GetHRGNParam1
 
@@ -194,11 +189,10 @@ END PROCEDURE elemsd_GetHRGNParam1
 
 MODULE PROCEDURE elemsd_GetHRGNParam2
 REAL(DFP), ALLOCATABLE :: ans(:)
-!!
+
 CALL GetHRGNParam(obj=obj, h=ans, val=val, opt=opt)
 h = QuadratureVariable(ans, TypeFEVariableScalar, TypeFEVariableSpace)
 IF (ALLOCATED(ans)) DEALLOCATE (ans)
-!!
 END PROCEDURE elemsd_GetHRGNParam2
 
 !----------------------------------------------------------------------------
@@ -206,31 +200,32 @@ END PROCEDURE elemsd_GetHRGNParam2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetHRGNParam3
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: avec(:)
-!!
+
 !! main
-!!
+
 !! empty obj: return an empty h, do not read obj(1)
-!!
+
 IF (SIZE(obj) .EQ. 0) THEN
   IF (ALLOCATED(h)) DEALLOCATE (h)
   ALLOCATE (h(0, 0))
   RETURN
 END IF
-!!
-CALL Reallocate(h, SIZE(obj(1)%N, 2), SIZE(obj))
-!!
+
+nips = obj(1)%nips
+CALL Reallocate(h, nips, SIZE(obj))
+
 DO ii = 1, SIZE(obj)
   CALL GetHRGNParam( &
-    & obj=obj(ii), &
-    & h=avec, &
-    & val=val, &
-    & opt=opt)
-  !!
-  h(:, ii) = avec(:)
+    & obj = obj(ii), &
+    & h = avec, &
+    & val = val, &
+    & opt = opt)
+
+  h(1:nips, ii) = avec(1:nips)
 END DO
-!!
+
 IF (ALLOCATED(avec)) DEALLOCATE (avec)
 END PROCEDURE elemsd_GetHRGNParam3
 
@@ -240,14 +235,14 @@ END PROCEDURE elemsd_GetHRGNParam3
 
 MODULE PROCEDURE elemsd_GetHRGNParam4
 REAL(DFP), ALLOCATABLE :: ans(:, :)
-!!
+
 CALL GetHRGNParam(obj=obj, h=ans, val=val, opt=opt)
-!!
+
 h = QuadratureVariable( &
   & ans, &
   & TypeFEVariableScalar, &
   & TypeFEVariableSpaceTime)
-!!
+
 IF (ALLOCATED(ans)) DEALLOCATE (ans)
 END PROCEDURE elemsd_GetHRGNParam4
 

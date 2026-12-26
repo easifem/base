@@ -74,6 +74,8 @@ PUBLIC :: GetHRGNParam
 !   with an [[STElemshapeData_]]
 ! - [test 3](|base|ElemshapeData/examples/GetHRGNParam_test_3.F90)
 !   with a matrix `val`
+! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetHRGNParam2]], [[elemsd_GetHRGNParam3]]
 
@@ -84,7 +86,7 @@ INTERFACE
     !! [[STElemshapeData_]]
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: h(:)
     !! HRGN parameter at the quadrature points,
-    !! `SIZE(h) = SIZE(obj%N, 2)`
+    !! `SIZE(h) = obj%nips`
     TYPE(FEVariable_), INTENT(IN) :: val
     !! nodal scalar or vector variable; gives the unit normal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
@@ -153,7 +155,7 @@ END INTERFACE GetHRGNParam
 ! column `ii` of `h`.
 !
 ! The routine allocates `h` with the shape
-! `[SIZE(obj(1)%N, 2), SIZE(obj)]`.
+! `[obj(1)%nips, SIZE(obj)]`.
 ! All `obj(ii)` must have the same number of space quadrature points.
 ! If `obj` is empty, `h` has the shape `[0, 0]`.
 !
@@ -167,6 +169,8 @@ END INTERFACE GetHRGNParam
 !   second block
 ! - [test 4](|base|ElemshapeData/examples/GetHRGNParam_test_4.F90)
 !   empty `obj`
+! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetHRGNParam1]], [[elemsd_GetHRGNParam4]]
 

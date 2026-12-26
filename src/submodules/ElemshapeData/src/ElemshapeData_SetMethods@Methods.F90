@@ -30,7 +30,11 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_SetThickness
-obj%thickness(1:obj%nips) = MATMUL(val, N)
+INTEGER(I4B) :: valNNS
+
+valNNS = MIN(SIZE(val), SIZE(N, 1))
+obj%thickness(1:obj%nips) = MATMUL(val(1:valNNS), &
+                                   N(1:valNNS, 1:obj%nips))
 END PROCEDURE elemsd_SetThickness
 
 !----------------------------------------------------------------------------
@@ -38,7 +42,10 @@ END PROCEDURE elemsd_SetThickness
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE stsd_SetThickness
-CALL SetThickness(obj=obj, val=MATMUL(val, T), N=N)
+INTEGER(I4B) :: valNNT
+
+valNNT = MIN(SIZE(val, 2), SIZE(T))
+CALL SetThickness(obj=obj, val=MATMUL(val(:, 1:valNNT), T(1:valNNT)), N=N)
 END PROCEDURE stsd_SetThickness
 
 !----------------------------------------------------------------------------
@@ -203,7 +210,8 @@ areal = 1.0_DFP / obj%jt
 tsize = MAX(obj%nns, obj%nips)
 ALLOCATE (v(3, tsize), mat2(obj%nns, obj%nnt))
 
-v(1:obj%nsd, 1:obj%nns) = MyMatmul(val, obj%dTdTheta)
+v(1:obj%nsd, 1:obj%nns) = MyMatmul(val(1:obj%nsd, 1:obj%nns, :), &
+                                   obj%dTdTheta(1:obj%nnt))
 v(1:obj%nsd, 1:obj%nns) = v(1:obj%nsd, 1:obj%nns) * areal
 v(1:obj%nsd, 1:obj%nips) = MATMUL(v(1:obj%nsd, 1:obj%nns), &
                                   obj%N(1:obj%nns, 1:obj%nips))
@@ -233,7 +241,9 @@ MODULE PROCEDURE stsd_SetdNTdXt
 REAL(DFP) :: Q(3, 3), temp(obj%nns, obj%nsd)
 INTEGER(I4B) :: ip, j
 
-CALL Reallocate(obj%dNTdXt, obj%nns, obj%nnt, obj%nsd, obj%nips)
+! isExpand keeps an array that is larger than the stored data
+CALL Reallocate(obj%dNTdXt, obj%nns, obj%nnt, obj%nsd, obj%nips, &
+                isExpand=math%yes)
 
 IF (obj%xidim .NE. obj%nsd) THEN
   RETURN

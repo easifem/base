@@ -61,6 +61,8 @@ PUBLIC :: GetHminHmax
 !
 ! - [test 1](|base|ElemshapeData/examples/GetHminHmax_test_1.F90)
 ! - [test 5](|base|ElemshapeData/examples/GetHminHmax_test_5.F90)
+! - [test 6](|base|ElemshapeData/examples/GetHminHmax_test_6.F90),
+!   arrays larger than the stored data
 !
 ! See also: [[elemsd_GetHminHmax2]], [[elemsd_GetHminHmax3]]
 

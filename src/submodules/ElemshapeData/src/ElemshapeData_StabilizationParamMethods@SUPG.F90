@@ -110,7 +110,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_a(obj, tau, c, val, nu, k, &
     IF (dt .GT. math%zero) t2 = 2.0_DFP / dt
   END IF
 
-  CALL Reallocate(ans, SIZE(obj%N, 2))
+  CALL Reallocate(ans, obj%nips)
 
   IF (opt0 .EQ. 1_I4B) THEN
     DO ii = 1, SIZE(ans)
@@ -181,7 +181,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_b(obj, tau, c, val, nu, k, &
   REAL(DFP), ALLOCATABLE :: r(:, :)
   !! vector at space quad points
   REAL(DFP), ALLOCATABLE :: q(:, :, :)
-  !!
+
   REAL(DFP), ALLOCATABLE :: ans(:)
   REAL(DFP), ALLOCATABLE :: nubar(:)
   REAL(DFP), ALLOCATABLE :: kbar(:)
@@ -196,7 +196,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_b(obj, tau, c, val, nu, k, &
                              crank=TypeFEVariableVector)
 
   !! make cdNTdxt + dNTdt
-  p = p + obj%dNTdt
+  p = p + obj%dNTdt(1:obj%nns, 1:obj%nnt, 1:obj%nips)
 
   CALL GetUnitNormal(obj=obj, val=val, r=r)
   rvar = QuadratureVariable(r, TypeFEVariableVector, TypeFEVariableSpace)
@@ -221,7 +221,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_b(obj, tau, c, val, nu, k, &
     kbar = MaxDFP
   END IF
 
-  CALL Reallocate(ans, SIZE(obj%N, 2))
+  CALL Reallocate(ans, obj%nips)
 
   IF (opt0 .EQ. 1_I4B) THEN
     DO ii = 1, SIZE(ans, 1)
@@ -274,24 +274,26 @@ END PROCEDURE elemsd_getSUPGParam1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetSUPGParam2
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: ans(:, :)
 TYPE(FEVariable_) :: a
 
 !! main
-CALL Reallocate(ans, SIZE(obj(1)%N, 2), SIZE(obj))
+nips = obj(1)%nips
+CALL Reallocate(ans, nips, SIZE(obj))
 
 DO ii = 1, SIZE(obj)
   CALL elemsd_getSUPGParam_b(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt, timeIndx=ii)
 
-  ans(:, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
+  ans(1:nips, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
 END DO
 
 tau = QuadratureVariable(ans, TypeFEVariableScalar, &
                          TypeFEVariableSpaceTime)
 
-CALL DEALLOCATE (a); DEALLOCATE (ans)
+CALL DEALLOCATE (a)
+DEALLOCATE (ans)
 END PROCEDURE elemsd_GetSUPGParam2
 
 !----------------------------------------------------------------------------
@@ -362,7 +364,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_c(obj, tau, c, val, nu, k, &
     IF (dt .GT. math%zero) t2 = 2.0_DFP / dt
   END IF
 
-  CALL Reallocate(ans, SIZE(obj%N, 2))
+  CALL Reallocate(ans, obj%nips)
 
   IF (opt0 .EQ. 1_I4B) THEN
     DO ii = 1, SIZE(ans)
@@ -437,7 +439,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_d(obj, tau, c, val, nu, k, &
                              crank=TypeFEVariableVector)
 
   !! make cdNTdxt + dNTdt
-  p = p + obj%dNTdt
+  p = p + obj%dNTdt(1:obj%nns, 1:obj%nnt, 1:obj%nips)
 
   CALL GetUnitNormal(obj=obj, val=val, r=r)
   rvar = QuadratureVariable(r, TypeFEVariableVector, TypeFEVariableSpace)
@@ -453,7 +455,7 @@ PURE SUBROUTINE elemsd_getSUPGParam_d(obj, tau, c, val, nu, k, &
     kbar = MaxDFP
   END IF
 
-  CALL reallocate(ans, SIZE(obj%N, 2))
+  CALL Reallocate(ans, obj%nips)
 
   IF (opt0 .EQ. 1_I4B) THEN
     DO ii = 1, SIZE(ans, 1)
@@ -499,17 +501,18 @@ END PROCEDURE elemsd_getSUPGParam3
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetSUPGParam4
-INTEGER(I4B) :: ii
+INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: ans(:, :)
 TYPE(FEVariable_) :: a
 
 !! main
-CALL Reallocate(ans, SIZE(obj(1)%N, 2), SIZE(obj))
+nips = obj(1)%nips
+CALL Reallocate(ans, nips, SIZE(obj))
 
 DO ii = 1, SIZE(obj)
   CALL elemsd_getSUPGParam_d(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt, timeIndx=ii)
-  ans(:, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
+  ans(1:nips, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
 END DO
 
 tau = QuadratureVariable(ans, TypeFEVariableScalar, &

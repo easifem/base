@@ -57,6 +57,8 @@ PUBLIC :: LocalGradient
 !
 ! - [test 1](|base|ElemshapeData/examples/GetLocalGradient_test_1.F90)
 ! first block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_5]], [[elemsd_LocalGradient_1]]
 
@@ -94,6 +96,8 @@ END INTERFACE getLocalGradient
 !
 ! - [test 1](|base|ElemshapeData/examples/GetLocalGradient_test_1.F90)
 ! second block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_6]]
 
@@ -138,6 +142,8 @@ END INTERFACE getLocalGradient
 ! - [test 4](|base|ElemshapeData/examples/GetLocalGradient_test_4.F90)
 ! - [test 1](|base|ElemshapeData/examples/GetLocalGradient_test_1.F90)
 ! fourth block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_1]]
 
@@ -182,6 +188,8 @@ END INTERFACE getLocalGradient
 ! - [test 4](|base|ElemshapeData/examples/GetLocalGradient_test_4.F90)
 ! - [test 2](|base|ElemshapeData/examples/GetLocalGradient_test_2.F90)
 ! first block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_2]]
 
@@ -313,6 +321,8 @@ END INTERFACE getLocalGradient
 !
 ! - [test 1](|base|ElemshapeData/examples/GetLocalGradient_test_1.F90)
 ! second block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_9]]
 
@@ -358,6 +368,8 @@ END INTERFACE getLocalGradient
 ! - [test 4](|base|ElemshapeData/examples/GetLocalGradient_test_4.F90)
 ! - [test 2](|base|ElemshapeData/examples/GetLocalGradient_test_2.F90)
 ! third block
+! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
+! arrays larger than the stored data
 !
 ! See also: [[elemsd_getLocalGradient_7]]
 

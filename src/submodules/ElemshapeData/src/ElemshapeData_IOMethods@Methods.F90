@@ -70,8 +70,9 @@ IF (ALLOCATED(obj%N)) THEN
     ch(ii) = "$ips_{"//tostring(ii)//"}$"
   END DO
 
-  ans = ans//"**N**"//CHAR_LF2//Util_MdEncode(val=obj%N, rh=rh, &
-                                              ch=ch)//CHAR_LF2
+  ans = ans//"**N**"//CHAR_LF2// &
+        Util_MdEncode(val=obj%N(1:obj%nns, 1:obj%nips), rh=rh, &
+                      ch=ch)//CHAR_LF2
 
 ELSE
   ans = ans//"**N Not ALLOCATED**"//CHAR_LF2
@@ -91,7 +92,8 @@ IF (ALLOCATED(obj%dNdXi)) THEN
 
   DO ii = 1, obj%nips
     ans = ans//"**dNdXi(:, :, "//tostring(ii)//" )**"//CHAR_LF2// &
-          Util_MdEncode(val=obj%dNdXi(:, :, ii), rh=rh, ch=ch)//CHAR_LF2
+          Util_MdEncode(val=obj%dNdXi(1:obj%nns, 1:obj%xidim, ii), &
+                        rh=rh, ch=ch)//CHAR_LF2
   END DO
 
 ELSE
@@ -114,7 +116,8 @@ IF (ALLOCATED(obj%dNdXt)) THEN
 
   DO ii = 1, obj%nips
     ans = ans//"**dNdXt(:, :, "//tostring(ii)//" )**"//CHAR_LF2// &
-          Util_MdEncode(val=obj%dNdXt(:, :, ii), rh=rh, ch=ch)//CHAR_LF2
+          Util_MdEncode(val=obj%dNdXt(1:obj%nns, 1:obj%nsd, ii), &
+                        rh=rh, ch=ch)//CHAR_LF2
   END DO
 
 ELSE
@@ -124,8 +127,8 @@ ELSE
 END IF
 
 IF (ALLOCATED(obj%NLaplacian)) THEN
-  CALL StringReallocate(rh, SIZE(obj%NLaplacian, 1))
-  CALL StringReallocate(ch, SIZE(obj%NLaplacian, 2))
+  CALL StringReallocate(rh, obj%nns)
+  CALL StringReallocate(ch, obj%nips)
 
   DO ii = 1, SIZE(rh)
     rh(ii) = "$N_{"//tostring(ii)//"}$"
@@ -136,7 +139,8 @@ IF (ALLOCATED(obj%NLaplacian)) THEN
   END DO
 
   ans = ans//"**NLaplacian**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%NLaplacian, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%NLaplacian(1:obj%nns, 1:obj%nips), &
+                      rh=rh, ch=ch)//CHAR_LF2
 ELSE
   ans = ans//"**NLaplacian Not ALLOCATED**"//CHAR_LF2
 END IF
@@ -155,7 +159,8 @@ IF (ALLOCATED(obj%jacobian)) THEN
 
   DO ii = 1, obj%nips
     ans = ans//"**jacobian(:, :, "//tostring(ii)//" )**"//CHAR_LF2// &
-          Util_MdEncode(val=obj%jacobian(:, :, ii), rh=rh, ch=ch)//CHAR_LF2
+          Util_MdEncode(val=obj%jacobian(1:obj%nsd, 1:obj%xidim, ii), &
+                        rh=rh, ch=ch)//CHAR_LF2
   END DO
 
 ELSE
@@ -171,7 +176,7 @@ IF (ALLOCATED(obj%js)) THEN
   END DO
 
   ans = ans//"**js**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%js, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%js(1:obj%nips), rh=rh, ch=ch)//CHAR_LF2
 
 ELSE
   ans = ans//"**js Not ALLOCATED**"//CHAR_LF2
@@ -179,7 +184,7 @@ END IF
 
 IF (ALLOCATED(obj%ws)) THEN
   CALL StringReallocate(rh, 1)
-  CALL StringReallocate(ch, SIZE(obj%ws))
+  CALL StringReallocate(ch, obj%nips)
 
   rh(1) = "ws"
   DO ii = 1, SIZE(ch)
@@ -187,7 +192,7 @@ IF (ALLOCATED(obj%ws)) THEN
   END DO
 
   ans = ans//"**ws**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%ws, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%ws(1:obj%nips), rh=rh, ch=ch)//CHAR_LF2
 ELSE
   ans = ans//"**ws Not ALLOCATED**"//CHAR_LF2
 END IF
@@ -202,14 +207,14 @@ IF (ALLOCATED(obj%thickness)) THEN
   END DO
 
   ans = ans//"**thickness**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%thickness, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%thickness(1:obj%nips), rh=rh, ch=ch)//CHAR_LF2
 ELSE
   ans = ans//"**thickness Not ALLOCATED**"//CHAR_LF2
 END IF
 
 IF (ALLOCATED(obj%coord)) THEN
-  CALL StringReallocate(rh, SIZE(obj%coord, 1))
-  CALL StringReallocate(ch, SIZE(obj%coord, 2))
+  CALL StringReallocate(rh, obj%nsd)
+  CALL StringReallocate(ch, obj%nips)
 
   DO ii = 1, SIZE(rh)
     rh(ii) = "$x_{"//tostring(ii)//"}$"
@@ -220,16 +225,18 @@ IF (ALLOCATED(obj%coord)) THEN
   END DO
 
   ans = ans//"**coord**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%coord, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%coord(1:obj%nsd, 1:obj%nips), &
+                      rh=rh, ch=ch)//CHAR_LF2
 ELSE
   ans = ans//"**coord Not ALLOCATED**"//CHAR_LF2
 END IF
 
 IF (ALLOCATED(obj%normal)) THEN
-  CALL StringReallocate(rh, SIZE(obj%normal, 1))
+  ! a normal always has 3 components
+  CALL StringReallocate(rh, 3)
   CALL StringReallocate(ch, obj%nips)
 
-  DO ii = 1, SIZE(obj%normal, 1)
+  DO ii = 1, SIZE(rh)
     rh(ii) = "$n_{"//tostring(ii)//"}$"
   END DO
 
@@ -238,7 +245,8 @@ IF (ALLOCATED(obj%normal)) THEN
   END DO
 
   ans = ans//"**normal**"//CHAR_LF2// &
-        Util_MdEncode(val=obj%normal, rh=rh, ch=ch)//CHAR_LF2
+        Util_MdEncode(val=obj%normal(1:3, 1:obj%nips), &
+                      rh=rh, ch=ch)//CHAR_LF2
 ELSE
   ans = ans//"**normal Not ALLOCATED**"//CHAR_LF2
 END IF
@@ -438,12 +446,12 @@ SUBROUTINE DisplayTime(obj, sep, iunit, iscard)
   jj = 1
   IF (ALLOCATED(obj%T)) THEN
     CALL AddColumn(head, cells, jj, "T", obj%T(1:obj%nnt), &
-                   GetRealFormat(obj%T), ids)
+                   GetRealFormat(obj%T(1:obj%nnt)), ids)
   END IF
   IF (ALLOCATED(obj%dTdTheta)) THEN
     CALL AddColumn(head, cells, jj, "dT/dtheta", &
-                   obj%dTdTheta(1:obj%nnt), GetRealFormat(obj%dTdTheta), &
-                   ids)
+                   obj%dTdTheta(1:obj%nnt), &
+                   GetRealFormat(obj%dTdTheta(1:obj%nnt)), ids)
   END IF
 
   CALL DisplayTable(head, cells, iunit, iscard, nid=1, cuts=[0], &
@@ -548,24 +556,25 @@ SUBROUTINE DisplayPointValues(obj, ip, iunit, iscard)
   IF (ALLOCATED(obj%coord)) THEN
     n = MIN(obj%nsd, SIZE(obj%coord, 1))
     CALL AddValues(labels, cells, nrow, "x", obj%coord(1:n, ip), &
-                   GetRealFormat(PACK(obj%coord, .TRUE.)))
+                   GetRealFormat(PACK(obj%coord(1:n, 1:obj%nips), .TRUE.)))
   END IF
   IF (ALLOCATED(obj%ws)) THEN
     CALL AddValues(labels, cells, nrow, "ws", obj%ws(ip:ip), &
-                   GetRealFormat(obj%ws))
+                   GetRealFormat(obj%ws(1:obj%nips)))
   END IF
   IF (ALLOCATED(obj%js)) THEN
     CALL AddValues(labels, cells, nrow, "js", obj%js(ip:ip), &
-                   GetRealFormat(obj%js))
+                   GetRealFormat(obj%js(1:obj%nips)))
   END IF
   IF (ALLOCATED(obj%thickness)) THEN
     CALL AddValues(labels, cells, nrow, "thickness", &
-                   obj%thickness(ip:ip), GetRealFormat(obj%thickness))
+                   obj%thickness(ip:ip), &
+                   GetRealFormat(obj%thickness(1:obj%nips)))
   END IF
   IF (ALLOCATED(obj%normal)) THEN
     n = MIN(obj%nsd, SIZE(obj%normal, 1))
     CALL AddValues(labels, cells, nrow, "normal", obj%normal(1:n, ip), &
-                   GetRealFormat(PACK(obj%normal, .TRUE.)))
+                   GetRealFormat(PACK(obj%normal(1:n, 1:obj%nips), .TRUE.)))
   END IF
   IF (ALLOCATED(obj%jacobian)) THEN
     n = MIN(obj%xidim, SIZE(obj%jacobian, 2))
@@ -573,7 +582,8 @@ SUBROUTINE DisplayPointValues(obj, ip, iunit, iscard)
     DO ii = 1, MIN(obj%nsd, SIZE(obj%jacobian, 1))
       CALL AddValues(labels, cells, nrow, label, &
                      obj%jacobian(ii, 1:n, ip), &
-                     GetRealFormat(PACK(obj%jacobian, .TRUE.)))
+                     GetRealFormat(PACK(obj%jacobian(1:obj%nsd, 1:n, &
+                                                     1:obj%nips), .TRUE.)))
       label = ""
     END DO
   END IF
@@ -648,8 +658,8 @@ SUBROUTINE DisplayNodeTable(obj, ip, iunit, full, iscard)
   nns = obj%nns
   ncol = 1
   IF (ALLOCATED(obj%N)) ncol = ncol + 1
-  IF (ALLOCATED(obj%dNdXi)) ncol = ncol + SIZE(obj%dNdXi, 2)
-  IF (ALLOCATED(obj%dNdXt)) ncol = ncol + SIZE(obj%dNdXt, 2)
+  IF (ALLOCATED(obj%dNdXi)) ncol = ncol + obj%xidim
+  IF (ALLOCATED(obj%dNdXt)) ncol = ncol + obj%nsd
   IF (ALLOCATED(obj%NLaplacian)) ncol = ncol + 1
   IF ((ncol .EQ. 1) .OR. (nns .LE. 0)) RETURN
 
@@ -665,25 +675,27 @@ SUBROUTINE DisplayNodeTable(obj, ip, iunit, full, iscard)
 
   jj = 1
   IF (ALLOCATED(obj%N)) THEN
-    fmt = GetRealFormat(PACK(obj%N, .TRUE.))
+    fmt = GetRealFormat(PACK(obj%N(1:nns, 1:obj%nips), .TRUE.))
     CALL AddColumn(head, cells, jj, "N", obj%N(1:nns, ip), fmt, ids)
   END IF
   IF (ALLOCATED(obj%dNdXi)) THEN
-    fmt = GetRealFormat(PACK(obj%dNdXi, .TRUE.))
-    DO ii = 1, SIZE(obj%dNdXi, 2)
+    fmt = GetRealFormat(PACK(obj%dNdXi(1:nns, 1:obj%xidim, 1:obj%nips), &
+                             .TRUE.))
+    DO ii = 1, obj%xidim
       CALL AddColumn(head, cells, jj, "dN/dxi"//Tostring(ii), &
                      obj%dNdXi(1:nns, ii, ip), fmt, ids)
     END DO
   END IF
   IF (ALLOCATED(obj%dNdXt)) THEN
-    fmt = GetRealFormat(PACK(obj%dNdXt, .TRUE.))
-    DO ii = 1, SIZE(obj%dNdXt, 2)
+    fmt = GetRealFormat(PACK(obj%dNdXt(1:nns, 1:obj%nsd, 1:obj%nips), &
+                             .TRUE.))
+    DO ii = 1, obj%nsd
       CALL AddColumn(head, cells, jj, "dN/dx"//Tostring(ii), &
                      obj%dNdXt(1:nns, ii, ip), fmt, ids)
     END DO
   END IF
   IF (ALLOCATED(obj%NLaplacian)) THEN
-    fmt = GetRealFormat(PACK(obj%NLaplacian, .TRUE.))
+    fmt = GetRealFormat(PACK(obj%NLaplacian(1:nns, 1:obj%nips), .TRUE.))
     CALL AddColumn(head, cells, jj, "NLaplacian", &
                    obj%NLaplacian(1:nns, ip), fmt, ids)
   END IF
@@ -717,7 +729,7 @@ SUBROUTINE DisplaySpaceTime(obj, ip, iunit, full, iscard)
 
   ncol = 2
   IF (ALLOCATED(obj%dNTdt)) ncol = ncol + 1
-  IF (ALLOCATED(obj%dNTdXt)) ncol = ncol + SIZE(obj%dNTdXt, 3)
+  IF (ALLOCATED(obj%dNTdXt)) ncol = ncol + obj%nsd
   IF ((ncol .EQ. 2) .OR. (obj%nns .LE. 0) .OR. (obj%nnt .LE. 0)) RETURN
 
   CALL GetShownRows(obj%nns, full, ids, cut)
@@ -744,7 +756,8 @@ SUBROUTINE DisplaySpaceTime(obj, ip, iunit, full, iscard)
   IF (ALLOCATED(obj%dNTdt)) THEN
     jj = jj + 1
     head(jj) = "dNT/dt"
-    fmt = GetRealFormat(PACK(obj%dNTdt, .TRUE.))
+    fmt = GetRealFormat(PACK(obj%dNTdt(1:obj%nns, 1:obj%nnt, 1:obj%nips), &
+                             .TRUE.))
     DO aa = 1, obj%nnt
       DO ii = 1, nshow
         cells(jj, (aa - 1) * nshow + ii) = &
@@ -753,8 +766,9 @@ SUBROUTINE DisplaySpaceTime(obj, ip, iunit, full, iscard)
     END DO
   END IF
   IF (ALLOCATED(obj%dNTdXt)) THEN
-    fmt = GetRealFormat(PACK(obj%dNTdXt, .TRUE.))
-    DO irow = 1, SIZE(obj%dNTdXt, 3)
+    fmt = GetRealFormat(PACK(obj%dNTdXt(1:obj%nns, 1:obj%nnt, 1:obj%nsd, &
+                                        1:obj%nips), .TRUE.))
+    DO irow = 1, obj%nsd
       jj = jj + 1
       head(jj) = "dNT/dx"//Tostring(irow)
       DO aa = 1, obj%nnt

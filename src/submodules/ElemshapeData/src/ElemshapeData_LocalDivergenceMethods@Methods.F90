@@ -37,7 +37,8 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE elemsd_GetLocalDivergence_1
-lg = Contraction(a1=TRANSPOSE(val), a2=obj%dNdXi)
+lg = Contraction(a1=TRANSPOSE(val), &
+                 a2=obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 END PROCEDURE elemsd_GetLocalDivergence_1
 
 !----------------------------------------------------------------------------
@@ -47,8 +48,8 @@ END PROCEDURE elemsd_GetLocalDivergence_1
 MODULE PROCEDURE elemsd_GetLocalDivergence_2
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
-  lg = Contraction(a1=TRANSPOSE(MATMUL(Val, obj%T)), &
-                   a2=obj%dNdXi)
+  lg = Contraction(a1=TRANSPOSE(MATMUL(val, obj%T(1:obj%nnt))), &
+                   a2=obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 END SELECT
 END PROCEDURE elemsd_GetLocalDivergence_2
 
@@ -59,7 +60,7 @@ END PROCEDURE elemsd_GetLocalDivergence_2
 MODULE PROCEDURE elemsd_GetLocalDivergence_3
 SELECT CASE (val%varType)
 CASE (TypeFEVariableOpt%constant)
-  CALL reallocate(lg, SIZE(obj%N, 2))
+  CALL Reallocate(lg, obj%nips)
 CASE (TypeFEVariableOpt%space)
   CALL GetLocalDivergence(obj=obj, lg=lg, &
                           val=Get(val, TypeFEVariableVector, &
@@ -80,10 +81,11 @@ END PROCEDURE elemsd_GetLocalDivergence_3
 
 MODULE PROCEDURE elemsd_GetLocalDivergence_4
 INTEGER(I4B) :: ii, n
-n = SIZE(obj%N, 2)
+n = obj%nips
 CALL Reallocate(lg, SIZE(val, 1), n)
 DO ii = 1, n
-  lg(:, ii) = Contraction(val, TRANSPOSE(obj%dNdXi(:, :, ii)))
+  lg(:, ii) = Contraction(val, &
+                          TRANSPOSE(obj%dNdXi(1:obj%nns, 1:obj%xidim, ii)))
 END DO
 END PROCEDURE elemsd_GetLocalDivergence_4
 
@@ -97,11 +99,12 @@ REAL(DFP), ALLOCATABLE :: r3(:, :, :)
 
 SELECT TYPE (obj)
 TYPE IS (STElemShapeData_)
-  n = SIZE(obj%N, 2)
+  n = obj%nips
   CALL reallocate(lg, SIZE(val, 1), n)
-  r3 = MATMUL(val, obj%T)
+  r3 = MATMUL(val, obj%T(1:obj%nnt))
   DO ii = 1, n
-    lg(:, ii) = contraction(r3, TRANSPOSE(obj%dNdXi(:, :, ii)))
+    lg(:, ii) = contraction(r3, &
+                            TRANSPOSE(obj%dNdXi(1:obj%nns, 1:obj%xidim, ii)))
   END DO
 END SELECT
 
@@ -117,7 +120,7 @@ INTEGER(I4B) :: s(2)
 SELECT CASE (val%varType)
 CASE (TypeFEVariableOpt%constant)
   s = SHAPE(val)
-  CALL Reallocate(lg, s(1), SIZE(obj%N, 2))
+  CALL Reallocate(lg, s(1), obj%nips)
 CASE (TypeFEVariableOpt%space)
   CALL GetLocalDivergence(obj=obj, lg=lg, &
                           val=Get(val, TypeFEVariableMatrix, &
