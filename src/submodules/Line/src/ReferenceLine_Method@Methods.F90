@@ -21,16 +21,10 @@
 
 SUBMODULE(ReferenceLine_Method) Methods
 USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
+USE BaseType, ONLY: TypeInterpolationOpt
 USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
 USE Display_Method, ONLY: ToString
-USE GlobalData, ONLY: Equidistance
-USE GlobalData, ONLY: Line1
-USE GlobalData, ONLY: Line2
-USE GlobalData, ONLY: Line3
-USE GlobalData, ONLY: Line4
-USE GlobalData, ONLY: Line5
-USE GlobalData, ONLY: Line6
-USE GlobalData, ONLY: Point1
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE ReallocateUtility, ONLY: Reallocate
 USE ReferenceElement_Method, ONLY: DEALLOCATE
@@ -48,7 +42,7 @@ CONTAINS
 
 MODULE PROCEDURE ElementName_Line
 SELECT CASE (elemType)
-CASE (Point1)
+CASE (TypePointNameOpt%Point1)
   ans = "Point1"
 CASE (TypeLineNameOpt%Line2)
   ans = "Line2"
@@ -82,11 +76,11 @@ END PROCEDURE ElementName_Line
 MODULE PROCEDURE FacetTopology_Line
 ans(1)%nptrs = nptrs([1])
 ans(1)%xiDimension = 0
-ans(1)%name = Point1
+ans(1)%name = TypePointNameOpt%Point1
 
 ans(2)%nptrs = nptrs([2])
 ans(2)%xiDimension = 0
-ans(2)%name = Point1
+ans(2)%name = TypePointNameOpt%Point1
 END PROCEDURE FacetTopology_Line
 
 !----------------------------------------------------------------------------
@@ -105,7 +99,7 @@ END PROCEDURE TotalEntities_Line
 
 MODULE PROCEDURE TotalNodesInElement_Line
 SELECT CASE (elemType)
-CASE (Point1)
+CASE (TypePointNameOpt%Point1)
   ans = 1
 CASE (TypeLineNameOpt%Line2)
   ans = 2
@@ -170,7 +164,7 @@ END PROCEDURE ElementOrder_Line
 MODULE PROCEDURE ElementType_Line
 SELECT CASE (elemName)
 CASE ("Line1", "Point", "Point1")
-  ans = Point1
+  ans = TypePointNameOpt%Point1
 CASE ("Line2", "Line")
   ans = TypeLineNameOpt%Line2
 CASE ("Line3")
@@ -214,12 +208,13 @@ DO ii = 1, 2
   ans(ii)%xij(1:3, 1) = DefaultRefCoord_Line(1:3, ii)
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
-  ans(ii)%name = Point1
+  ans(ii)%name = TypePointNameOpt%Point1
   ans(ii)%interpolationPointType = refelem%interpolationPointType
   ans(ii)%order = 0
   ans(ii)%nsd = refelem%nsd
   ALLOCATE (ans(ii)%topology(1))
-  ans(ii)%topology(1) = Referencetopology(nptrs=nptrs, name=Point1)
+  ans(ii)%topology(1) = Referencetopology( &
+                        nptrs=nptrs, name=TypePointNameOpt%Point1)
   ans(ii)%highOrderElement => NULL()
 END DO
 END PROCEDURE FacetElements_Line1
@@ -240,12 +235,13 @@ DO ii = 1, 2
   ans(ii)%xij = RESHAPE(DefaultRefCoord_Line(1:3, ii), [3, 1])
   ans(ii)%entityCounts = [1, 0, 0, 0]
   ans(ii)%xiDimension = 0
-  ans(ii)%name = Point1
-  ans(ii)%interpolationPointType = Equidistance
+  ans(ii)%name = TypePointNameOpt%Point1
+  ans(ii)%interpolationPointType = TypeInterpolationOpt%Equidistance
   ans(ii)%order = 0
   ans(ii)%nsd = nsd
   ALLOCATE (ans(ii)%topology(1))
-  ans(ii)%topology(1) = Referencetopology(nptrs=nptrs(ii:ii), name=Point1)
+  ans(ii)%topology(1) = Referencetopology( &
+                        nptrs=nptrs(ii:ii), name=TypePointNameOpt%Point1)
   ans(ii)%highOrderElement => NULL()
 END DO
 END PROCEDURE FacetElements_Line2
@@ -319,11 +315,11 @@ obj%entityCounts = [2, 1, 0, 0]
 obj%xiDimension = 1
 obj%order = 1
 obj%nsd = nsd
-obj%name = Line2
+obj%name = TypeLineNameOpt%Line2
 ALLOCATE (obj%topology(3))
-obj%topology(1) = ReferenceTopology([1], Point1)
-obj%topology(2) = ReferenceTopology([2], Point1)
-obj%topology(3) = ReferenceTopology([1, 2], Line2)
+obj%topology(1) = ReferenceTopology([1], TypePointNameOpt%Point1)
+obj%topology(2) = ReferenceTopology([2], TypePointNameOpt%Point1)
+obj%topology(3) = ReferenceTopology([1, 2], TypeLineNameOpt%Line2)
 obj%highorderElement => HighOrderElement_Line
 END PROCEDURE Initiate_Ref_Line
 
@@ -370,7 +366,7 @@ obj%interpolationPointType = ipType
 obj%name = ElementType("Line"//ToString(nns))
 ALLOCATE (obj%topology(nns + 1))
 DO CONCURRENT(i=1:nns)
-  obj%topology(i) = ReferenceTopology([i], Point1)
+  obj%topology(i) = ReferenceTopology([i], TypePointNameOpt%Point1)
 END DO
 obj%topology(nns + 1) = ReferenceTopology([(i, i=1, nns)], obj%name)
 END PROCEDURE HighOrderElement_Line
@@ -468,7 +464,7 @@ END PROCEDURE GetEdgeConnectivity_Line
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Line1
-IF (PRESENT(faceElemType)) faceElemType(1:2) = Point1
+IF (PRESENT(faceElemType)) faceElemType(1:2) = TypePointNameOpt%Point1
 IF (PRESENT(tFaceNodes)) tFaceNodes(1:2) = 1_I4B
 END PROCEDURE GetFaceElemType_Line1
 
@@ -477,7 +473,7 @@ END PROCEDURE GetFaceElemType_Line1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE GetFaceElemType_Line2
-faceElemType = Point1
+faceElemType = TypePointNameOpt%Point1
 tFaceNodes = 1_I4B
 END PROCEDURE GetFaceElemType_Line2
 

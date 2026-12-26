@@ -24,40 +24,12 @@ USE ApproxUtility, ONLY: OPERATOR(.approxeq.)
 USE ArangeUtility, ONLY: Arange
 USE BaseType, ONLY: math => TypeMathOpt
 USE BaseType, ONLY: QualityMeasure
+USE BaseType, ONLY: TypeInterpolationOpt
+USE BaseType, ONLY: TypeLineNameOpt
+USE BaseType, ONLY: TypePointNameOpt
+USE BaseType, ONLY: TypeTriangleNameOpt
 USE Display_Method, ONLY: ToString
-USE GlobalData, ONLY: Equidistance
 USE GlobalData, ONLY: INT8
-USE GlobalData, ONLY: Line2
-USE GlobalData, ONLY: Line3
-USE GlobalData, ONLY: Line4
-USE GlobalData, ONLY: Line5
-USE GlobalData, ONLY: Line6
-USE GlobalData, ONLY: Line7
-USE GlobalData, ONLY: Line8
-USE GlobalData, ONLY: Line9
-USE GlobalData, ONLY: Line10
-USE GlobalData, ONLY: Line11
-USE GlobalData, ONLY: Point
-USE GlobalData, ONLY: Triangle
-USE GlobalData, ONLY: Triangle3
-USE GlobalData, ONLY: Triangle6
-USE GlobalData, ONLY: Triangle9
-USE GlobalData, ONLY: Triangle10
-USE GlobalData, ONLY: Triangle12
-USE GlobalData, ONLY: Triangle15a
-USE GlobalData, ONLY: Triangle15b
-USE GlobalData, ONLY: Triangle18
-USE GlobalData, ONLY: Triangle21
-USE GlobalData, ONLY: Triangle21a
-USE GlobalData, ONLY: Triangle21b
-USE GlobalData, ONLY: Triangle24
-USE GlobalData, ONLY: Triangle27
-USE GlobalData, ONLY: Triangle28
-USE GlobalData, ONLY: Triangle30
-USE GlobalData, ONLY: Triangle36
-USE GlobalData, ONLY: Triangle45
-USE GlobalData, ONLY: Triangle55
-USE GlobalData, ONLY: Triangle66
 USE InputUtility, ONLY: Input
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
 USE MiscUtility, ONLY: Int2Str
@@ -104,21 +76,21 @@ CONTAINS
 
 MODULE PROCEDURE ElementName_Triangle
 SELECT CASE (elemType)
-CASE (Triangle3)
+CASE (TypeTriangleNameOpt%Triangle3)
   ans = "Triangle3"
-CASE (Triangle6)
+CASE (TypeTriangleNameOpt%Triangle6)
   ans = "Triangle6"
-CASE (Triangle9)
+CASE (TypeTriangleNameOpt%Triangle9)
   ans = "Triangle9"
-CASE (Triangle10)
+CASE (TypeTriangleNameOpt%Triangle10)
   ans = "Triangle10"
-CASE (Triangle12)
+CASE (TypeTriangleNameOpt%Triangle12)
   ans = "Triangle12"
-CASE (Triangle15a)
+CASE (TypeTriangleNameOpt%Triangle15a)
   ans = "Triangle15a"
-CASE (Triangle15b)
+CASE (TypeTriangleNameOpt%Triangle15b)
   ans = "Triangle15b"
-CASE (Triangle21)
+CASE (TypeTriangleNameOpt%Triangle21)
   ans = "Triangle21"
 CASE DEFAULT
   ans = "NONE"
@@ -166,21 +138,21 @@ END PROCEDURE TotalEntities_Triangle
 
 MODULE PROCEDURE TotalNodesInElement_Triangle
 SELECT CASE (elemType)
-CASE (Triangle3)
+CASE (TypeTriangleNameOpt%Triangle3)
   ans = 3
-CASE (Triangle6)
+CASE (TypeTriangleNameOpt%Triangle6)
   ans = 6
-CASE (Triangle9)
+CASE (TypeTriangleNameOpt%Triangle9)
   ans = 9
-CASE (Triangle10)
+CASE (TypeTriangleNameOpt%Triangle10)
   ans = 10
-CASE (Triangle12)
+CASE (TypeTriangleNameOpt%Triangle12)
   ans = 12
-CASE (Triangle15a)
+CASE (TypeTriangleNameOpt%Triangle15a)
   ans = 15
-CASE (Triangle15b)
+CASE (TypeTriangleNameOpt%Triangle15b)
   ans = 15
-CASE (Triangle21)
+CASE (TypeTriangleNameOpt%Triangle21)
   ans = 21
 CASE DEFAULT
   ans = 0
@@ -193,31 +165,31 @@ END PROCEDURE TotalNodesInElement_Triangle
 
 MODULE PROCEDURE ElementOrder_Triangle
 SELECT CASE (elemType)
-CASE (Triangle3)
+CASE (TypeTriangleNameOpt%Triangle3)
   ans = 1
-CASE (Triangle6)
+CASE (TypeTriangleNameOpt%Triangle6)
   ans = 2
-CASE (Triangle9)
+CASE (TypeTriangleNameOpt%Triangle9)
   ans = 3
-CASE (Triangle10)
+CASE (TypeTriangleNameOpt%Triangle10)
   ans = 3
-CASE (Triangle12)
+CASE (TypeTriangleNameOpt%Triangle12)
   ans = 4
-CASE (Triangle15a)
+CASE (TypeTriangleNameOpt%Triangle15a)
   ans = 4
-CASE (Triangle15b)
+CASE (TypeTriangleNameOpt%Triangle15b)
   ans = 5
-CASE (Triangle21)
+CASE (TypeTriangleNameOpt%Triangle21)
   ans = 5
-CASE (Triangle18, Triangle28)
+CASE (TypeTriangleNameOpt%Triangle18, TypeTriangleNameOpt%Triangle28)
   ans = 6
-CASE (Triangle21b, Triangle36)
+CASE (TypeTriangleNameOpt%Triangle21b, TypeTriangleNameOpt%Triangle36)
   ans = 7
-CASE (Triangle24, Triangle45)
+CASE (TypeTriangleNameOpt%Triangle24, TypeTriangleNameOpt%Triangle45)
   ans = 8
-CASE (Triangle27, Triangle55)
+CASE (TypeTriangleNameOpt%Triangle27, TypeTriangleNameOpt%Triangle55)
   ans = 9
-CASE (Triangle30, Triangle66)
+CASE (TypeTriangleNameOpt%Triangle30, TypeTriangleNameOpt%Triangle66)
   ans = 10
 CASE DEFAULT
   ans = 0
@@ -231,21 +203,21 @@ END PROCEDURE ElementOrder_Triangle
 MODULE PROCEDURE ElementType_Triangle
 SELECT CASE (elemName)
 CASE ("Triangle3", "Triangle")
-  ans = Triangle3
+  ans = TypeTriangleNameOpt%Triangle3
 CASE ("Triangle6")
-  ans = Triangle6
+  ans = TypeTriangleNameOpt%Triangle6
 CASE ("Triangle9")
-  ans = Triangle9
+  ans = TypeTriangleNameOpt%Triangle9
 CASE ("Triangle10")
-  ans = Triangle10
+  ans = TypeTriangleNameOpt%Triangle10
 CASE ("Triangle12")
-  ans = Triangle12
+  ans = TypeTriangleNameOpt%Triangle12
 CASE ("Triangle15a", "Triangle15")
-  ans = Triangle15a
+  ans = TypeTriangleNameOpt%Triangle15a
 CASE ("Triangle15b")
-  ans = Triangle15b
+  ans = TypeTriangleNameOpt%Triangle15b
 CASE ("Triangle21")
-  ans = Triangle21
+  ans = TypeTriangleNameOpt%Triangle21
 CASE DEFAULT
   ans = 0
 END SELECT
@@ -285,7 +257,8 @@ DO ii = 1, 3
   ALLOCATE (ans(ii)%topology(tsize + 1))
   DO jj = 1, tsize
     ans(ii)%topology(jj) = ReferenceTopology( &
-                           nptrs=topo%nptrs(jj:jj), name=Point)
+                           nptrs=topo%nptrs(jj:jj), &
+                           name=TypePointNameOpt%Point)
   END DO
 
   ans(ii)%topology(tsize + 1) = ReferenceTopology( &
@@ -318,7 +291,7 @@ DO ii = 1, 3
   ans(ii)%xiDimension = 1
   ans(ii)%order = order
   ans(ii)%name = ElementType_Line("Line"//ToString(order + 1))
-  ans(ii)%interpolationPointType = Equidistance
+  ans(ii)%interpolationPointType = TypeInterpolationOpt%Equidistance
   ans(ii)%xij = InterpolationPoint_Line( &
                 order=ans(ii)%order, &
                 ipType=ans(ii)%interpolationPointType, &
@@ -330,7 +303,7 @@ DO ii = 1, 3
 
   DO jj = 1, order + 1
     ans(ii)%topology(jj) = ReferenceTopology(nptrs=facecon(jj:jj, ii), &
-                                             name=Point)
+                                             name=TypePointNameOpt%Point)
   END DO
 
   ans(ii)%topology(order + 2) = ReferenceTopology(nptrs=facecon(:, ii), &
@@ -384,22 +357,23 @@ END IF
 
 obj%entityCounts = [3, 3, 1, 0]
 obj%xiDimension = 2
-obj%name = Triangle3
+obj%name = TypeTriangleNameOpt%Triangle3
 obj%order = 1
 obj%nsd = nsd
 
 ALLOCATE (obj%topology(7))
-obj%topology(1) = ReferenceTopology([1], Point)
-obj%topology(2) = ReferenceTopology([2], Point)
-obj%topology(3) = ReferenceTopology([3], Point)
+obj%topology(1) = ReferenceTopology([1], TypePointNameOpt%Point)
+obj%topology(2) = ReferenceTopology([2], TypePointNameOpt%Point)
+obj%topology(3) = ReferenceTopology([3], TypePointNameOpt%Point)
 
 CALL GetFaceConnectivity_Triangle(con=facecon, order=1)
 
 DO ii = 1, 3
-  obj%topology(3 + ii) = ReferenceTopology(facecon(1:2, ii), Line2)
+  obj%topology(3 + ii) = ReferenceTopology(facecon(1:2, ii), &
+                                           TypeLineNameOpt%Line2)
 END DO
 
-obj%topology(7) = ReferenceTopology([1, 2, 3], Triangle3)
+obj%topology(7) = ReferenceTopology([1, 2, 3], TypeTriangleNameOpt%Triangle3)
 
 obj%highOrderElement => HighorderElement_Triangle
 END PROCEDURE Initiate_Ref_Triangle
@@ -450,7 +424,7 @@ ii = SUM(obj%entityCounts)
 CALL RefTopoReallocate(obj%topology, ii)
 
 DO ii = 1, obj%entityCounts(1)
-  obj%topology(ii) = ReferenceTopology([ii], Point)
+  obj%topology(ii) = ReferenceTopology([ii], TypePointNameOpt%Point)
 END DO
 
 CALL Reallocate(facecon, order + 1, obj%entityCounts(2))
@@ -1072,48 +1046,48 @@ END PROCEDURE GetFaceElemType_Triangle1
 MODULE PROCEDURE GetFaceElemType_Triangle2
 INTEGER(I4B) :: elemType0
 
-elemType0 = Input(default=Triangle, option=elemType)
+elemType0 = Input(default=TypeTriangleNameOpt%Triangle, option=elemType)
 
 SELECT CASE (elemType0)
 
-CASE (Triangle3)
-  faceElemType = Line2
+CASE (TypeTriangleNameOpt%Triangle3)
+  faceElemType = TypeLineNameOpt%Line2
   tFaceNodes = 2_I4B
 
-CASE (Triangle6)
-  faceElemType = Line3
+CASE (TypeTriangleNameOpt%Triangle6)
+  faceElemType = TypeLineNameOpt%Line3
   tFaceNodes = 3_I4B
 
-CASE (Triangle9, Triangle10)
-  faceElemType = Line4
+CASE (TypeTriangleNameOpt%Triangle9, TypeTriangleNameOpt%Triangle10)
+  faceElemType = TypeLineNameOpt%Line4
   tFaceNodes = 4_I4B
 
-CASE (Triangle12, Triangle15a)
-  faceElemType = Line5
+CASE (TypeTriangleNameOpt%Triangle12, TypeTriangleNameOpt%Triangle15a)
+  faceElemType = TypeLineNameOpt%Line5
   tFaceNodes = 5_I4B
 
-CASE (Triangle15b, Triangle21a)
-  faceElemType = Line6
+CASE (TypeTriangleNameOpt%Triangle15b, TypeTriangleNameOpt%Triangle21a)
+  faceElemType = TypeLineNameOpt%Line6
   tFaceNodes = 6_I4B
 
-CASE (Triangle18, Triangle28)
-  faceElemType = Line7
+CASE (TypeTriangleNameOpt%Triangle18, TypeTriangleNameOpt%Triangle28)
+  faceElemType = TypeLineNameOpt%Line7
   tFaceNodes = 7_I4B
 
-CASE (Triangle21b, Triangle36)
-  faceElemType = Line8
+CASE (TypeTriangleNameOpt%Triangle21b, TypeTriangleNameOpt%Triangle36)
+  faceElemType = TypeLineNameOpt%Line8
   tFaceNodes = 8_I4B
 
-CASE (Triangle24, Triangle45)
-  faceElemType = Line9
+CASE (TypeTriangleNameOpt%Triangle24, TypeTriangleNameOpt%Triangle45)
+  faceElemType = TypeLineNameOpt%Line9
   tFaceNodes = 9_I4B
 
-CASE (Triangle27, Triangle55)
-  faceElemType = Line10
+CASE (TypeTriangleNameOpt%Triangle27, TypeTriangleNameOpt%Triangle55)
+  faceElemType = TypeLineNameOpt%Line10
   tFaceNodes = 10_I4B
 
-CASE (Triangle30, Triangle66)
-  faceElemType = Line11
+CASE (TypeTriangleNameOpt%Triangle30, TypeTriangleNameOpt%Triangle66)
+  faceElemType = TypeLineNameOpt%Line11
   tFaceNodes = 11_I4B
 
 CASE DEFAULT
