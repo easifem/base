@@ -78,6 +78,7 @@ PUBLIC :: GetTotalCells
 PUBLIC :: RefElemGetGeoParam
 PUBLIC :: GetFaceElemType
 PUBLIC :: GetElementIndex
+PUBLIC :: FaceToCellCoord_
 PUBLIC :: Reallocate
 PUBLIC :: RefTopoReallocate
 PUBLIC :: RefCoord
@@ -2224,6 +2225,94 @@ INTERFACE GetFacetElements
     !! facet elements, `SIZE(ans)` is the number of facets
   END SUBROUTINE refelem_GetFacetElements2
 END INTERFACE GetFacetElements
+
+!----------------------------------------------------------------------------
+!                                       FaceToCellCoord_@FacetElementMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-27
+! summary: Maps points on the reference face to a face of the cell
+!
+! Maps points on the reference face to the face `localFaceNumber` of a
+! cell. Column `q` of `ans` is the image of column `q` of `eta`.
+!
+! `xij` holds the vertex coordinates of the cell, one column per vertex.
+! Pass the vertices of the reference cell to get reference coordinates.
+! The routine does not depend on the domain (unit or biunit) of the cell.
+!
+! The face vertices $\mathbf{x}_1, \ldots$ follow the local face
+! numbering of the cell, given by `FacetConnectivity_Triangle`,
+! `FacetConnectivity_Quadrangle`, `FacetConnectivity_Tetrahedron` and
+! `FacetConnectivity_Hexahedron`. The face quadrature of `QuadratureOpt_`
+! in classes uses the same numbering.
+!
+! The map depends on the cell:
+!
+! 1. Line: the face is a vertex. Every column of `ans` is the vertex
+!    `localFaceNumber`, and the routine does not read `eta`.
+! 2. Triangle and quadrangle: the face is a line, and the map is linear.
+! 3. Tetrahedron: the face is a triangle, and the map is affine. The
+!    routine finds the barycentric coordinates $\lambda_k$ of each point.
+! 4. Hexahedron: the face is a quadrangle, and the map is bilinear.
+!
+! @note
+! The domain of `eta` depends on the face:
+!
+! - line face: `eta(1, :)` lies on the biunit line [-1, 1];
+! - triangle face: `eta(1:2, :)` lies on the reference triangle given by
+!   `refTriangle`, unit or biunit;
+! - quadrangle face: `eta(1:2, :)` lies on the biunit square [-1, 1]^2.
+!
+! The routine does not convert unit lines or unit squares.
+! @endnote
+!
+! @note
+! The routine does not support prisms and pyramids.
+! For these and other cells it does not change `ans`, and sets `nrow`
+! and `ncol` to zero.
+! @endnote
+!
+! Formula:
+!   $$ \mathbf{x}_q = \frac{1 - \eta_q}{2} \mathbf{x}_1
+!   + \frac{1 + \eta_q}{2} \mathbf{x}_2 \quad \text{(line face)} $$
+!   $$ \mathbf{x}_q = \sum_{k=1}^{3} \lambda_k(\hat{\eta}_q)
+!   \mathbf{x}_k \quad \text{(triangle face)} $$
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/FaceToCellCoord__test_1.F90)
+!   triangle and quadrangle cells
+! - [test 2](|base|Geometry/examples/FaceToCellCoord__test_2.F90)
+!   line, tetrahedron and hexahedron cells
+!
+! See also: [[obj_InitiateFacetQuadrature4]]
+
+INTERFACE
+  MODULE SUBROUTINE FaceToCellCoord_(elemTopo, localFaceNumber, xij, eta, &
+                                     ans, nrow, ncol, refTriangle)
+    INTEGER(I4B), INTENT(IN) :: elemTopo
+    !! topology of the cell, for example `Triangle` or `Hexahedron`.
+    !! Use `ElementTopology(elemType)` to get it from an element type.
+    INTEGER(I4B), INTENT(IN) :: localFaceNumber
+    !! local face number in the cell, starting from 1
+    REAL(DFP), INTENT(IN) :: xij(:, :)
+    !! vertex coordinates of the cell, `xij(1:nsd, 1:nnv)`
+    REAL(DFP), INTENT(IN) :: eta(:, :)
+    !! points on the reference face, `eta(1:xidim - 1, 1:np)`.
+    !! The routine reads only the coordinate rows, so `eta` may hold
+    !! quadrature points with the weights in its last row.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points on the face of the cell, `ans(1:nrow, 1:ncol)`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written, `SIZE(xij, 1)`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written, `SIZE(eta, 2)`
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: refTriangle
+    !! reference triangle of the faces of a tetrahedron, `"UNIT"` or
+    !! `"BIUNIT"`; default `"UNIT"`. Other cells do not use it.
+  END SUBROUTINE FaceToCellCoord_
+END INTERFACE
 
 !----------------------------------------------------------------------------
 !                                             FacetTopology@GeometryMethods

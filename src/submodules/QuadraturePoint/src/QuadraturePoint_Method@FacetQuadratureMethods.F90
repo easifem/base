@@ -18,15 +18,12 @@
 
 SUBMODULE(QuadraturePoint_Method) FacetQuadratureMethods
 USE BaseType, ONLY: elem => TypeElemNameOpt
-USE BaseType, ONLY: ReferenceElementInfo => TypeRefelemOpt
 USE ErrorHandling, ONLY: ErrorMsg
 USE GlobalData, ONLY: stderr
 USE LineInterpolationUtility, ONLY: QuadratureNumber_Line
 USE LineInterpolationUtility, ONLY: QuadraturePoint_Line_
-USE MappingUtility, ONLY: FromBiUnitLine2Segment_
-USE QuadrangleInterpolationUtility, ONLY: FacetConnectivity_Quadrangle
 USE ReferenceElement_Method, ONLY: ElementTopology
-USE TriangleInterpolationUtility, ONLY: FacetConnectivity_Triangle
+USE ReferenceElement_Method, ONLY: FaceToCellCoord_
 IMPLICIT NONE
 
 CONTAINS
@@ -90,15 +87,12 @@ END PROCEDURE obj_InitiateFacetQuadrature3
 
 MODULE PROCEDURE obj_InitiateFacetQuadrature4
 INTEGER(I4B) :: topo, nrow, ncol, nsd
-INTEGER(I4B) :: facecon(ReferenceElementInfo%maxPoints, &
-                        ReferenceElementInfo%maxEdges)
-REAL(DFP) :: x1(3), x2(3)
 
 topo = ElementTopology(elemType)
 
 SELECT CASE (topo)
 
-CASE (elem%triangle)
+CASE (elem%triangle, elem%quadrangle)
 
   nsd = SIZE(xij, 1)
   ncol = nipsx(1)
@@ -116,49 +110,13 @@ CASE (elem%triangle)
                              ans=facetQuad%points, &
                              nrow=nrow, ncol=ncol)
 
-  facecon(1:2, 1:3) = FacetConnectivity_Triangle()
-  x1(1:nsd) = xij(1:nsd, facecon(1, localFaceNumber))
-  x2(1:nsd) = xij(1:nsd, facecon(2, localFaceNumber))
-
-  ! Map quadrature points from[-1, 1] to the face of quadrangle
-  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, 1:obj%ncol), &
-                               x1=x1(1:nsd), &
-                               x2=x2(1:nsd), &
-                               ans=obj%points, &
-                               nrow=nrow, ncol=ncol)
-
-  CALL GetQuadratureWeights_(obj=facetQuad, &
-                             weights=obj%points(obj%nrow, 1:obj%ncol), &
-                             tsize=ncol)
-
-CASE (elem%quadrangle)
-
-  nsd = SIZE(xij, 1)
-  ncol = nipsx(1)
-
-  CALL Initiate(obj=obj, txi=nsd, tpoints=ncol)
-  CALL Initiate(obj=facetQuad, txi=1_I4B, tpoints=ncol)
-
-  ! Get quadrature points on [-1, 1]
-  CALL QuadraturePoint_Line_(nips=nipsx, &
-                             quadType=quadratureType1, &
-                             layout="INCREASING", &
-                             alpha=alpha1, &
-                             beta=beta1, &
-                             lambda=lambda1, &
-                             ans=facetQuad%points, &
-                             nrow=nrow, ncol=ncol)
-
-  facecon(1:2, 1:4) = FacetConnectivity_Quadrangle()
-  x1(1:nsd) = xij(1:nsd, facecon(1, localFaceNumber))
-  x2(1:nsd) = xij(1:nsd, facecon(2, localFaceNumber))
-
-  ! Map quadrature points from[-1, 1] to the face of quadrangle
-  CALL FromBiUnitLine2Segment_(xin=facetQuad%points(1, 1:obj%ncol), &
-                               x1=x1(1:nsd), &
-                               x2=x2(1:nsd), &
-                               ans=obj%points, &
-                               nrow=nrow, ncol=ncol)
+  ! Map quadrature points from [-1, 1] to the face of the cell
+  CALL FaceToCellCoord_(elemTopo=topo, &
+                        localFaceNumber=localFaceNumber, &
+                        xij=xij, &
+                        eta=facetQuad%points(1:1, 1:obj%ncol), &
+                        ans=obj%points, &
+                        nrow=nrow, ncol=ncol)
 
   CALL GetQuadratureWeights_(obj=facetQuad, &
                              weights=obj%points(obj%nrow, 1:obj%ncol), &

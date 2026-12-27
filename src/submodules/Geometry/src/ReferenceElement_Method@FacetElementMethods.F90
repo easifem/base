@@ -22,7 +22,13 @@
 SUBMODULE(ReferenceElement_Method) FacetElementMethods
 USE BaseType, ONLY: TypeElemNameOpt
 USE ErrorHandling, ONLY: Errormsg
+USE GlobalData, ONLY: stderr
+USE HexahedronInterpolationUtility, ONLY: FacetConnectivity_Hexahedron
 USE LineInterpolationUtility, ONLY: InterpolationPoint_Line
+USE MappingUtility, ONLY: BarycentricCoordTriangle_
+USE MappingUtility, ONLY: FromBiUnitQuadrangle2Quadrangle_
+USE MappingUtility, ONLY: FromBiunitLine2Segment_
+USE QuadrangleInterpolationUtility, ONLY: FacetConnectivity_Quadrangle
 USE QuadrangleInterpolationUtility, ONLY: InterpolationPoint_Quadrangle
 USE ReferenceHexahedron_Method, ONLY: FacetElements_Hexahedron
 USE ReferenceHexahedron_Method, ONLY: FacetTopology_Hexahedron
@@ -40,6 +46,8 @@ USE ReferenceTetrahedron_Method, ONLY: FacetTopology_Tetrahedron
 USE ReferenceTriangle_Method, ONLY: FacetElements_Triangle
 USE ReferenceTriangle_Method, ONLY: FacetTopology_Triangle
 USE ReferenceTriangle_Method, ONLY: GetEdgeConnectivity_Triangle
+USE TetrahedronInterpolationUtility, ONLY: FacetConnectivity_Tetrahedron
+USE TriangleInterpolationUtility, ONLY: FacetConnectivity_Triangle
 USE TriangleInterpolationUtility, ONLY: InterpolationPoint_Triangle
 
 IMPLICIT NONE
@@ -86,7 +94,7 @@ CASE DEFAULT
   max_nns = 0
   DO i = istart, iend
     nns = SIZE(refelem%topology(i)%nptrs)
-    IF (max_nns < nns) max_nns = nns
+    IF (MAX_NNS .LT. NNS) max_nns = nns
   END DO
   ALLOCATE (FM(tFacet, max_nns + 3))
   FM = 0
@@ -209,6 +217,93 @@ CASE DEFAULT
 
 END SELECT
 END PROCEDURE refelem_GetFacettopology
+
+!----------------------------------------------------------------------------
+!                                                           FaceToCellCoord_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FaceToCellCoord_
+INTEGER(I4B) :: nsd, np, iq, ii
+INTEGER(I4B) :: facecon(4, 6)
+REAL(DFP) :: lam(3, 1)
+CHARACTER(6) :: refTriangle0
+
+nsd = SIZE(xij, 1)
+np = SIZE(eta, 2)
+
+nrow = 0
+ncol = 0
+
+SELECT CASE (elemTopo)
+
+CASE (TypeElemNameOpt%Line)
+  DO iq = 1, np
+    DO ii = 1, nsd
+      ans(ii, iq) = xij(ii, localFaceNumber)
+    END DO
+  END DO
+  nrow = nsd
+  ncol = np
+
+CASE (TypeElemNameOpt%Triangle)
+  facecon(1:2, 1:3) = FacetConnectivity_Triangle()
+  CALL LineFaceToCell
+
+CASE (TypeElemNameOpt%Quadrangle)
+  facecon(1:2, 1:4) = FacetConnectivity_Quadrangle()
+  CALL LineFaceToCell
+
+CASE (TypeElemNameOpt%Tetrahedron)
+  refTriangle0 = "UNIT"
+  IF (PRESENT(refTriangle)) refTriangle0 = refTriangle
+
+  facecon(1:3, 1:4) = FacetConnectivity_Tetrahedron( &
+                      baseInterpol="LAGRANGE", baseContinuity="H1")
+
+  DO iq = 1, np
+    CALL BarycentricCoordTriangle_(xin=eta(1:2, iq:iq), &
+                                   refTriangle=refTriangle0, ans=lam)
+    DO ii = 1, nsd
+      ans(ii, iq) = lam(1, 1) * xij(ii, facecon(1, localFaceNumber)) &
+                    + lam(2, 1) * xij(ii, facecon(2, localFaceNumber)) &
+                    + lam(3, 1) * xij(ii, facecon(3, localFaceNumber))
+    END DO
+  END DO
+  nrow = nsd
+  ncol = np
+
+CASE (TypeElemNameOpt%Hexahedron)
+  facecon(1:4, 1:6) = FacetConnectivity_Hexahedron( &
+                      baseInterpol="LAGRANGE", baseContinuity="H1")
+
+  CALL FromBiUnitQuadrangle2Quadrangle_( &
+    xin=eta(1:2, 1:np), &
+    x1=xij(1:nsd, facecon(1, localFaceNumber)), &
+    x2=xij(1:nsd, facecon(2, localFaceNumber)), &
+    x3=xij(1:nsd, facecon(3, localFaceNumber)), &
+    x4=xij(1:nsd, facecon(4, localFaceNumber)), &
+    ans=ans, nrow=nrow, ncol=ncol)
+
+CASE DEFAULT
+#ifdef DEBUG_VER
+  CALL Errormsg(msg="No case found for elemTopo", &
+                file=__FILE__, routine="FaceToCellCoord_()", &
+                line=__LINE__, unitno=stderr)
+#endif
+
+END SELECT
+
+CONTAINS
+
+! Maps eta(1, :) on [-1, 1] to the line face of a 2D cell
+SUBROUTINE LineFaceToCell
+  CALL FromBiunitLine2Segment_( &
+    xin=eta(1, 1:np), &
+    x1=xij(1:nsd, facecon(1, localFaceNumber)), &
+    x2=xij(1:nsd, facecon(2, localFaceNumber)), &
+    ans=ans, nrow=nrow, ncol=ncol)
+END SUBROUTINE LineFaceToCell
+END PROCEDURE FaceToCellCoord_
 
 !----------------------------------------------------------------------------
 !
