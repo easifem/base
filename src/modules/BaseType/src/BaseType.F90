@@ -2006,6 +2006,16 @@ TYPE :: RefelemOpt_
   !! Element types of the faces of a pyramid, in the face order of
   !! `GetFaceConnectivity_Pyramid`: base quadrangle, four triangles
 
+  REAL(DFP) :: unitTriangleCoord(2, 3) = RESHAPE( &
+               [0.0_DFP, 0.0_DFP, &
+                1.0_DFP, 0.0_DFP, &
+                0.0_DFP, 1.0_DFP], [2, 3])
+  !! Unit triangle coordinates
+  REAL(DFP) :: biunitTriangleCoord(2, 3) = RESHAPE( &
+               [-1.0_DFP, -1.0_DFP, &
+                1.0_DFP, -1.0_DFP, &
+                -1.0_DFP, 1.0_DFP], [2, 3])
+  !! Biunit triangle coordinates
 END TYPE RefelemOpt_
 
 TYPE(RefelemOpt_), PARAMETER :: TypeRefelemOpt = RefelemOpt_()
