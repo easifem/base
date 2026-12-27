@@ -33,6 +33,8 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: GetNormal
+PUBLIC :: GetEffectiveWeight_
+PUBLIC :: GetSumEffectiveWeight
 
 !----------------------------------------------------------------------------
 !                                                          GetNormal@Methods
@@ -129,5 +131,72 @@ INTERFACE GetNormal
     !! number of components to return; default 3
   END SUBROUTINE elemsd_getNormal_3
 END INTERFACE GetNormal
+
+!----------------------------------------------------------------------------
+!                                                GetEffectiveWeight_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Effective weights of the quadrature points
+!
+! Returns the effective weight of each quadrature point, the product of
+! the Jacobian determinant, the quadrature weight and the thickness.
+! The integral of a function $f$ over the element is then
+! $\sum_q f(\mathbf{x}_q)\, \mathrm{ans}(q)$.
+!
+! Formula:
+!   $$ \mathrm{ans}(q) = J_q\, w_q\, t_q, \quad q = 1, \ldots, n_{ips} $$
+!
+! @note
+! `ans` must have at least `obj%nips` entries.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
+!
+! See also: [[elemsd_GetSumEffectiveWeight]]
+
+INTERFACE GetEffectiveWeight_
+  MODULE PURE SUBROUTINE elemsd_GetEffectiveWeight_(obj, ans, tsize)
+    CLASS(ElemshapeData_), INTENT(IN) :: obj
+    !! element shape data
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! js * ws * thickness at each quadrature point
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of entries written in ans, it equals obj%nips
+  END SUBROUTINE elemsd_GetEffectiveWeight_
+END INTERFACE GetEffectiveWeight_
+
+!----------------------------------------------------------------------------
+!                                              GetSumEffectiveWeight@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Sum of the effective weights, the measure of the element
+!
+! Returns the sum of the effective weights of all quadrature points.
+! For cell shape data, it is the length, area or volume of the cell.
+! For facet shape data, it is the measure of the face.
+!
+! Formula:
+!   $$ \mathrm{ans} = \sum_{q=1}^{n_{ips}} J_q\, w_q\, t_q $$
+!
+! Examples
+!
+! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
+!
+! See also: [[elemsd_GetEffectiveWeight_]]
+
+INTERFACE GetSumEffectiveWeight
+  MODULE PURE FUNCTION elemsd_GetSumEffectiveWeight(obj) RESULT(ans)
+    CLASS(ElemshapeData_), INTENT(IN) :: obj
+    !! element shape data
+    REAL(DFP) :: ans
+    !! sum of js * ws * thickness over the quadrature points
+  END FUNCTION elemsd_GetSumEffectiveWeight
+END INTERFACE GetSumEffectiveWeight
 
 END MODULE ElemshapeData_GetMethods
