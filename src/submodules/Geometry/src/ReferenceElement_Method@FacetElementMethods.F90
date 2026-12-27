@@ -21,6 +21,7 @@
 
 SUBMODULE(ReferenceElement_Method) FacetElementMethods
 USE BaseType, ONLY: TypeElemNameOpt
+USE BaseType, ONLY: TypeRefelemOpt
 USE ErrorHandling, ONLY: Errormsg
 USE GlobalData, ONLY: stderr
 USE HexahedronInterpolationUtility, ONLY: FacetConnectivity_Hexahedron
@@ -304,6 +305,134 @@ SUBROUTINE LineFaceToCell
     ans=ans, nrow=nrow, ncol=ncol)
 END SUBROUTINE LineFaceToCell
 END PROCEDURE FaceToCellCoord_
+
+!----------------------------------------------------------------------------
+!                                                      FaceLocalToCanonical_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FaceLocalToCanonical_
+CALL FaceOrientMap(faceTopo=faceTopo, faceOrient=faceOrient, eta=eta, &
+                   ans=ans, nrow=nrow, ncol=ncol, isInverse=.FALSE., &
+                   refTriangle=refTriangle)
+END PROCEDURE FaceLocalToCanonical_
+
+!----------------------------------------------------------------------------
+!                                                      FaceCanonicalToLocal_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE FaceCanonicalToLocal_
+CALL FaceOrientMap(faceTopo=faceTopo, faceOrient=faceOrient, eta=eta, &
+                   ans=ans, nrow=nrow, ncol=ncol, isInverse=.TRUE., &
+                   refTriangle=refTriangle)
+END PROCEDURE FaceCanonicalToLocal_
+
+!----------------------------------------------------------------------------
+!                                                              FaceOrientMap
+!----------------------------------------------------------------------------
+
+!> Maps points on a face between the local and the canonical order.
+! It is [[FaceLocalToCanonical_]] if `isInverse` is false, and
+! [[FaceCanonicalToLocal_]] if it is true.
+
+SUBROUTINE FaceOrientMap(faceTopo, faceOrient, eta, ans, nrow, ncol, &
+                         isInverse, refTriangle)
+  INTEGER(I4B), INTENT(IN) :: faceTopo
+  INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+  REAL(DFP), INTENT(IN) :: eta(:, :)
+  REAL(DFP), INTENT(INOUT) :: ans(:, :)
+  INTEGER(I4B), INTENT(OUT) :: nrow
+  INTEGER(I4B), INTENT(OUT) :: ncol
+  LOGICAL(LGT), INTENT(IN) :: isInverse
+  CHARACTER(*), OPTIONAL, INTENT(IN) :: refTriangle
+
+  INTEGER(I4B) :: np, iq, kk, rr, pp(3)
+  REAL(DFP) :: o1, o2, x1, x2, lam(3, 1), mu(3), vert(2, 3)
+  CHARACTER(6) :: refTriangle0
+
+  np = SIZE(eta, 2)
+  nrow = 0
+  ncol = 0
+
+  SELECT CASE (faceTopo)
+
+  CASE (TypeElemNameOpt%Line)
+    o1 = REAL(faceOrient(1), DFP)
+    DO iq = 1, np
+      ans(1, iq) = o1 * eta(1, iq)
+    END DO
+    nrow = 1
+    ncol = np
+
+  CASE (TypeElemNameOpt%Quadrangle)
+    o1 = REAL(faceOrient(1), DFP)
+    o2 = REAL(faceOrient(2), DFP)
+    DO iq = 1, np
+      x1 = eta(1, iq)
+      x2 = eta(2, iq)
+      IF (faceOrient(3) .GT. 0) THEN
+        ans(1, iq) = o1 * x1
+        ans(2, iq) = o2 * x2
+      ELSE IF (isInverse) THEN
+        ans(1, iq) = o1 * x2
+        ans(2, iq) = o2 * x1
+      ELSE
+        ans(1, iq) = o2 * x2
+        ans(2, iq) = o1 * x1
+      END IF
+    END DO
+    nrow = 2
+    ncol = np
+
+  CASE (TypeElemNameOpt%Triangle)
+    refTriangle0 = "UNIT"
+    IF (PRESENT(refTriangle)) refTriangle0 = refTriangle
+
+    IF ((refTriangle0(1:1) .EQ. "B") .OR. (refTriangle0(1:1) .EQ. "b")) &
+      THEN
+      vert = TypeRefelemOpt%biunitTriangleCoord
+    ELSE
+      vert = TypeRefelemOpt%unitTriangleCoord
+    END IF
+
+    ! canonical vertex k is local vertex pp(k)
+    rr = faceOrient(1)
+    pp(1) = rr + 1
+    IF (faceOrient(2) .GT. 0) THEN
+      pp(2) = MOD(rr + 1, 3) + 1
+      pp(3) = MOD(rr + 2, 3) + 1
+    ELSE
+      pp(2) = MOD(rr + 2, 3) + 1
+      pp(3) = MOD(rr + 1, 3) + 1
+    END IF
+
+    DO iq = 1, np
+      CALL BarycentricCoordTriangle_(xin=eta(1:2, iq:iq), &
+                                     refTriangle=refTriangle0, ans=lam)
+      DO kk = 1, 3
+        IF (isInverse) THEN
+          mu(pp(kk)) = lam(kk, 1)
+        ELSE
+          mu(kk) = lam(pp(kk), 1)
+        END IF
+      END DO
+
+      ans(1, iq) = mu(1) * vert(1, 1) + mu(2) * vert(1, 2) &
+                   + mu(3) * vert(1, 3)
+      ans(2, iq) = mu(1) * vert(2, 1) + mu(2) * vert(2, 2) &
+                   + mu(3) * vert(2, 3)
+    END DO
+    nrow = 2
+    ncol = np
+
+  CASE DEFAULT
+#ifdef DEBUG_VER
+    CALL Errormsg(msg="No case found for faceTopo", &
+                  file=__FILE__, routine="FaceOrientMap()", &
+                  line=__LINE__, unitno=stderr)
+#endif
+
+  END SELECT
+END SUBROUTINE FaceOrientMap
 
 !----------------------------------------------------------------------------
 !

@@ -79,6 +79,8 @@ PUBLIC :: RefElemGetGeoParam
 PUBLIC :: GetFaceElemType
 PUBLIC :: GetElementIndex
 PUBLIC :: FaceToCellCoord_
+PUBLIC :: FaceLocalToCanonical_
+PUBLIC :: FaceCanonicalToLocal_
 PUBLIC :: Reallocate
 PUBLIC :: RefTopoReallocate
 PUBLIC :: RefCoord
@@ -2312,6 +2314,141 @@ INTERFACE
     !! reference triangle of the faces of a tetrahedron, `"UNIT"` or
     !! `"BIUNIT"`; default `"UNIT"`. Other cells do not use it.
   END SUBROUTINE FaceToCellCoord_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                  FaceLocalToCanonical_@FacetElementMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-27
+! summary: Maps points on a face from the local to the canonical order
+!
+! Takes points on the reference face, given in the local vertex order of
+! a cell. Returns the same points in the canonical order of the face.
+! Column `q` of `ans` is the image of column `q` of `eta`.
+!
+! The canonical order starts at the smallest global vertex number.
+! It is the same in every cell that shares the face, so two cells can
+! compare points on the face in this order.
+!
+! `faceOrient` is the orientation code that the mesh stores for the face.
+! [[FaceShapeMetaData_Triangle]] and [[FaceShapeMetaData_Quadrangle]]
+! compute it. A line face has a sign $o_1$: it is 1 if the first global
+! vertex number of the face is smaller than the second.
+!
+! The map depends on the face:
+!
+! 1. Line, `faceOrient(1) = o_1`: $s = o_1 \xi$.
+! 2. Quadrangle, `faceOrient(1:3) = (o_1, o_2, o_3)`: if $o_3 = 1$,
+!    $s_1 = o_1 \xi_1$ and $s_2 = o_2 \xi_2$. If $o_3 = -1$,
+!    $s_1 = o_2 \xi_2$ and $s_2 = o_1 \xi_1$.
+! 3. Triangle, `faceOrient(1:2) = (r, o)`: canonical vertex $k$ is local
+!    vertex $p(k)$, with $p = (a_1, a_2, a_3)$ if $o = 1$ and
+!    $p = (a_1, a_3, a_2)$ if $o = -1$. Here $a_1 = r + 1$ and $a_2$,
+!    $a_3$ follow $a_1$ cyclically. The routine permutes the barycentric
+!    coordinates: $\mu_k = \lambda_{p(k)}$.
+!
+! @note
+! Line and quadrangle faces are biunit. A triangle face is the unit or
+! biunit triangle, as `refTriangle` says.
+! @endnote
+!
+! @note
+! For other face topologies the routine does not change `ans`, and sets
+! `nrow` and `ncol` to zero.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/FaceLocalToCanonical__test_1.F90)
+!   line, quadrangle and triangle faces, with the inverse
+!
+! See also: [[FaceCanonicalToLocal_]], [[FaceToCellCoord_]]
+
+INTERFACE
+  MODULE SUBROUTINE FaceLocalToCanonical_(faceTopo, faceOrient, eta, ans, &
+                                          nrow, ncol, refTriangle)
+    INTEGER(I4B), INTENT(IN) :: faceTopo
+    !! topology of the face: `Line`, `Triangle` or `Quadrangle`
+    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    !! orientation code of the face in the cell. Size at least 1 for a
+    !! line, 2 for a triangle and 3 for a quadrangle.
+    REAL(DFP), INTENT(IN) :: eta(:, :)
+    !! points on the reference face in the local order,
+    !! `eta(1:xidim, 1:np)`. The routine ignores extra rows, such as
+    !! the weights of quadrature points.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points in the canonical order, `ans(1:nrow, 1:ncol)`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written: 1 for a line, 2 for other faces
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written, `SIZE(eta, 2)`
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: refTriangle
+    !! reference triangle of a triangle face, `"UNIT"` or `"BIUNIT"`;
+    !! default `"UNIT"`. Other faces do not use it.
+  END SUBROUTINE FaceLocalToCanonical_
+END INTERFACE
+
+!----------------------------------------------------------------------------
+!                                  FaceCanonicalToLocal_@FacetElementMethods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-27
+! summary: Maps points on a face from the canonical to the local order
+!
+! The inverse of [[FaceLocalToCanonical_]]. Takes points on the reference
+! face in the canonical order, and returns them in the local vertex
+! order of the cell whose orientation code is `faceOrient`.
+!
+! The map depends on the face:
+!
+! 1. Line: $\xi = o_1 s$.
+! 2. Quadrangle: if $o_3 = 1$, $\xi_1 = o_1 s_1$ and $\xi_2 = o_2 s_2$.
+!    If $o_3 = -1$, $\xi_1 = o_1 s_2$ and $\xi_2 = o_2 s_1$.
+! 3. Triangle: $\lambda_{p(k)} = \mu_k$, with $p$ as in
+!    [[FaceLocalToCanonical_]].
+!
+! To map points on a shared face from the master cell to the slave cell,
+! call [[FaceLocalToCanonical_]] with the code of the master, then this
+! routine with the code of the slave.
+!
+! @note
+! Line and quadrangle faces are biunit. A triangle face is the unit or
+! biunit triangle, as `refTriangle` says.
+! For other face topologies the routine does not change `ans`, and sets
+! `nrow` and `ncol` to zero.
+! @endnote
+!
+! Examples
+!
+! - [test 1](|base|Geometry/examples/FaceLocalToCanonical__test_1.F90)
+!   line, quadrangle and triangle faces, with the inverse
+!
+! See also: [[FaceLocalToCanonical_]], [[FaceToCellCoord_]]
+
+INTERFACE
+  MODULE SUBROUTINE FaceCanonicalToLocal_(faceTopo, faceOrient, eta, ans, &
+                                          nrow, ncol, refTriangle)
+    INTEGER(I4B), INTENT(IN) :: faceTopo
+    !! topology of the face: `Line`, `Triangle` or `Quadrangle`
+    INTEGER(I4B), INTENT(IN) :: faceOrient(:)
+    !! orientation code of the face in the cell. Size at least 1 for a
+    !! line, 2 for a triangle and 3 for a quadrangle.
+    REAL(DFP), INTENT(IN) :: eta(:, :)
+    !! points on the reference face in the canonical order,
+    !! `eta(1:xidim, 1:np)`. The routine ignores extra rows.
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! points in the local order, `ans(1:nrow, 1:ncol)`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written: 1 for a line, 2 for other faces
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written, `SIZE(eta, 2)`
+    CHARACTER(*), OPTIONAL, INTENT(IN) :: refTriangle
+    !! reference triangle of a triangle face, `"UNIT"` or `"BIUNIT"`;
+    !! default `"UNIT"`. Other faces do not use it.
+  END SUBROUTINE FaceCanonicalToLocal_
 END INTERFACE
 
 !----------------------------------------------------------------------------
