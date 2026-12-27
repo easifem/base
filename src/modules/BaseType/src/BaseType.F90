@@ -399,6 +399,7 @@ PUBLIC :: TypeElemShapeData
 PUBLIC :: ElemShapeDataPointer_
 PUBLIC :: STElemShapeData_
 PUBLIC :: TypeSTElemShapeData
+PUBLIC :: CellFEWorkData_
 PUBLIC :: QualityMeasure
 PUBLIC :: OMP
 PUBLIC :: TypeOpenMP
@@ -3171,6 +3172,57 @@ TYPE(STElemShapeData_), PARAMETER :: &
                                          Normal=NULL(), T=NULL(), &
                                          dTdTheta=NULL(), dNTdt=NULL(), &
                                          dNTdXt=NULL())
+
+!----------------------------------------------------------------------------
+!                                                            CellFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of one cell
+!
+! This type holds the geometry and interpolation data of one cell. It is
+! work space for building finite element matrices and vectors on cells.
+! It holds no physical data.
+!
+! Call `Initiate` of `CellFEWorkData_Method` once to allocate the arrays.
+! The fill method of classes then sets the data of one cell. The `t*`,
+! `*_nrow` and `*_ncol` components give the part of each array in use.
+! The number of quadrature points is `elemsd%nips`.
+
+TYPE :: CellFEWorkData_
+  INTEGER(I4B) :: globalCell = 0
+  !! global number of the cell
+  INTEGER(I4B) :: localCell = 0
+  !! local number of the cell
+  INTEGER(I4B) :: elemTopo = 0
+  !! topology of the cell, used for example by the interior penalty
+  !! parameter (`GetInteriorPenaltyDirichlet`, `GetInteriorPenaltyInternal`)
+  INTEGER(I4B) :: order_tsize = 0
+  !! number of entries of `order` in use, at most 3
+  INTEGER(I4B) :: fecon_tsize = 0
+  !! number of entries of `fecon` in use
+  INTEGER(I4B) :: geofecon_tsize = 0
+  !! number of entries of `geofecon` in use
+  INTEGER(I4B) :: xij_nrow = 0
+  !! number of rows of `xij` in use, the spatial dimension
+  INTEGER(I4B) :: xij_ncol = 0
+  !! number of columns of `xij` in use, it equals `geofecon_tsize`
+  INTEGER(I4B) :: order(3) = 0
+  !! order of the cell in the x, y and z directions
+  INTEGER(I4B), ALLOCATABLE :: fecon(:)
+  !! degrees of freedom of the solution on the cell, from fedof
+  INTEGER(I4B), ALLOCATABLE :: geofecon(:)
+  !! degrees of freedom of the geometry on the cell, from geofedof
+  REAL(DFP), ALLOCATABLE :: xij(:, :)
+  !! nodal coordinates of the cell, one column per node
+  TYPE(QuadraturePoint_) :: quad
+  !! quadrature points of the cell, the same for `elemsd` and `geoElemsd`
+  TYPE(ElemShapeData_) :: elemsd
+  !! shape data of the solution, from the finite element of fedof
+  TYPE(ElemShapeData_) :: geoElemsd
+  !! shape data of the geometry, from the finite element of geofedof
+END TYPE CellFEWorkData_
 
 !----------------------------------------------------------------------------
 !                                                              Meshquality_

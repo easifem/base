@@ -249,6 +249,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/FEVariable/CMakeLists.txt)
 # ElemShapeData
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeData/CMakeLists.txt)
 
+# CellFEWorkData
+include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)
+
 # RealMatrix
 include(${CMAKE_CURRENT_LIST_DIR}/RealMatrix/CMakeLists.txt)
 
