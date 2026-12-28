@@ -401,6 +401,7 @@ PUBLIC :: STElemShapeData_
 PUBLIC :: TypeSTElemShapeData
 PUBLIC :: CellFEWorkData_
 PUBLIC :: FaceFEWorkData_
+PUBLIC :: JumpFEWorkData_
 PUBLIC :: QualityMeasure
 PUBLIC :: OMP
 PUBLIC :: TypeOpenMP
@@ -3264,6 +3265,49 @@ TYPE, EXTENDS(CellFEWorkData_) :: FaceFEWorkData_
   TYPE(ElemShapeData_) :: geoFacetElemsd
   !! facet shape data of the geometry
 END TYPE FaceFEWorkData_
+
+!----------------------------------------------------------------------------
+!                                                            JumpFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of an internal face
+!
+! This type holds the geometry and interpolation data of one internal
+! face, seen from its master and its slave cell. It is work space for
+! face integrals of jumps and averages in DG methods. It holds no
+! physical data.
+!
+! The master defines the quadrature points of the face. The slave data is
+! evaluated at the same physical points, so point q is the same physical
+! point on both sides. The weights, the Jacobian and the normal of the
+! face come from the master. `slavePointMethod` tells how the slave
+! points are found:
+!
+! 1. inverse of the geometry map of the slave cell
+!    (`GetLocalCoordFromGlobalCoord` of `AbstractFE_`),
+! 2. face orientation codes of both cells
+!    (`GetSlaveFacetQuadraturePoints` of `AbstractFE_`).
+!
+! Call `Initiate` of `JumpFEWorkData_Method` once to allocate the arrays.
+
+TYPE :: JumpFEWorkData_
+  INTEGER(I4B) :: facetElement = 0
+  !! number of the facet element in the mesh
+  INTEGER(I4B) :: slavePointMethod = 2
+  !! how the slave points are found
+  !! 1: inverse of the geometry map, 2: face orientation codes
+  INTEGER(I4B) :: fecon_tsize = 0
+  !! number of entries of `fecon` in use
+  INTEGER(I4B), ALLOCATABLE :: fecon(:)
+  !! degrees of freedom of the face, master then slave
+  TYPE(FaceFEWorkData_) :: master
+  !! data of the face seen from the master cell, with the face data
+  TYPE(FaceFEWorkData_) :: slave
+  !! data of the slave cell at the points of the master; `facetQuad`,
+  !! `facetElemsd` and `geoFacetElemsd` of slave are not used
+END TYPE JumpFEWorkData_
 
 !----------------------------------------------------------------------------
 !                                                              Meshquality_

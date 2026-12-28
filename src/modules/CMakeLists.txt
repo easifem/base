@@ -323,6 +323,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)
 # FaceFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/FaceFEWorkData/CMakeLists.txt)
 
+# JumpFEWorkData
+include(${CMAKE_CURRENT_LIST_DIR}/JumpFEWorkData/CMakeLists.txt)
+
 # RealMatrix
 include(${CMAKE_CURRENT_LIST_DIR}/RealMatrix/CMakeLists.txt)
 
