@@ -41,7 +41,7 @@ CONTAINS
 !                                         ElemshapeData_InitiateHierarchical
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HierarchicalElemShapeData1
+MODULE PROCEDURE obj_HierarchicalElemShapeData1
 REAL(DFP), ALLOCATABLE :: points(:, :), temp(:, :, :)
 INTEGER(I4B) :: nips, nns, ii, jj, kk
 INTEGER(I4B), ALLOCATABLE :: cellOrient0(:), faceOrient0(:, :)
@@ -103,13 +103,13 @@ CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:kk), i1=2, i2=3, i3=1)
 
 DEALLOCATE (points, temp)
 
-END PROCEDURE HierarchicalElemShapeData1
+END PROCEDURE obj_HierarchicalElemShapeData1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HierarchicalElemShapeData2
+MODULE PROCEDURE obj_HierarchicalElemShapeData2
 CALL HierarchicalElemShapeData( &
   obj=obj, quad=quad, nsd=refelem%nsd, xidim=refelem%xidimension, &
   elemType=refelem%name, refelemCoord=refelem%xij, &
@@ -117,26 +117,26 @@ CALL HierarchicalElemShapeData( &
   faceOrder=faceOrder, edgeOrder=edgeOrder, &
   cellOrient=cellOrient, faceOrient=faceOrient, &
   edgeOrient=edgeOrient)
-END PROCEDURE HierarchicalElemShapeData2
+END PROCEDURE obj_HierarchicalElemShapeData2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HierarchicalElemShapeData3
+MODULE PROCEDURE obj_HierarchicalElemShapeData3
 CALL HierarchicalElemShapeData( &
   obj=obj, quad=quad, refelem=refelem, cellOrder=cellOrder, &
   faceOrder=faceOrder, edgeOrder=edgeOrder, cellOrient=cellOrient, &
   faceOrient=faceOrient, edgeOrient=edgeOrient)
-END PROCEDURE HierarchicalElemShapeData3
+END PROCEDURE obj_HierarchicalElemShapeData3
 
 !----------------------------------------------------------------------------
 !                                              HierarchicalFacetElemShapeData
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE HierarchicalFacetElemShapeData1
+MODULE PROCEDURE obj_HierarchicalFacetElemShapeData1
 #ifdef DEBUG_VER
-CHARACTER(*), PARAMETER :: myName = "HierarchicalFacetElemShapeData1()"
+CHARACTER(*), PARAMETER :: myName = "obj_HierarchicalFacetElemShapeData1()"
 #endif
 
 INTEGER(I4B) :: faceElemType, faceXidim, tFaceNodes, nrow, ncol
@@ -169,7 +169,7 @@ CALL HierarchicalElemShapeData( &
   elemType=faceElemType, refelemCoord=faceRefelemCoord(1:nrow, 1:ncol), &
   domainName=domainName, cellOrder=faceOrder(:, localFaceNumber))
 
-END PROCEDURE HierarchicalFacetElemShapeData1
+END PROCEDURE obj_HierarchicalFacetElemShapeData1
 
 !----------------------------------------------------------------------------
 !                                                              Include error

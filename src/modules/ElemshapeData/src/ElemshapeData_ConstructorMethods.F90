@@ -123,7 +123,7 @@ END INTERFACE Initiate
 ! - [test 5](|base|ElemshapeData/examples/Initiate_test_5.F90)
 !
 ! See also: [[LagrangeElemShapeData2]], [[LagrangeElemShapeData3]],
-! [[HierarchicalElemShapeData3]]
+! [[obj_HierarchicalElemShapeData3]]
 
 INTERFACE Initiate
   MODULE SUBROUTINE obj_Initiate1(obj, quad, refelem, continuityType, &
