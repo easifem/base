@@ -399,6 +399,9 @@ PUBLIC :: TypeElemShapeData
 PUBLIC :: ElemShapeDataPointer_
 PUBLIC :: STElemShapeData_
 PUBLIC :: TypeSTElemShapeData
+PUBLIC :: CellFEWorkData_
+PUBLIC :: FaceFEWorkData_
+PUBLIC :: JumpFEWorkData_
 PUBLIC :: QualityMeasure
 PUBLIC :: OMP
 PUBLIC :: TypeOpenMP
@@ -2006,6 +2009,16 @@ TYPE :: RefelemOpt_
   !! Element types of the faces of a pyramid, in the face order of
   !! `GetFaceConnectivity_Pyramid`: base quadrangle, four triangles
 
+  REAL(DFP) :: unitTriangleCoord(2, 3) = RESHAPE( &
+               [0.0_DFP, 0.0_DFP, &
+                1.0_DFP, 0.0_DFP, &
+                0.0_DFP, 1.0_DFP], [2, 3])
+  !! Unit triangle coordinates
+  REAL(DFP) :: biunitTriangleCoord(2, 3) = RESHAPE( &
+               [-1.0_DFP, -1.0_DFP, &
+                1.0_DFP, -1.0_DFP, &
+                -1.0_DFP, 1.0_DFP], [2, 3])
+  !! Biunit triangle coordinates
 END TYPE RefelemOpt_
 
 TYPE(RefelemOpt_), PARAMETER :: TypeRefelemOpt = RefelemOpt_()
@@ -3161,6 +3174,144 @@ TYPE(STElemShapeData_), PARAMETER :: &
                                          Normal=NULL(), T=NULL(), &
                                          dTdTheta=NULL(), dNTdt=NULL(), &
                                          dNTdXt=NULL())
+
+!----------------------------------------------------------------------------
+!                                                            CellFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of one cell
+!
+! This type holds the geometry and interpolation data of one cell. It is
+! work space for building finite element matrices and vectors on cells.
+! It holds no physical data.
+!
+! Call `Initiate` of `CellFEWorkData_Method` once to allocate the arrays.
+! The fill method of classes then sets the data of one cell. The `t*`,
+! `*_nrow` and `*_ncol` components give the part of each array in use.
+! The number of quadrature points is `elemsd%nips`.
+
+TYPE :: CellFEWorkData_
+  LOGICAL(LGT) :: isInit = .FALSE.
+  !! isInit is set to true when we use Initiate method
+  INTEGER(I4B) :: globalCell = 0
+  !! global number of the cell
+  INTEGER(I4B) :: localCell = 0
+  !! local number of the cell
+  INTEGER(I4B) :: elemTopo = 0
+  !! topology of the cell, used for example by the interior penalty
+  !! parameter (`GetInteriorPenaltyDirichlet`, `GetInteriorPenaltyInternal`)
+  INTEGER(I4B) :: order_tsize = 0
+  !! number of entries of `order` in use, at most 3
+  INTEGER(I4B) :: fecon_tsize = 0
+  !! number of entries of `fecon` in use
+  INTEGER(I4B) :: geofecon_tsize = 0
+  !! number of entries of `geofecon` in use
+  INTEGER(I4B) :: xij_nrow = 0
+  !! number of rows of `xij` in use, the spatial dimension
+  INTEGER(I4B) :: xij_ncol = 0
+  !! number of columns of `xij` in use, it equals `geofecon_tsize`
+  INTEGER(I4B) :: order(3) = 0
+  !! order of the cell in the x, y and z directions
+  INTEGER(I4B), ALLOCATABLE :: fecon(:)
+  !! degrees of freedom of the solution on the cell, from fedof
+  INTEGER(I4B), ALLOCATABLE :: geofecon(:)
+  !! degrees of freedom of the geometry on the cell, from geofedof
+  REAL(DFP), ALLOCATABLE :: xij(:, :)
+  !! nodal coordinates of the cell, one column per node
+  TYPE(QuadraturePoint_) :: quad
+  !! quadrature points of the cell, the same for `elemsd` and `geoElemsd`
+  TYPE(ElemShapeData_) :: elemsd
+  !! shape data of the solution, from the finite element of fedof
+  TYPE(ElemShapeData_) :: geoElemsd
+  !! shape data of the geometry, from the finite element of geofedof
+END TYPE CellFEWorkData_
+
+!----------------------------------------------------------------------------
+!                                                            FaceFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of one face of a cell
+!
+! This type holds the geometry and interpolation data of one face of a
+! cell, seen from that cell only. It is work space for face integrals
+! that need one side, such as Nitsche terms on a boundary face. It holds
+! no physical data.
+!
+! It extends [[CellFEWorkData_]]. The cell data is the same, but the
+! inherited `quad`, `elemsd` and `geoElemsd` are at the quadrature points
+! of the face, not at the quadrature points of the cell.
+!
+! Call `Initiate` of `FaceFEWorkData_Method` once to allocate the arrays.
+
+TYPE, EXTENDS(CellFEWorkData_) :: FaceFEWorkData_
+  INTEGER(I4B) :: localFace = 0
+  !! local number of the face in the cell
+  INTEGER(I4B) :: faceOrient_tsize = 0
+  !! number of entries of `faceOrient` in use, 1 in 2D and 3 in 3D
+  INTEGER(I4B) :: faceOrient(3) = 0
+  !! orientation code of the face in the cell
+  REAL(DFP) :: faceMeasure = 0.0_DFP
+  !! length (2D) or area (3D) of the face, used for example by the
+  !! interior penalty parameter
+  REAL(DFP) :: cellMeasure = 0.0_DFP
+  !! area (2D) or volume (3D) of the cell, used for example by the
+  !! interior penalty parameter
+  TYPE(QuadraturePoint_) :: facetQuad
+  !! quadrature points of the face in facet coordinates
+  TYPE(ElemShapeData_) :: facetElemsd
+  !! facet shape data of the solution: js, ws, thickness, outward normal
+  TYPE(ElemShapeData_) :: geoFacetElemsd
+  !! facet shape data of the geometry
+END TYPE FaceFEWorkData_
+
+!----------------------------------------------------------------------------
+!                                                            JumpFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of an internal face
+!
+! This type holds the geometry and interpolation data of one internal
+! face, seen from its master and its slave cell. It is work space for
+! face integrals of jumps and averages in DG methods. It holds no
+! physical data.
+!
+! The master defines the quadrature points of the face. The slave data is
+! evaluated at the same physical points, so point q is the same physical
+! point on both sides. The weights, the Jacobian and the normal of the
+! face come from the master. `slavePointMethod` tells how the slave
+! points are found:
+!
+! 1. inverse of the geometry map of the slave cell
+!    (`GetLocalCoordFromGlobalCoord` of `AbstractFE_`),
+! 2. face orientation codes of both cells
+!    (`GetSlaveFacetQuadraturePoints` of `AbstractFE_`).
+!
+! Call `Initiate` of `JumpFEWorkData_Method` once to allocate the arrays.
+
+TYPE :: JumpFEWorkData_
+  LOGICAL(LGT) :: isInit = .FALSE.
+  !! isInit is set to true when we use Initiate method
+  INTEGER(I4B) :: facetElement = 0
+  !! number of the facet element in the mesh
+  INTEGER(I4B) :: slavePointMethod = 2
+  !! how the slave points are found
+  !! 1: inverse of the geometry map, 2: face orientation codes
+  INTEGER(I4B) :: fecon_tsize = 0
+  !! number of entries of `fecon` in use
+  INTEGER(I4B), ALLOCATABLE :: fecon(:)
+  !! degrees of freedom of the face, master then slave
+  TYPE(FaceFEWorkData_) :: master
+  !! data of the face seen from the master cell, with the face data
+  TYPE(FaceFEWorkData_) :: slave
+  !! data of the slave cell at the points of the master; `facetQuad`,
+  !! `facetElemsd` and `geoFacetElemsd` of slave are not used
+END TYPE JumpFEWorkData_
 
 !----------------------------------------------------------------------------
 !                                                              Meshquality_

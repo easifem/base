@@ -85,6 +85,25 @@ DEALLOCATE (m3)
 END PROCEDURE elemsd_getnormal_3
 
 !----------------------------------------------------------------------------
+!                                                        GetEffectiveWeight_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE elemsd_GetEffectiveWeight_
+tsize = obj%nips
+ans(1:tsize) = obj%js(1:tsize) * obj%ws(1:tsize) * obj%thickness(1:tsize)
+END PROCEDURE elemsd_GetEffectiveWeight_
+
+!----------------------------------------------------------------------------
+!                                                      GetSumEffectiveWeight
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE elemsd_GetSumEffectiveWeight
+INTEGER(I4B) :: nips
+nips = obj%nips
+ans = SUM(obj%js(1:nips) * obj%ws(1:nips) * obj%thickness(1:nips))
+END PROCEDURE elemsd_GetSumEffectiveWeight
+
+!----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 

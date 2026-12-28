@@ -15,7 +15,6 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-23
 ! summary: Curl with respect to the physical coordinates
@@ -48,7 +47,6 @@ PUBLIC :: GetCurl
 ! summary: Curl of a vector FEVariable
 !
 ! Returns the curl of `val` as a quadrature, space `FEVariable_`.
-!
 ! - If `nsd` is 3, the result is a vector with shape `[3, nips]`.
 ! - If `nsd` is 2, the result is a scalar with shape `[nips]`. It is the
 !   third component of the curl.
