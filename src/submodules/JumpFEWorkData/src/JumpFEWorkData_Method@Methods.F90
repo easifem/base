@@ -20,6 +20,7 @@
 ! summary: Methods of JumpFEWorkData_
 
 SUBMODULE(JumpFEWorkData_Method) Methods
+USE BaseType, ONLY: math => TypeMathOpt
 USE Display_Method, ONLY: DisplayValue => Display
 USE FaceFEWorkData_Method, ONLY: FaceFEWorkDataDeallocate => DEALLOCATE
 USE FaceFEWorkData_Method, ONLY: FaceFEWorkDataDisplay => Display
@@ -36,6 +37,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate
+obj%isInit = math%yes
 CALL FaceFEWorkDataInitiate(obj=obj%master, maxFeCon=maxFeCon, &
                             maxGeoFeCon=maxGeoFeCon)
 CALL FaceFEWorkDataInitiate(obj=obj%slave, maxFeCon=maxFeCon, &
@@ -52,6 +54,7 @@ END PROCEDURE obj_Initiate
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Deallocate
+obj%isInit = math%no
 CALL FaceFEWorkDataDeallocate(obj%master)
 CALL FaceFEWorkDataDeallocate(obj%slave)
 IF (ALLOCATED(obj%fecon)) DEALLOCATE (obj%fecon)
@@ -66,6 +69,10 @@ END PROCEDURE obj_Deallocate
 
 MODULE PROCEDURE obj_Display
 CALL DisplayValue(msg, unitNo=unitNo)
+CALL DisplayValue(obj%isInit, "IsInitiated: ", unitNo=unitNo)
+
+IF (.NOT. obj%isInit) RETURN
+
 CALL DisplayValue(obj%facetElement, "facetElement: ", unitNo=unitNo)
 CALL DisplayValue(obj%slavePointMethod, "slavePointMethod: ", &
                   unitNo=unitNo)
@@ -79,5 +86,9 @@ CALL FaceFEWorkDataDisplay(obj%master, "master: ", unitNo=unitNo, &
                            full=full)
 CALL FaceFEWorkDataDisplay(obj%slave, "slave: ", unitNo=unitNo, full=full)
 END PROCEDURE obj_Display
+
+!----------------------------------------------------------------------------
+!                                                            Include Errors
+!----------------------------------------------------------------------------
 
 END SUBMODULE Methods

@@ -20,6 +20,7 @@
 ! summary: Methods of CellFEWorkData_
 
 SUBMODULE(CellFEWorkData_Method) Methods
+USE BaseType, ONLY: math => TypeMathOpt
 USE Display_Method, ONLY: DisplayValue => Display
 USE ElemshapeData_Method, ONLY: ElemshapeDataDeallocate => DEALLOCATE
 USE ElemshapeData_Method, ONLY: ElemshapeDataDisplay => Display
@@ -35,6 +36,7 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Initiate
+obj%isInit = math%yes
 CALL Reallocate(obj%fecon, maxFeCon)
 CALL Reallocate(obj%geofecon, maxGeoFeCon)
 CALL Reallocate(obj%xij, 3, maxGeoFeCon)
@@ -54,6 +56,7 @@ END PROCEDURE obj_Initiate
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE obj_Deallocate
+obj%isInit = math%no
 obj%globalCell = 0
 obj%localCell = 0
 obj%elemTopo = 0
@@ -78,10 +81,17 @@ END PROCEDURE obj_Deallocate
 MODULE PROCEDURE obj_Display
 LOGICAL(LGT) :: full0
 
+CALL DisplayValue(msg, unitNo=unitNo)
+CALL DisplayValue(obj%isInit, "IsInitiated: ", unitNo=unitNo)
+
+IF (.NOT. obj%isInit) THEN
+  RETURN
+END IF
+
 full0 = .FALSE.
+
 IF (PRESENT(full)) full0 = full
 
-CALL DisplayValue(msg, unitNo=unitNo)
 CALL DisplayValue(obj%globalCell, "globalCell: ", unitNo=unitNo)
 CALL DisplayValue(obj%localCell, "localCell: ", unitNo=unitNo)
 CALL DisplayValue(obj%elemTopo, "elemTopo: ", unitNo=unitNo)
@@ -107,5 +117,9 @@ CALL QuadraturePointDisplay(obj%quad, "quad: ", unitNo=unitNo)
 CALL ElemshapeDataDisplay(obj%elemsd, "elemsd: ", unitNo=unitNo)
 CALL ElemshapeDataDisplay(obj%geoElemsd, "geoElemsd: ", unitNo=unitNo)
 END PROCEDURE obj_Display
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END SUBMODULE Methods

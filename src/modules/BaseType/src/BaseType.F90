@@ -3193,6 +3193,8 @@ TYPE(STElemShapeData_), PARAMETER :: &
 ! The number of quadrature points is `elemsd%nips`.
 
 TYPE :: CellFEWorkData_
+  LOGICAL(LGT) :: isInit = .FALSE.
+  !! isInit is set to true when we use Initiate method
   INTEGER(I4B) :: globalCell = 0
   !! global number of the cell
   INTEGER(I4B) :: localCell = 0
@@ -3293,6 +3295,8 @@ END TYPE FaceFEWorkData_
 ! Call `Initiate` of `JumpFEWorkData_Method` once to allocate the arrays.
 
 TYPE :: JumpFEWorkData_
+  LOGICAL(LGT) :: isInit = .FALSE.
+  !! isInit is set to true when we use Initiate method
   INTEGER(I4B) :: facetElement = 0
   !! number of the facet element in the mesh
   INTEGER(I4B) :: slavePointMethod = 2

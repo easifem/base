@@ -75,6 +75,9 @@ IF (PRESENT(full)) full0 = full
 
 CALL CellFEWorkDataDisplay(obj%CellFEWorkData_, msg, unitNo=unitNo, &
                            full=full0)
+
+IF (.NOT. obj%isInit) RETURN
+
 CALL DisplayValue(obj%localFace, "localFace: ", unitNo=unitNo)
 CALL DisplayValue(obj%faceOrient(1:obj%faceOrient_tsize), "faceOrient: ", &
                   unitNo=unitNo)
@@ -89,4 +92,7 @@ CALL ElemshapeDataDisplay(obj%geoFacetElemsd, "geoFacetElemsd: ", &
                           unitNo=unitNo)
 END PROCEDURE obj_Display
 
+!----------------------------------------------------------------------------
+!                                                              Include error
+!----------------------------------------------------------------------------
 END SUBMODULE Methods
