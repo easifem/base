@@ -400,6 +400,7 @@ PUBLIC :: ElemShapeDataPointer_
 PUBLIC :: STElemShapeData_
 PUBLIC :: TypeSTElemShapeData
 PUBLIC :: CellFEWorkData_
+PUBLIC :: FaceFEWorkData_
 PUBLIC :: QualityMeasure
 PUBLIC :: OMP
 PUBLIC :: TypeOpenMP
@@ -3223,6 +3224,46 @@ TYPE :: CellFEWorkData_
   TYPE(ElemShapeData_) :: geoElemsd
   !! shape data of the geometry, from the finite element of geofedof
 END TYPE CellFEWorkData_
+
+!----------------------------------------------------------------------------
+!                                                            FaceFEWorkData_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-28
+! summary: Geometry and interpolation data of one face of a cell
+!
+! This type holds the geometry and interpolation data of one face of a
+! cell, seen from that cell only. It is work space for face integrals
+! that need one side, such as Nitsche terms on a boundary face. It holds
+! no physical data.
+!
+! It extends [[CellFEWorkData_]]. The cell data is the same, but the
+! inherited `quad`, `elemsd` and `geoElemsd` are at the quadrature points
+! of the face, not at the quadrature points of the cell.
+!
+! Call `Initiate` of `FaceFEWorkData_Method` once to allocate the arrays.
+
+TYPE, EXTENDS(CellFEWorkData_) :: FaceFEWorkData_
+  INTEGER(I4B) :: localFace = 0
+  !! local number of the face in the cell
+  INTEGER(I4B) :: faceOrient_tsize = 0
+  !! number of entries of `faceOrient` in use, 1 in 2D and 3 in 3D
+  INTEGER(I4B) :: faceOrient(3) = 0
+  !! orientation code of the face in the cell
+  REAL(DFP) :: faceMeasure = 0.0_DFP
+  !! length (2D) or area (3D) of the face, used for example by the
+  !! interior penalty parameter
+  REAL(DFP) :: cellMeasure = 0.0_DFP
+  !! area (2D) or volume (3D) of the cell, used for example by the
+  !! interior penalty parameter
+  TYPE(QuadraturePoint_) :: facetQuad
+  !! quadrature points of the face in facet coordinates
+  TYPE(ElemShapeData_) :: facetElemsd
+  !! facet shape data of the solution: js, ws, thickness, outward normal
+  TYPE(ElemShapeData_) :: geoFacetElemsd
+  !! facet shape data of the geometry
+END TYPE FaceFEWorkData_
 
 !----------------------------------------------------------------------------
 !                                                              Meshquality_
