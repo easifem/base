@@ -29,7 +29,7 @@ CONTAINS
 !                                                               GetHminHmax
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax1
+MODULE PROCEDURE obj_GetHminHmax1
 INTEGER(I4B) :: ii, nips, nsd, xidim
 REAL(DFP), ALLOCATABLE :: w(:)
 !! w: eigenvalues of TRANSPOSE(J) * J, shape (xidim)
@@ -58,13 +58,13 @@ DO ii = 1, nips
 END DO
 
 IF (ALLOCATED(w)) DEALLOCATE (w)
-END PROCEDURE elemsd_GetHminHmax1
+END PROCEDURE obj_GetHminHmax1
 
 !----------------------------------------------------------------------------
 !                                                               GetHminHmax
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax2
+MODULE PROCEDURE obj_GetHminHmax2
 INTEGER(I4B) :: ii, nips, nsd
 REAL(DFP), ALLOCATABLE :: w(:)
 !! eigenvalues of G(1:nsd, 1:nsd, ii)
@@ -85,13 +85,13 @@ DO ii = 1, nips
 END DO
 
 IF (ALLOCATED(w)) DEALLOCATE (w)
-END PROCEDURE elemsd_GetHminHmax2
+END PROCEDURE obj_GetHminHmax2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax3
+MODULE PROCEDURE obj_GetHminHmax3
 REAL(DFP), ALLOCATABLE :: hmax0(:), hmin0(:)
 
 CALL GetHminHmax(obj=obj, hmax=hmax0, hmin=hmin0)
@@ -100,13 +100,13 @@ hmax = QuadratureVariable(hmax0, TypeFEVariableScalar, &
                           TypeFEVariableSpace)
 hmin = QuadratureVariable(hmin0, TypeFEVariableScalar, &
                           TypeFEVariableSpace)
-END PROCEDURE elemsd_GetHminHmax3
+END PROCEDURE obj_GetHminHmax3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax6
+MODULE PROCEDURE obj_GetHminHmax6
 REAL(DFP), ALLOCATABLE :: hmax0(:), hmin0(:)
 
 CALL GetHminHmax(obj=obj, hmax=hmax0, hmin=hmin0, G=G)
@@ -115,13 +115,13 @@ hmax = QuadratureVariable(hmax0, TypeFEVariableScalar, &
                           TypeFEVariableSpace)
 hmin = QuadratureVariable(hmin0, TypeFEVariableScalar, &
                           TypeFEVariableSpace)
-END PROCEDURE elemsd_GetHminHmax6
+END PROCEDURE obj_GetHminHmax6
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax4
+MODULE PROCEDURE obj_GetHminHmax4
 INTEGER(I4B) :: ii, nips, nipt
 REAL(DFP), ALLOCATABLE :: hmax0(:), hmin0(:)
 
@@ -139,13 +139,13 @@ END DO
 
 IF (ALLOCATED(hmax0)) DEALLOCATE (hmax0)
 IF (ALLOCATED(hmin0)) DEALLOCATE (hmin0)
-END PROCEDURE elemsd_GetHminHmax4
+END PROCEDURE obj_GetHminHmax4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax7
+MODULE PROCEDURE obj_GetHminHmax7
 INTEGER(I4B) :: ii, nips, nipt
 REAL(DFP), ALLOCATABLE :: hmax0(:), hmin0(:)
 
@@ -163,13 +163,13 @@ END DO
 
 IF (ALLOCATED(hmax0)) DEALLOCATE (hmax0)
 IF (ALLOCATED(hmin0)) DEALLOCATE (hmin0)
-END PROCEDURE elemsd_GetHminHmax7
+END PROCEDURE obj_GetHminHmax7
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax5
+MODULE PROCEDURE obj_GetHminHmax5
 REAL(DFP), ALLOCATABLE :: hmax0(:, :), hmin0(:, :)
 
 CALL GetHminHmax(obj=obj, hmax=hmax0, hmin=hmin0)
@@ -182,13 +182,13 @@ hmax = QuadratureVariable(hmax0, TypeFEVariableScalar, &
 
 IF (ALLOCATED(hmax0)) DEALLOCATE (hmax0)
 IF (ALLOCATED(hmin0)) DEALLOCATE (hmin0)
-END PROCEDURE elemsd_GetHminHmax5
+END PROCEDURE obj_GetHminHmax5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHminHmax8
+MODULE PROCEDURE obj_GetHminHmax8
 REAL(DFP), ALLOCATABLE :: hmax0(:, :), hmin0(:, :)
 
 CALL GetHminHmax(obj=obj, hmax=hmax0, hmin=hmin0, G=G)
@@ -201,7 +201,7 @@ hmax = QuadratureVariable(hmax0, TypeFEVariableScalar, &
 
 IF (ALLOCATED(hmax0)) DEALLOCATE (hmax0)
 IF (ALLOCATED(hmin0)) DEALLOCATE (hmin0)
-END PROCEDURE elemsd_GetHminHmax8
+END PROCEDURE obj_GetHminHmax8
 
 !----------------------------------------------------------------------------
 !

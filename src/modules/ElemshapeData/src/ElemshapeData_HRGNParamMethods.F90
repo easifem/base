@@ -48,7 +48,7 @@ PUBLIC :: GetHRGNParam
 !   $$ h = 2 \left( \sum_I | \mathbf{r} \cdot \nabla N_I | \right)^{-1} $$
 !
 ! If `s` is zero, `h` is the minimum element size `hmin` instead,
-! see [[elemsd_GetHminHmax1]].
+! see [[obj_GetHminHmax1]].
 !
 ! @note
 ! `val` must hold nodal values. For other values, `r` is not valid.
