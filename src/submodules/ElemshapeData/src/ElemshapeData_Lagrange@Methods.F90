@@ -41,7 +41,7 @@ CONTAINS
 !                                             ElemshapeData_InitiateLagrange
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE LagrangeElemShapeData1
+MODULE PROCEDURE obj_LagrangeElemShapeData1
 REAL(DFP), ALLOCATABLE :: xij(:, :), coeff0(:, :), temp(:, :, :), &
                           points(:, :)
 INTEGER(I4B) :: ipType0, basisType0, nips, nns, indx(3), ii, jj
@@ -56,7 +56,7 @@ nns = LagrangeDOF(order=order, elemType=elemType)
 #ifdef DEBUG_VER
 IF (nns .EQ. 0) THEN
   CALL ErrorMsg(msg="LagrangeDOF returned zero DOF", &
-                routine="LagrangeElemShapeData1()", &
+                routine="obj_LagrangeElemShapeData1()", &
                 file=__FILE__, line=__LINE__, unitno=stderr)
   STOP
 END IF
@@ -64,7 +64,7 @@ END IF
 IF (PRESENT(coeff)) THEN
   IF (SIZE(coeff, 1) .LT. nns .OR. SIZE(coeff, 2) .LT. nns) THEN
     CALL ErrorMsg(msg="coeff must have at least nns rows and columns", &
-                  routine="LagrangeElemShapeData1()", &
+                  routine="obj_LagrangeElemShapeData1()", &
                   file=__FILE__, line=__LINE__, unitno=stderr)
     STOP
   END IF
@@ -147,13 +147,13 @@ IF (ALLOCATED(xij)) DEALLOCATE (xij)
 IF (ALLOCATED(points)) DEALLOCATE (points)
 IF (ALLOCATED(coeff0)) DEALLOCATE (coeff0)
 
-END PROCEDURE LagrangeElemShapeData1
+END PROCEDURE obj_LagrangeElemShapeData1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE LagrangeElemShapeData2
+MODULE PROCEDURE obj_LagrangeElemShapeData2
 CALL LagrangeElemShapeData(obj=obj, quad=quad, nsd=refelem%nsd, &
                            xidim=refelem%xidimension, elemType=refelem%name, &
                            refelemCoord=refelem%xij, &
@@ -162,25 +162,25 @@ CALL LagrangeElemShapeData(obj=obj, quad=quad, nsd=refelem%nsd, &
                            basisType=basisType, coeff=coeff, &
                            firstCall=firstCall, &
                            alpha=alpha, beta=beta, lambda=lambda)
-END PROCEDURE LagrangeElemShapeData2
+END PROCEDURE obj_LagrangeElemShapeData2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE LagrangeElemShapeData3
+MODULE PROCEDURE obj_LagrangeElemShapeData3
 CALL LagrangeElemShapeData(obj=obj, quad=quad, refelem=refelem, &
                            order=order, ipType=ipType, &
                            basisType=basisType, coeff=coeff, &
                            firstCall=firstCall, alpha=alpha, &
                            beta=beta, lambda=lambda)
-END PROCEDURE LagrangeElemShapeData3
+END PROCEDURE obj_LagrangeElemShapeData3
 
 !----------------------------------------------------------------------------
 !                                                 LagrangeFacetElemShapeData
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE LagrangeFacetElemShapeData1
+MODULE PROCEDURE obj_LagrangeFacetElemShapeData1
 INTEGER(I4B) :: faceElemType, faceXidim, tFaceNodes, nrow, ncol
 REAL(DFP) :: faceRefelemCoord(3, 8)
 
@@ -207,6 +207,6 @@ CALL LagrangeElemShapeData(obj=facetElemsd, quad=facetQuad, &
                            domainName=domainName, order=order, &
                            ipType=ipType, basisType=basisType, &
                            alpha=alpha, beta=beta, lambda=lambda)
-END PROCEDURE LagrangeFacetElemShapeData1
+END PROCEDURE obj_LagrangeFacetElemShapeData1
 
 END SUBMODULE Methods

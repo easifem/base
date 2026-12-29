@@ -78,10 +78,10 @@ PUBLIC :: Initiate
 ! - [test 4](|base|ElemshapeData/examples/LagrangeElemShapeData_test_4.F90)
 ! oversized and undersized `coeff`
 !
-! See also: [[LagrangeElemShapeData2]], [[LagrangeFacetElemShapeData]]
+! See also: [[obj_LagrangeElemShapeData2]], [[LagrangeFacetElemShapeData]]
 
 INTERFACE LagrangeElemShapeData
-  MODULE SUBROUTINE LagrangeElemShapeData1(obj, quad, nsd, xidim, &
+  MODULE SUBROUTINE obj_LagrangeElemShapeData1(obj, quad, nsd, xidim, &
                                            elemType, refelemCoord, &
                                            domainName, order, ipType, &
                                            basisType, coeff, firstCall, &
@@ -120,7 +120,7 @@ INTERFACE LagrangeElemShapeData
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultra-spherical parameter
-  END SUBROUTINE LagrangeElemShapeData1
+  END SUBROUTINE obj_LagrangeElemShapeData1
 END INTERFACE LagrangeElemShapeData
 
 !----------------------------------------------------------------------------
@@ -131,7 +131,7 @@ END INTERFACE LagrangeElemShapeData
 ! date: 2023-08-16
 ! summary: Lagrange shape data from a reference element
 !
-! Computes Lagrange shape data like [[LagrangeElemShapeData1]].
+! Computes Lagrange shape data like [[obj_LagrangeElemShapeData1]].
 ! It takes `nsd`, `xidim`, `elemType`, `refelemCoord` and
 ! `domainName` from `refelem`.
 !
@@ -140,10 +140,10 @@ END INTERFACE LagrangeElemShapeData
 ! - [test 1](|base|ElemshapeData/examples/LagrangeElemShapeData_test_1.F90)
 ! fourth block, from `ReferenceLine`
 !
-! See also: [[LagrangeElemShapeData1]]
+! See also: [[obj_LagrangeElemShapeData1]]
 
 INTERFACE LagrangeElemShapeData
-  MODULE SUBROUTINE LagrangeElemShapeData2(obj, quad, refelem, order, &
+  MODULE SUBROUTINE obj_LagrangeElemShapeData2(obj, quad, refelem, order, &
                                            ipType, basisType, coeff, &
                                            firstCall, alpha, beta, lambda)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
@@ -172,7 +172,7 @@ INTERFACE LagrangeElemShapeData
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultra-spherical parameter
-  END SUBROUTINE LagrangeElemShapeData2
+  END SUBROUTINE obj_LagrangeElemShapeData2
 END INTERFACE LagrangeElemShapeData
 
 !----------------------------------------------------------------------------
@@ -183,7 +183,7 @@ END INTERFACE LagrangeElemShapeData
 ! date: 2023-08-16
 ! summary: Lagrange shape data for H1 continuity
 !
-! Computes Lagrange shape data like [[LagrangeElemShapeData2]].
+! Computes Lagrange shape data like [[obj_LagrangeElemShapeData2]].
 ! The generic `Initiate` calls it when `baseContinuity` is `TypeH1`
 ! and `baseInterpolation` is `TypeLagrangeInterpolation`.
 !
@@ -192,10 +192,10 @@ END INTERFACE LagrangeElemShapeData
 ! - [test 1](|base|ElemshapeData/examples/LagrangeElemShapeData_test_1.F90)
 ! fourth block, with `Initiate`
 !
-! See also: [[LagrangeElemShapeData2]]
+! See also: [[obj_LagrangeElemShapeData2]]
 
 INTERFACE LagrangeElemShapeData
-  MODULE SUBROUTINE LagrangeElemShapeData3( &
+  MODULE SUBROUTINE obj_LagrangeElemShapeData3( &
     obj, quad, refelem, baseContinuity, baseInterpolation, order, ipType, &
     basisType, coeff, firstCall, alpha, beta, lambda)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
@@ -228,11 +228,11 @@ INTERFACE LagrangeElemShapeData
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultra-spherical parameter
-  END SUBROUTINE LagrangeElemShapeData3
+  END SUBROUTINE obj_LagrangeElemShapeData3
 END INTERFACE LagrangeElemShapeData
 
 INTERFACE Initiate
-  MODULE PROCEDURE LagrangeElemShapeData3
+  MODULE PROCEDURE obj_LagrangeElemShapeData3
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -245,7 +245,7 @@ END INTERFACE Initiate
 !
 ! Computes the shape data of a cell and of one of its facets.
 !
-! 1. Computes the cell data in `obj` like [[LagrangeElemShapeData1]].
+! 1. Computes the cell data in `obj` like [[obj_LagrangeElemShapeData1]].
 ! 2. Computes the data of facet `localFaceNumber` in `facetElemsd`,
 !    at the quadrature points `facetQuad`.
 !
@@ -264,10 +264,10 @@ END INTERFACE Initiate
 ! - [test 2](|base|ElemshapeData/examples/LagrangeFacetElemShapeData_test_2.F90)
 ! hexahedron and one quadrangle face
 !
-! See also: [[LagrangeElemShapeData1]]
+! See also: [[obj_LagrangeElemShapeData1]]
 
 INTERFACE LagrangeFacetElemShapeData
-  MODULE SUBROUTINE LagrangeFacetElemShapeData1( &
+  MODULE SUBROUTINE obj_LagrangeFacetElemShapeData1( &
     obj, facetElemsd, quad, facetQuad, localFaceNumber, nsd, xidim, &
     elemType, refelemCoord, domainName, order, ipType, basisType, coeff, &
     firstCall, alpha, beta, lambda)
@@ -311,7 +311,11 @@ INTERFACE LagrangeFacetElemShapeData
     !! Jacobi parameter
     REAL(DFP), OPTIONAL, INTENT(IN) :: lambda
     !! Ultra-spherical parameter
-  END SUBROUTINE LagrangeFacetElemShapeData1
+  END SUBROUTINE obj_LagrangeFacetElemShapeData1
 END INTERFACE LagrangeFacetElemShapeData
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE ElemshapeData_Lagrange

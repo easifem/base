@@ -104,7 +104,7 @@ END INTERFACE Initiate
 ! The letter case of the names does not matter.
 !
 ! The routine supports `"H1"` with `"LAGRANGE"` only.
-! It then calls [[LagrangeElemShapeData2]] with the order of `refelem`.
+! It then calls [[obj_LagrangeElemShapeData2]] with the order of `refelem`.
 ! The first four letters of `interpolType` select the family.
 !
 ! @warning
@@ -122,7 +122,7 @@ END INTERFACE Initiate
 !
 ! - [test 5](|base|ElemshapeData/examples/Initiate_test_5.F90)
 !
-! See also: [[LagrangeElemShapeData2]], [[LagrangeElemShapeData3]],
+! See also: [[obj_LagrangeElemShapeData2]], [[obj_LagrangeElemShapeData3]],
 ! [[obj_HierarchicalElemShapeData3]]
 
 INTERFACE Initiate
