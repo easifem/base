@@ -59,7 +59,7 @@ LOGICAL(LGT) :: isok
 nrow = test%nns
 ncol = trial%nns
 opt0 = Input(default=math%one_i, option=opt)
-ans(1:nrow * opt0, 1:ncol * opt0) = 0.0
+ans(1:nrow * opt0, 1:ncol * opt0) = math%zero
 
 DO ips = 1, trial%nips
   realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
