@@ -30,10 +30,10 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                   OrthogonalElemShapeData1
+!                                                 obj_OrthogonalElemShapeData1
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OrthogonalElemShapeData1
+MODULE PROCEDURE obj_OrthogonalElemShapeData1
 REAL(DFP), ALLOCATABLE :: points(:, :), temp(:, :, :)
 INTEGER(I4B) :: nips, nns, ii, jj, kk
 
@@ -71,30 +71,30 @@ CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:kk), i1=2, i2=3, i3=1)
 ! CALL SWAP_(a=obj%dNdXi, b=temp(1:ii, 1:jj, 1:jj), i1=3, i2=1, i3=2)
 
 DEALLOCATE (points, temp)
-END PROCEDURE OrthogonalElemShapeData1
+END PROCEDURE obj_OrthogonalElemShapeData1
 
 !----------------------------------------------------------------------------
-!                                                  OrthogonalElemShapeData2
+!                                                 obj_OrthogonalElemShapeData2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OrthogonalElemShapeData2
-CALL OrthogonalElemShapeData1(obj=obj, quad=quad, nsd=refelem%nsd, &
+MODULE PROCEDURE obj_OrthogonalElemShapeData2
+CALL obj_OrthogonalElemShapeData1(obj=obj, quad=quad, nsd=refelem%nsd, &
                               xidim=refelem%xidimension, &
                               elemType=refelem%name, &
                               refelemCoord=refelem%xij, &
                               domainName=refelem%domainName, order=order, &
                               basisType=basisType, &
                               alpha=alpha, beta=beta, lambda=lambda)
-END PROCEDURE OrthogonalElemShapeData2
+END PROCEDURE obj_OrthogonalElemShapeData2
 
 !----------------------------------------------------------------------------
-!                                                  OrthogonalElemShapeData3
+!                                                 obj_OrthogonalElemShapeData3
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE OrthogonalElemShapeData3
-CALL OrthogonalElemShapeData2(obj=obj, quad=quad, refelem=refelem, &
+MODULE PROCEDURE obj_OrthogonalElemShapeData3
+CALL obj_OrthogonalElemShapeData2(obj=obj, quad=quad, refelem=refelem, &
                               order=order, basisType=basisType, alpha=alpha, &
                               beta=beta, lambda=lambda)
-END PROCEDURE OrthogonalElemShapeData3
+END PROCEDURE obj_OrthogonalElemShapeData3
 
 END SUBMODULE Methods
