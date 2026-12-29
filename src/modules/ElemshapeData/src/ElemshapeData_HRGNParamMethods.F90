@@ -39,7 +39,7 @@ PUBLIC :: GetHRGNParam
 !
 ! At each quadrature point, the routine:
 !
-! 1. computes a unit normal `r` from `val`, see [[GetUnitNormal_3]];
+! 1. computes a unit normal `r` from `val`, see [[obj_GetUnitNormal3]];
 ! 2. projects the shape function gradients on `r`;
 ! 3. sets `h = 2 / s`, where `s` is the sum of the absolute values
 !    of the projections.
