@@ -29,61 +29,61 @@ CONTAINS
 !                                                               SetThickness
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetThickness
+MODULE PROCEDURE obj_SetThickness1
 INTEGER(I4B) :: valNNS
 
 valNNS = MIN(SIZE(val), SIZE(N, 1))
 obj%thickness(1:obj%nips) = MATMUL(val(1:valNNS), &
                                    N(1:valNNS, 1:obj%nips))
-END PROCEDURE elemsd_SetThickness
+END PROCEDURE obj_SetThickness1
 
 !----------------------------------------------------------------------------
 !                                                               SetThickness
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stsd_SetThickness
+MODULE PROCEDURE obj_SetThickness2
 INTEGER(I4B) :: valNNT
 
 valNNT = MIN(SIZE(val, 2), SIZE(T))
 CALL SetThickness(obj=obj, val=MATMUL(val(:, 1:valNNT), T(1:valNNT)), N=N)
-END PROCEDURE stsd_SetThickness
+END PROCEDURE obj_SetThickness2
 
 !----------------------------------------------------------------------------
 !                                                        SetBarycentricCoord
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetBarycentricCoord
+MODULE PROCEDURE obj_SetBarycentricCoord1
 INTEGER(I4B) :: valNNS
 
 valNNS = MIN(SIZE(val, 2), SIZE(N, 1))
 obj%coord(1:obj%nsd, 1:obj%nips) = MATMUL(val(1:obj%nsd, 1:valNNS), &
                                           N(1:valNNS, 1:obj%nips))
-END PROCEDURE elemsd_SetBarycentricCoord
+END PROCEDURE obj_SetBarycentricCoord1
 
 !----------------------------------------------------------------------------
 !                                                        SetBarycentricCoord
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stsd_SetBarycentricCoord
+MODULE PROCEDURE obj_SetBarycentricCoord2
 ! TODO: Improve this function by removing the temporary variable
 ! It is better to store a temporary variable in obj itself
 CALL SetBarycentricCoord(obj=obj, val=MyMatmul(val, T), N=N)
-END PROCEDURE stsd_SetBarycentricCoord
+END PROCEDURE obj_SetBarycentricCoord2
 
 !----------------------------------------------------------------------------
 !                                                                      SetJs
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetJs
+MODULE PROCEDURE obj_SetJs1
 CALL SetJs(js=obj%js, jacobian=obj%jacobian, nsd=obj%nsd, xidim=obj%xidim, &
            nips=obj%nips)
-END PROCEDURE elemsd_SetJs
+END PROCEDURE obj_SetJs1
 
 !----------------------------------------------------------------------------
-!                                                             elemsd_SetJs2
+!                                                             obj_SetJs2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetJs2
+MODULE PROCEDURE obj_SetJs2
 ! Define internal variable
 INTEGER(I4B) :: ips, caseid
 
@@ -129,22 +129,22 @@ CASE (3)
 CASE DEFAULT
 
 END SELECT
-END PROCEDURE elemsd_SetJs2
+END PROCEDURE obj_SetJs2
 
 !----------------------------------------------------------------------------
 !                                                                  SetdNdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetdNdXt
+MODULE PROCEDURE obj_SetdNdXt1
 CALL SetdNdXt(obj%dNdXt, obj%dNdXi, obj%jacobian, obj%xidim, obj%nsd, &
               obj%nips, obj%nns)
-END PROCEDURE elemsd_SetdNdXt
+END PROCEDURE obj_SetdNdXt1
 
 !----------------------------------------------------------------------------
 !                                                                  SetdNdXt2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetdNdXt2
+MODULE PROCEDURE obj_SetdNdXt2
 INTEGER(I4B) :: ips
 REAL(DFP) :: invJacobian(3, 3)
 LOGICAL(LGT) :: abool
@@ -162,13 +162,13 @@ DO ips = 1, nips
   dNdXt(1:nns, 1:nsd, ips) = MATMUL(dNdXi(1:nns, 1:nsd, ips), &
                                     invJacobian(1:nsd, 1:nsd))
 END DO
-END PROCEDURE elemsd_SetdNdXt2
+END PROCEDURE obj_SetdNdXt2
 
 !----------------------------------------------------------------------------
 !                                                               SetJacobian
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetJacobian
+MODULE PROCEDURE obj_SetJacobian1
 INTEGER(I4B) :: valNNS, minNNS, ips
 
 valNNS = SIZE(val, 2)
@@ -180,23 +180,23 @@ DO ips = 1, obj%nips
                                               dNdXi(1:minNNS, &
                                                     1:obj%xidim, ips))
 END DO
-END PROCEDURE elemsd_SetJacobian
+END PROCEDURE obj_SetJacobian1
 
 !----------------------------------------------------------------------------
 !                                                                 SetJacobian
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stsd_SetJacobian
+MODULE PROCEDURE obj_SetJacobian2
 obj%jacobian(1:obj%nsd, 1:obj%xidim, 1:obj%nips) = &
   MyMatmul(MyMatmul(val(1:obj%nsd, :, :), T), &
            dNdXi(:, 1:obj%xidim, 1:obj%nips))
-END PROCEDURE stsd_SetJacobian
+END PROCEDURE obj_SetJacobian2
 
 !----------------------------------------------------------------------------
 !                                                                 SetdNTdt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stsd_SetdNTdt
+MODULE PROCEDURE obj_SetdNTdt
 REAL(DFP), ALLOCATABLE :: v(:, :), mat2(:, :)
 REAL(DFP) :: areal
 
@@ -231,13 +231,13 @@ END DO
 
 DEALLOCATE (v, mat2)
 
-END PROCEDURE stsd_SetdNTdt
+END PROCEDURE obj_SetdNTdt
 
 !----------------------------------------------------------------------------
 !                                                                 SetdNTdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stsd_SetdNTdXt
+MODULE PROCEDURE obj_SetdNTdXt
 REAL(DFP) :: Q(3, 3), temp(obj%nns, obj%nsd)
 INTEGER(I4B) :: ip, j
 
@@ -264,28 +264,28 @@ DO ip = 1, obj%nips
 
 END DO
 
-END PROCEDURE stsd_SetdNTdXt
+END PROCEDURE obj_SetdNTdXt
 
 !----------------------------------------------------------------------------
 !                                                                   SetValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_Set1
+MODULE PROCEDURE obj_Set1
 CALL SetJacobian(obj=obj, val=val, dNdXi=dNdXi)
 CALL SetJs(obj=obj)
 CALL SetdNdXt(obj=obj)
 CALL SetBarycentricCoord(obj=obj, val=val, N=N)
-END PROCEDURE elemsd_Set1
+END PROCEDURE obj_Set1
 
 !----------------------------------------------------------------------------
 !                                                                   SetValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_Set2
+MODULE PROCEDURE obj_Set2
 REAL(DFP) :: outward(3), tangent(3)
 INTEGER(I4B) :: ips, nsd, minNNS
 
-CALL elemsd_Set1(obj=cellobj, val=cellval, N=cellN, dNdXi=celldNdXi)
+CALL obj_Set1(obj=cellobj, val=cellval, N=cellN, dNdXi=celldNdXi)
 
 CALL SetJacobian(obj=facetobj, val=facetval, dNdXi=facetdNdXi)
 CALL SetJs(obj=facetobj)
@@ -323,13 +323,13 @@ cellobj%normal(1:cellobj%nsd, 1:cellobj%nips) = &
 
 cellobj%Js(1:cellobj%nips) = facetobj%Js(1:facetobj%nips)
 cellobj%Ws(1:cellobj%nips) = facetobj%Ws(1:facetobj%nips)
-END PROCEDURE elemsd_Set2
+END PROCEDURE obj_Set2
 
 !----------------------------------------------------------------------------
 !                                                                   SetValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_Set3
+MODULE PROCEDURE obj_Set3
 CALL Set( &
   facetobj=masterFacetObj, cellobj=masterCellObj, cellVal=masterCellVal, &
   cellN=masterCellN, celldNdXi=masterCelldNdXi, facetN=masterFacetN, &
@@ -339,26 +339,26 @@ CALL Set( &
   facetobj=slaveFacetObj, cellobj=slaveCellObj, cellVal=slaveCellVal, &
   cellN=slaveCellN, celldNdXi=slaveCelldNdXi, facetN=slaveFacetN, &
   facetdNdXi=slaveFacetdNdXi, facetVal=slaveFacetVal)
-END PROCEDURE elemsd_Set3
+END PROCEDURE obj_Set3
 
 !----------------------------------------------------------------------------
 !                                                                   SetValue
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE stelemsd_Set1
+MODULE PROCEDURE obj_Set4
 CALL SetJacobian(obj=obj, val=val, dNdXi=dNdXi, T=T)
 CALL SetJs(obj=obj)
 CALL SetdNdXt(obj=obj)
 CALL SetBarycentricCoord(obj=obj, val=val, N=N, T=T)
 CALL SetdNTdXt(obj=obj)
 CALL SetdNTdt(obj=obj, val=val)
-END PROCEDURE stelemsd_Set1
+END PROCEDURE obj_Set4
 
 !----------------------------------------------------------------------------
 !                                                                 SetNormal
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_SetNormal
+MODULE PROCEDURE obj_SetNormal
 REAL(DFP) :: vec(3, 3)
 INTEGER(I4B) :: i, xidim, nsd
 
@@ -376,7 +376,7 @@ DO i = 1, obj%nips
     VectorProduct(vec(:, 1), vec(:, 2)) / obj%js(i)
 
 END DO
-END PROCEDURE elemsd_SetNormal
+END PROCEDURE obj_SetNormal
 
 !----------------------------------------------------------------------------
 !
