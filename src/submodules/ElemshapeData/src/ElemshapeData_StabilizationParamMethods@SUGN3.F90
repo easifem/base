@@ -30,7 +30,7 @@ CONTAINS
 !                                                              getSUGN3Param
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_1
+MODULE PROCEDURE obj_GetSUGN3Param1
 REAL(DFP), ALLOCATABLE :: h0(:), nubar(:)
 INTEGER(I4B) :: ii
 
@@ -51,13 +51,13 @@ tau = QuadratureVariable(h0, TypeFEVariableScalar, &
                          TypeFEVariableSpace)
 
 DEALLOCATE (h0, nubar)
-END PROCEDURE elemsd_GetSUGN3Param_1
+END PROCEDURE obj_GetSUGN3Param1
 
 !----------------------------------------------------------------------------
 !                                                             getSUGN3Param
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_2
+MODULE PROCEDURE obj_GetSUGN3Param2
 INTEGER(I4B) :: ii
 REAL(DFP), ALLOCATABLE :: h0(:, :), nubar(:, :)
 
@@ -80,13 +80,13 @@ tau = QuadratureVariable(h0, TypeFEVariableScalar, &
 
 IF (ALLOCATED(h0)) DEALLOCATE (h0)
 IF (ALLOCATED(nubar)) DEALLOCATE (nubar)
-END PROCEDURE elemsd_GetSUGN3Param_2
+END PROCEDURE obj_GetSUGN3Param2
 
 !----------------------------------------------------------------------------
 !                                                              getSUGN3Param
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_3
+MODULE PROCEDURE obj_GetSUGN3Param3
 REAL(DFP), ALLOCATABLE :: h0(:)
 INTEGER(I4B) :: ii
 
@@ -105,13 +105,13 @@ tau = QuadratureVariable(h0, TypeFEVariableScalar, &
                          TypeFEVariableSpace)
 
 DEALLOCATE (h0)
-END PROCEDURE elemsd_GetSUGN3Param_3
+END PROCEDURE obj_GetSUGN3Param3
 
 !----------------------------------------------------------------------------
 !                                                             getSUGN3Param
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_4
+MODULE PROCEDURE obj_GetSUGN3Param4
 INTEGER(I4B) :: ii
 REAL(DFP), ALLOCATABLE :: h0(:, :)
 
@@ -131,7 +131,7 @@ tau = QuadratureVariable(h0, TypeFEVariableScalar, &
                          TypeFEVariableSpaceTime)
 
 IF (ALLOCATED(h0)) DEALLOCATE (h0)
-END PROCEDURE elemsd_GetSUGN3Param_4
+END PROCEDURE obj_GetSUGN3Param4
 
 !----------------------------------------------------------------------------
 !

@@ -39,7 +39,7 @@ CONTAINS
 !                                                               getSUPGParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getSUPGParam_a(obj, tau, c, val, nu, k, &
+PURE SUBROUTINE obj_SUPGSpaceFEVar(obj, tau, c, val, nu, k, &
                                       phi, dt, opt)
   CLASS(ElemshapeData_), INTENT(IN) :: obj
   !! element shape data
@@ -139,13 +139,13 @@ PURE SUBROUTINE elemsd_getSUPGParam_a(obj, tau, c, val, nu, k, &
   IF (ALLOCATED(kbar)) DEALLOCATE (kbar)
   IF (ALLOCATED(phibar)) DEALLOCATE (phibar)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getSUPGParam_a
+END SUBROUTINE obj_SUPGSpaceFEVar
 
 !----------------------------------------------------------------------------
 !                                                              getSUPGParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getSUPGParam_b(obj, tau, c, val, nu, k, &
+PURE SUBROUTINE obj_SUPGSpaceTimeFEVar(obj, tau, c, val, nu, k, &
                                       phi, dt, opt, timeIndx)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
   !! time quadrature index; absent selects the first column
@@ -250,30 +250,30 @@ PURE SUBROUTINE elemsd_getSUPGParam_b(obj, tau, c, val, nu, k, &
   IF (ALLOCATED(kbar)) DEALLOCATE (kbar)
   IF (ALLOCATED(phibar)) DEALLOCATE (phibar)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getSUPGParam_b
+END SUBROUTINE obj_SUPGSpaceTimeFEVar
 
 !----------------------------------------------------------------------------
 !                                                               getSUPGParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getSUPGParam1
+MODULE PROCEDURE obj_GetSUPGParam1
 SELECT TYPE (obj)
 TYPE IS (ElemshapeData_)
-  CALL elemsd_getSUPGParam_a(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceFEVar(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt)
 
 CLASS IS (STElemshapeData_)
-  CALL elemsd_getSUPGParam_b(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceTimeFEVar(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt)
 
 END SELECT
-END PROCEDURE elemsd_getSUPGParam1
+END PROCEDURE obj_GetSUPGParam1
 
 !----------------------------------------------------------------------------
 !                                                             GetSUPGParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUPGParam2
+MODULE PROCEDURE obj_GetSUPGParam2
 INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: ans(:, :)
 TYPE(FEVariable_) :: a
@@ -283,7 +283,7 @@ nips = obj(1)%nips
 CALL Reallocate(ans, nips, SIZE(obj))
 
 DO ii = 1, SIZE(obj)
-  CALL elemsd_getSUPGParam_b(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceTimeFEVar(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt, timeIndx=ii)
 
   ans(1:nips, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
@@ -294,13 +294,13 @@ tau = QuadratureVariable(ans, TypeFEVariableScalar, &
 
 CALL DEALLOCATE (a)
 DEALLOCATE (ans)
-END PROCEDURE elemsd_GetSUPGParam2
+END PROCEDURE obj_GetSUPGParam2
 
 !----------------------------------------------------------------------------
 !                                                               GetSUPGParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getSUPGParam_c(obj, tau, c, val, nu, k, &
+PURE SUBROUTINE obj_SUPGSpaceReal(obj, tau, c, val, nu, k, &
                                       phi, dt, opt)
   CLASS(ElemshapeData_), INTENT(IN) :: obj
   !! element shape data
@@ -387,13 +387,13 @@ PURE SUBROUTINE elemsd_getSUPGParam_c(obj, tau, c, val, nu, k, &
   !! cleanup
   DEALLOCATE (p, r, q, ans)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getSUPGParam_c
+END SUBROUTINE obj_SUPGSpaceReal
 
 !----------------------------------------------------------------------------
 !                                                               GetSUPGParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getSUPGParam_d(obj, tau, c, val, nu, k, &
+PURE SUBROUTINE obj_SUPGSpaceTimeReal(obj, tau, c, val, nu, k, &
                                       phi, dt, opt, timeIndx)
   INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
   !! time quadrature index; absent selects the first column
@@ -478,29 +478,29 @@ PURE SUBROUTINE elemsd_getSUPGParam_d(obj, tau, c, val, nu, k, &
   !! cleanup
   DEALLOCATE (p, r, q, ans)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getSUPGParam_d
+END SUBROUTINE obj_SUPGSpaceTimeReal
 
 !----------------------------------------------------------------------------
 !                                                               GetSUPGParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getSUPGParam3
+MODULE PROCEDURE obj_GetSUPGParam3
 SELECT TYPE (obj)
 TYPE IS (ElemshapeData_)
-  CALL elemsd_getSUPGParam_c(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceReal(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt)
 
 CLASS IS (STElemshapeData_)
-  CALL elemsd_getSUPGParam_d(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceTimeReal(obj=obj, tau=tau, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt)
 END SELECT
-END PROCEDURE elemsd_getSUPGParam3
+END PROCEDURE obj_GetSUPGParam3
 
 !----------------------------------------------------------------------------
 !                                                               GetSUPGParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUPGParam4
+MODULE PROCEDURE obj_GetSUPGParam4
 INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: ans(:, :)
 TYPE(FEVariable_) :: a
@@ -510,7 +510,7 @@ nips = obj(1)%nips
 CALL Reallocate(ans, nips, SIZE(obj))
 
 DO ii = 1, SIZE(obj)
-  CALL elemsd_getSUPGParam_d(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
+  CALL obj_SUPGSpaceTimeReal(obj=obj(ii), tau=a, c=c, val=val, nu=nu, k=k, &
                              phi=phi, dt=dt, opt=opt, timeIndx=ii)
   ans(1:nips, ii) = Get(a, TypeFEVariableScalar, TypeFEVariableSpace)
 END DO
@@ -520,7 +520,7 @@ tau = QuadratureVariable(ans, TypeFEVariableScalar, &
 
 CALL DEALLOCATE (a)
 DEALLOCATE (ans)
-END PROCEDURE elemsd_GetSUPGParam4
+END PROCEDURE obj_GetSUPGParam4
 
 !----------------------------------------------------------------------------
 !
