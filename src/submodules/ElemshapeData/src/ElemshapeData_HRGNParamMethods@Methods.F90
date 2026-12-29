@@ -35,7 +35,7 @@ CONTAINS
 !                                                               getHRGNParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getHRGNParam_a(obj, h, val, opt)
+PURE SUBROUTINE obj_GetHRGNParamSpaceHelper(obj, h, val, opt)
   CLASS(ElemshapeData_), INTENT(IN) :: obj
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: h(:)
   TYPE(FEVariable_), INTENT(IN) :: val
@@ -96,13 +96,13 @@ PURE SUBROUTINE elemsd_getHRGNParam_a(obj, h, val, opt)
   IF (ALLOCATED(hmin)) DEALLOCATE (hmin)
   IF (ALLOCATED(hmax)) DEALLOCATE (hmax)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getHRGNParam_a
+END SUBROUTINE obj_GetHRGNParamSpaceHelper
 
 !----------------------------------------------------------------------------
 !                                                              getHRGNParam
 !----------------------------------------------------------------------------
 
-PURE SUBROUTINE elemsd_getHRGNParam_b(obj, h, val, opt)
+PURE SUBROUTINE obj_GetHRGNParamSpaceTimeHelper(obj, h, val, opt)
   CLASS(STElemshapeData_), INTENT(IN) :: obj
   REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: h(:)
   TYPE(FEVariable_), INTENT(IN) :: val
@@ -164,42 +164,42 @@ PURE SUBROUTINE elemsd_getHRGNParam_b(obj, h, val, opt)
   IF (ALLOCATED(hmin)) DEALLOCATE (hmin)
   IF (ALLOCATED(hmax)) DEALLOCATE (hmax)
   CALL DEALLOCATE (rvar)
-END SUBROUTINE elemsd_getHRGNParam_b
+END SUBROUTINE obj_GetHRGNParamSpaceTimeHelper
 
 !----------------------------------------------------------------------------
 !                                                               getHRGNParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRGNParam1
+MODULE PROCEDURE obj_GetHRGNParam1
 SELECT TYPE (obj)
 
 TYPE IS (ElemshapeData_)
 
-  CALL elemsd_getHRGNParam_a(obj=obj, h=h, val=val, opt=opt)
+  CALL obj_GetHRGNParamSpaceHelper(obj=obj, h=h, val=val, opt=opt)
 
 CLASS IS (STElemshapeData_)
 
-  CALL elemsd_getHRGNParam_b(obj=obj, h=h, val=val, opt=opt)
+  CALL obj_GetHRGNParamSpaceTimeHelper(obj=obj, h=h, val=val, opt=opt)
 END SELECT
-END PROCEDURE elemsd_GetHRGNParam1
+END PROCEDURE obj_GetHRGNParam1
 
 !----------------------------------------------------------------------------
 !                                                               getHRGNParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRGNParam2
+MODULE PROCEDURE obj_GetHRGNParam2
 REAL(DFP), ALLOCATABLE :: ans(:)
 
 CALL GetHRGNParam(obj=obj, h=ans, val=val, opt=opt)
 h = QuadratureVariable(ans, TypeFEVariableScalar, TypeFEVariableSpace)
 IF (ALLOCATED(ans)) DEALLOCATE (ans)
-END PROCEDURE elemsd_GetHRGNParam2
+END PROCEDURE obj_GetHRGNParam2
 
 !----------------------------------------------------------------------------
 !                                                               getHRGNParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRGNParam3
+MODULE PROCEDURE obj_GetHRGNParam3
 INTEGER(I4B) :: ii, nips
 REAL(DFP), ALLOCATABLE :: avec(:)
 
@@ -227,13 +227,13 @@ DO ii = 1, SIZE(obj)
 END DO
 
 IF (ALLOCATED(avec)) DEALLOCATE (avec)
-END PROCEDURE elemsd_GetHRGNParam3
+END PROCEDURE obj_GetHRGNParam3
 
 !----------------------------------------------------------------------------
 !                                                               getHRGNParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRGNParam4
+MODULE PROCEDURE obj_GetHRGNParam4
 REAL(DFP), ALLOCATABLE :: ans(:, :)
 
 CALL GetHRGNParam(obj=obj, h=ans, val=val, opt=opt)
@@ -244,7 +244,7 @@ h = QuadratureVariable( &
   & TypeFEVariableSpaceTime)
 
 IF (ALLOCATED(ans)) DEALLOCATE (ans)
-END PROCEDURE elemsd_GetHRGNParam4
+END PROCEDURE obj_GetHRGNParam4
 
 !----------------------------------------------------------------------------
 !

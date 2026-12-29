@@ -77,10 +77,10 @@ PUBLIC :: GetHRGNParam
 ! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetHRGNParam2]], [[elemsd_GetHRGNParam3]]
+! See also: [[obj_GetHRGNParam2]], [[obj_GetHRGNParam3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRGNParam1(obj, h, val, opt)
+INTERFACE GetHRGNParam
+  MODULE PURE SUBROUTINE obj_GetHRGNParam1(obj, h, val, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data of the element; can be an
     !! [[STElemshapeData_]]
@@ -91,11 +91,7 @@ INTERFACE
     !! nodal scalar or vector variable; gives the unit normal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetHRGNParam1
-END INTERFACE
-
-INTERFACE GetHRGNParam
-  MODULE PROCEDURE elemsd_GetHRGNParam1
+  END SUBROUTINE obj_GetHRGNParam1
 END INTERFACE GetHRGNParam
 
 !----------------------------------------------------------------------------
@@ -106,7 +102,7 @@ END INTERFACE GetHRGNParam
 ! date: 2021-11-27
 ! summary: Returns the HRGN parameter `h` as a quadrature variable
 !
-! This routine does the same as [[elemsd_GetHRGNParam1]]. It returns
+! This routine does the same as [[obj_GetHRGNParam1]]. It returns
 ! `h` as a scalar [[FEVariable_]] defined on the quadrature points
 ! of space.
 !
@@ -119,10 +115,10 @@ END INTERFACE GetHRGNParam
 ! - [test 1](|base|ElemshapeData/examples/GetHRGNParam_test_1.F90)
 !   fourth block
 !
-! See also: [[elemsd_GetHRGNParam1]]
+! See also: [[obj_GetHRGNParam1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRGNParam2(obj, h, val, opt)
+INTERFACE GetHRGNParam
+  MODULE PURE SUBROUTINE obj_GetHRGNParam2(obj, h, val, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data of the element; can be an
     !! [[STElemshapeData_]]
@@ -132,11 +128,7 @@ INTERFACE
     !! nodal scalar or vector variable; gives the unit normal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetHRGNParam2
-END INTERFACE
-
-INTERFACE GetHRGNParam
-  MODULE PROCEDURE elemsd_GetHRGNParam2
+  END SUBROUTINE obj_GetHRGNParam2
 END INTERFACE GetHRGNParam
 
 !----------------------------------------------------------------------------
@@ -151,7 +143,7 @@ END INTERFACE GetHRGNParam
 ! It returns `h` as a real matrix.
 !
 ! For each time quadrature point `ii`, it calls
-! [[elemsd_GetHRGNParam1]] with `obj(ii)`. It stores the result in
+! [[obj_GetHRGNParam1]] with `obj(ii)`. It stores the result in
 ! column `ii` of `h`.
 !
 ! The routine allocates `h` with the shape
@@ -172,10 +164,10 @@ END INTERFACE GetHRGNParam
 ! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetHRGNParam1]], [[elemsd_GetHRGNParam4]]
+! See also: [[obj_GetHRGNParam1]], [[obj_GetHRGNParam4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRGNParam3(obj, h, val, opt)
+INTERFACE GetHRGNParam
+  MODULE PURE SUBROUTINE obj_GetHRGNParam3(obj, h, val, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data; `obj(ii)` holds the data at the
     !! `ii`-th quadrature point in time
@@ -186,11 +178,7 @@ INTERFACE
     !! nodal scalar or vector variable; gives the unit normal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetHRGNParam3
-END INTERFACE
-
-INTERFACE GetHRGNParam
-  MODULE PROCEDURE elemsd_GetHRGNParam3
+  END SUBROUTINE obj_GetHRGNParam3
 END INTERFACE GetHRGNParam
 
 !----------------------------------------------------------------------------
@@ -201,7 +189,7 @@ END INTERFACE GetHRGNParam
 ! date: 2021-11-27
 ! summary: Returns the HRGN parameter `h` as a space-time quadrature variable
 !
-! This routine does the same as [[elemsd_GetHRGNParam3]]. It returns
+! This routine does the same as [[obj_GetHRGNParam3]]. It returns
 ! `h` as a scalar [[FEVariable_]] defined on the space-time quadrature
 ! points.
 !
@@ -214,10 +202,10 @@ END INTERFACE GetHRGNParam
 ! - [test 2](|base|ElemshapeData/examples/GetHRGNParam_test_2.F90)
 !   third block
 !
-! See also: [[elemsd_GetHRGNParam3]]
+! See also: [[obj_GetHRGNParam3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRGNParam4(obj, h, val, opt)
+INTERFACE GetHRGNParam
+  MODULE PURE SUBROUTINE obj_GetHRGNParam4(obj, h, val, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data; `obj(ii)` holds the data at the
     !! `ii`-th quadrature point in time
@@ -227,11 +215,7 @@ INTERFACE
     !! nodal scalar or vector variable; gives the unit normal
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetHRGNParam4
-END INTERFACE
-
-INTERFACE GetHRGNParam
-  MODULE PROCEDURE elemsd_GetHRGNParam4
+  END SUBROUTINE obj_GetHRGNParam4
 END INTERFACE GetHRGNParam
 
 END MODULE ElemshapeData_HRGNParamMethods
