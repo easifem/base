@@ -59,17 +59,17 @@ PUBLIC :: GetProjectionOfdNTdXt_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_1.F90) first block
 !
-! See also: [[GetProjectionOfdNdXt1_]], [[GetProjectionOfdNdXt4_]]
+! See also: [[obj_GetProjectionOfdNdXt_1]], [[obj_GetProjectionOfdNdXt_4]]
 
 INTERFACE GetProjectionOfdNdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt_1(obj, c, ans)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt1(obj, c, ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: c(:)
     !! constant vector, c(nsd)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
     !! projection, ans(nns, nips)
-  END SUBROUTINE GetProjectionOfdNdXt_1
+  END SUBROUTINE obj_GetProjectionOfdNdXt1
 END INTERFACE GetProjectionOfdNdXt
 
 !----------------------------------------------------------------------------
@@ -80,7 +80,7 @@ END INTERFACE GetProjectionOfdNdXt
 ! date: 2025-03-05
 ! summary: Projection of dN/dx on a constant vector, no allocation
 !
-! Returns `c . grad(N_I)` like [[GetProjectionOfdNdXt_1]].
+! Returns `c . grad(N_I)` like [[obj_GetProjectionOfdNdXt1]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `nrow = nns` and `ncol = nips`.
 !
@@ -88,10 +88,10 @@ END INTERFACE GetProjectionOfdNdXt
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_1.F90) first block
 !
-! See also: [[GetProjectionOfdNdXt_1]]
+! See also: [[obj_GetProjectionOfdNdXt1]]
 
 INTERFACE GetProjectionOfdNdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt1_(obj, c, ans, nrow, ncol)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt_1(obj, c, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: c(:)
@@ -102,7 +102,7 @@ INTERFACE GetProjectionOfdNdXt_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetProjectionOfdNdXt1_
+  END SUBROUTINE obj_GetProjectionOfdNdXt_1
 END INTERFACE GetProjectionOfdNdXt_
 
 !----------------------------------------------------------------------------
@@ -148,10 +148,10 @@ END INTERFACE GetProjectionOfdNdXt_
 !
 ! - [test 4](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_4.F90)
 !
-! See also: [[GetProjectionOfdNdXt2_]]
+! See also: [[obj_GetProjectionOfdNdXt_2]]
 
 INTERFACE GetProjectionOfdNdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt_2(obj, c, crank, ans)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt2(obj, c, crank, ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! ElemshapeData object
     CLASS(FEVariable_), INTENT(IN) :: c
@@ -160,7 +160,7 @@ INTERFACE GetProjectionOfdNdXt
     !! rank of c should be vector
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
     !! projection, ans(nns, nips)
-  END SUBROUTINE GetProjectionOfdNdXt_2
+  END SUBROUTINE obj_GetProjectionOfdNdXt2
 END INTERFACE GetProjectionOfdNdXt
 
 !----------------------------------------------------------------------------
@@ -171,11 +171,11 @@ END INTERFACE GetProjectionOfdNdXt
 ! date: 2021-03-04
 ! summary: Projection of dN/dx on a vector FEVariable, no allocation
 !
-! Returns `c(ips) . grad(N_I)` like [[GetProjectionOfdNdXt_2]].
+! Returns `c(ips) . grad(N_I)` like [[obj_GetProjectionOfdNdXt2]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `nrow = nns` and `ncol = nips`.
 ! The component-count precondition and buffer risks of
-! [[GetProjectionOfdNdXt_2]] also apply here.
+! [[obj_GetProjectionOfdNdXt2]] also apply here.
 !
 ! @note
 ! `c` must be a constant or space vector variable.
@@ -192,11 +192,11 @@ END INTERFACE GetProjectionOfdNdXt
 ! - [test 3](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_3.F90)
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_1.F90) second block, nodal space `c`
 !
-! See also: [[GetProjectionOfdNdXt_2]]
+! See also: [[obj_GetProjectionOfdNdXt2]]
 
 INTERFACE GetProjectionOfdNdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt2_(obj, c, crank, ans, nrow, &
-                                                ncol)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt_2( &
+    obj, c, crank, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     CLASS(FEVariable_), INTENT(IN) :: c
@@ -209,7 +209,7 @@ INTERFACE GetProjectionOfdNdXt_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetProjectionOfdNdXt2_
+  END SUBROUTINE obj_GetProjectionOfdNdXt_2
 END INTERFACE GetProjectionOfdNdXt_
 
 !----------------------------------------------------------------------------
@@ -231,17 +231,17 @@ END INTERFACE GetProjectionOfdNdXt_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_1.F90) second block, `c` at quadrature points
 !
-! See also: [[GetProjectionOfdNdXt3_]]
+! See also: [[obj_GetProjectionOfdNdXt_3]]
 
 INTERFACE GetProjectionOfdNdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt_3(obj, c, ans)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt3(obj, c, ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! ElemshapeData object
     REAL(DFP), INTENT(IN) :: c(:, :)
     !! vector at quadrature points, c(nsd, nips)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
     !! projection, ans(nns, nips)
-  END SUBROUTINE GetProjectionOfdNdXt_3
+  END SUBROUTINE obj_GetProjectionOfdNdXt3
 END INTERFACE GetProjectionOfdNdXt
 
 !----------------------------------------------------------------------------
@@ -252,7 +252,7 @@ END INTERFACE GetProjectionOfdNdXt
 ! date: 2025-03-05
 ! summary: Projection of dN/dx on a vector at quadrature points, no allocation
 !
-! Returns `c(:, ips) . grad(N_I)` like [[GetProjectionOfdNdXt_3]].
+! Returns `c(:, ips) . grad(N_I)` like [[obj_GetProjectionOfdNdXt3]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `nrow = nns` and `ncol = nips`.
 !
@@ -260,10 +260,10 @@ END INTERFACE GetProjectionOfdNdXt
 !
 ! - [test 2](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_2.F90)
 !
-! See also: [[GetProjectionOfdNdXt_3]]
+! See also: [[obj_GetProjectionOfdNdXt3]]
 
 INTERFACE GetProjectionOfdNdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt3_(obj, c, ans, nrow, ncol)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt_3(obj, c, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: c(:, :)
@@ -274,7 +274,7 @@ INTERFACE GetProjectionOfdNdXt_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetProjectionOfdNdXt3_
+  END SUBROUTINE obj_GetProjectionOfdNdXt_3
 END INTERFACE GetProjectionOfdNdXt_
 
 !----------------------------------------------------------------------------
@@ -295,10 +295,10 @@ END INTERFACE GetProjectionOfdNdXt_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNdXt_test_1.F90) first block, at `ips = 3`
 !
-! See also: [[GetProjectionOfdNdXt_1]]
+! See also: [[obj_GetProjectionOfdNdXt1]]
 
 INTERFACE GetProjectionOfdNdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNdXt4_(obj, ips, c, ans, tsize)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNdXt_4(obj, ips, c, ans, tsize)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     INTEGER(I4B), INTENT(IN) :: ips
@@ -309,7 +309,7 @@ INTERFACE GetProjectionOfdNdXt_
     !! projection, ans(nns)
     INTEGER(I4B), INTENT(OUT) :: tsize
     !! the size of data written in ans
-  END SUBROUTINE GetProjectionOfdNdXt4_
+  END SUBROUTINE obj_GetProjectionOfdNdXt_4
 END INTERFACE GetProjectionOfdNdXt_
 
 !----------------------------------------------------------------------------
@@ -333,17 +333,17 @@ END INTERFACE GetProjectionOfdNdXt_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_1.F90) first block
 !
-! See also: [[GetProjectionOfdNTdXt1_]]
+! See also: [[obj_GetProjectionOfdNTdXt_1]]
 
 INTERFACE GetProjectionOfdNTdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt_1(obj, c, ans)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt1(obj, c, ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: c(:)
     !! constant vector, c(nsd)
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :)
     !! projection, ans(nns, nnt, nips)
-  END SUBROUTINE GetProjectionOfdNTdXt_1
+  END SUBROUTINE obj_GetProjectionOfdNTdXt1
 END INTERFACE GetProjectionOfdNTdXt
 
 !----------------------------------------------------------------------------
@@ -354,7 +354,7 @@ END INTERFACE GetProjectionOfdNTdXt
 ! date: 2021-11-23
 ! summary: Projection of dNT/dx on a constant vector, no allocation
 !
-! Returns `c . grad(N_I T_a)` like [[GetProjectionOfdNTdXt_1]].
+! Returns `c . grad(N_I T_a)` like [[obj_GetProjectionOfdNTdXt1]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `dim1 = nns`, `dim2 = nnt` and `dim3 = nips`.
 !
@@ -362,11 +362,11 @@ END INTERFACE GetProjectionOfdNTdXt
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_1.F90) first block
 !
-! See also: [[GetProjectionOfdNTdXt_1]]
+! See also: [[obj_GetProjectionOfdNTdXt1]]
 
 INTERFACE GetProjectionOfdNTdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt1_(obj, c, ans, dim1, dim2, &
-                                                 dim3)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt_1( &
+    obj, c, ans, dim1, dim2, dim3)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: c(:)
@@ -379,7 +379,7 @@ INTERFACE GetProjectionOfdNTdXt_
     !! size of dim2 written in ans
     INTEGER(I4B), INTENT(OUT) :: dim3
     !! size of dim3 written in ans
-  END SUBROUTINE GetProjectionOfdNTdXt1_
+  END SUBROUTINE obj_GetProjectionOfdNTdXt_1
 END INTERFACE GetProjectionOfdNTdXt_
 
 !----------------------------------------------------------------------------
@@ -427,10 +427,10 @@ END INTERFACE GetProjectionOfdNTdXt_
 ! - [test 4](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_4.F90)
 ! - [test 5](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_5.F90) quadrature space-time `c`
 !
-! See also: [[GetProjectionOfdNTdXt2_]], [[GetProjectionOfdNTdXt_3]]
+! See also: [[obj_GetProjectionOfdNTdXt_2]], [[obj_GetProjectionOfdNTdXt3]]
 
 INTERFACE GetProjectionOfdNTdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt_2(obj, c, crank, ans, &
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt2(obj, c, crank, ans, &
                                                  timeIndx)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
@@ -442,7 +442,7 @@ INTERFACE GetProjectionOfdNTdXt
     !! projection, ans(nns, nnt, nips)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
     !! time quadrature point index of obj, default is 1
-  END SUBROUTINE GetProjectionOfdNTdXt_2
+  END SUBROUTINE obj_GetProjectionOfdNTdXt2
 END INTERFACE GetProjectionOfdNTdXt
 
 !----------------------------------------------------------------------------
@@ -453,14 +453,14 @@ END INTERFACE GetProjectionOfdNTdXt
 ! date: 2021-03-04
 ! summary: Projection of dNT/dx on a vector FEVariable, no allocation
 !
-! Returns `c(ips) . grad(N_I T_a)` like [[GetProjectionOfdNTdXt_2]].
+! Returns `c(ips) . grad(N_I T_a)` like [[obj_GetProjectionOfdNTdXt2]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `dim1 = nns`, `dim2 = nnt` and `dim3 = nips`.
 ! The component-count precondition and buffer risks of
-! [[GetProjectionOfdNTdXt_2]] also apply here.
+! [[obj_GetProjectionOfdNTdXt2]] also apply here.
 ! A time-only `c` triggers `ERROR STOP` in debug builds.
 ! Release builds return zero projection values for this type.
-! It uses `timeIndx` like [[GetProjectionOfdNTdXt_2]].
+! It uses `timeIndx` like [[obj_GetProjectionOfdNTdXt2]].
 !
 ! Changes:
 !   - 2026-11-21: Reject time-only velocities in debug builds.
@@ -473,11 +473,11 @@ END INTERFACE GetProjectionOfdNTdXt
 ! - [test 2](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_2.F90) first block
 ! - [test 5](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_5.F90) quadrature space-time `c`
 !
-! See also: [[GetProjectionOfdNTdXt_2]]
+! See also: [[obj_GetProjectionOfdNTdXt2]]
 
 INTERFACE GetProjectionOfdNTdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt2_(obj, c, crank, ans, dim1, &
-                                                 dim2, dim3, timeIndx)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt_2( &
+    obj, c, crank, ans, dim1, dim2, dim3, timeIndx)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -494,7 +494,7 @@ INTERFACE GetProjectionOfdNTdXt_
     !! size of dim3 written in ans
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
     !! time quadrature point index of obj, default is 1
-  END SUBROUTINE GetProjectionOfdNTdXt2_
+  END SUBROUTINE obj_GetProjectionOfdNTdXt_2
 END INTERFACE GetProjectionOfdNTdXt_
 
 !----------------------------------------------------------------------------
@@ -509,9 +509,9 @@ END INTERFACE GetProjectionOfdNTdXt_
 ! Here `obj(ipt)` is the shape data at time quadrature point `ipt`.
 ! It reallocates `ans(nns, nnt, nips, nipt)`.
 !
-! It fills time point `ipt` like [[GetProjectionOfdNTdXt_2]].
+! It fills time point `ipt` like [[obj_GetProjectionOfdNTdXt2]].
 ! It interpolates `c` at each space point `ips` and time point `ipt`.
-! It follows [[GetProjectionOfdNTdXt_2]] for unsupported time-only `c`.
+! It follows [[obj_GetProjectionOfdNTdXt2]] for unsupported time-only `c`.
 ! Its component-count precondition and buffer risks also apply here.
 ! Each entry of `obj` must have the same spatial dimension.
 !
@@ -519,10 +519,10 @@ END INTERFACE GetProjectionOfdNTdXt_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_1.F90) second block
 !
-! See also: [[GetProjectionOfdNTdXt3_]], [[GetProjectionOfdNTdXt4_]]
+! See also: [[obj_GetProjectionOfdNTdXt_3]], [[obj_GetProjectionOfdNTdXt_4]]
 
 INTERFACE GetProjectionOfdNTdXt
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt_3(obj, c, crank, ans)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt3(obj, c, crank, ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -531,7 +531,7 @@ INTERFACE GetProjectionOfdNTdXt
     !! TypeFEVariableVector
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :, :)
     !! projection, ans(nns, nnt, nips, nipt)
-  END SUBROUTINE GetProjectionOfdNTdXt_3
+  END SUBROUTINE obj_GetProjectionOfdNTdXt3
 END INTERFACE GetProjectionOfdNTdXt
 
 !----------------------------------------------------------------------------
@@ -542,12 +542,12 @@ END INTERFACE GetProjectionOfdNTdXt
 ! date: 2021-03-04
 ! summary: Projection of dNT/dx at all time points, no allocation
 !
-! Returns `c . grad(N_I T_a)` like [[GetProjectionOfdNTdXt_3]].
+! Returns `c . grad(N_I T_a)` like [[obj_GetProjectionOfdNTdXt3]].
 ! It writes into the existing `ans` and does not allocate it.
 ! It returns `dim1 = nns`, `dim2 = nnt`, `dim3 = nips` and
 ! `dim4 = nipt`.
 ! The component-count precondition and buffer risks of
-! [[GetProjectionOfdNTdXt_2]] also apply here.
+! [[obj_GetProjectionOfdNTdXt2]] also apply here.
 ! Each entry of `obj` must have the same spatial dimension.
 ! A time-only `c` triggers `ERROR STOP` in debug builds.
 ! Release builds return zero projection values for this type.
@@ -561,11 +561,11 @@ END INTERFACE GetProjectionOfdNTdXt
 !
 ! - [test 2](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_2.F90) second block
 !
-! See also: [[GetProjectionOfdNTdXt_3]]
+! See also: [[obj_GetProjectionOfdNTdXt3]]
 
 INTERFACE GetProjectionOfdNTdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt3_(obj, c, crank, ans, dim1, &
-                                                 dim2, dim3, dim4)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt_3( &
+    obj, c, crank, ans, dim1, dim2, dim3, dim4)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -582,7 +582,7 @@ INTERFACE GetProjectionOfdNTdXt_
     !! size of dim3 written in ans
     INTEGER(I4B), INTENT(OUT) :: dim4
     !! size of dim4 written in ans
-  END SUBROUTINE GetProjectionOfdNTdXt3_
+  END SUBROUTINE obj_GetProjectionOfdNTdXt_3
 END INTERFACE GetProjectionOfdNTdXt_
 
 !----------------------------------------------------------------------------
@@ -598,7 +598,7 @@ END INTERFACE GetProjectionOfdNTdXt_
 ! It sets `ans(1:nns, 1:nnt)` and returns `nrow = nns` and
 ! `ncol = nnt`.
 ! The component-count precondition and buffer risks of
-! [[GetProjectionOfdNTdXt_2]] also apply here, using `obj(ipt)%nsd`.
+! [[obj_GetProjectionOfdNTdXt2]] also apply here, using `obj(ipt)%nsd`.
 ! A time-only `c` triggers `ERROR STOP` in debug builds.
 ! Release builds return zero projection values for this type.
 !
@@ -613,11 +613,11 @@ END INTERFACE GetProjectionOfdNTdXt_
 !
 ! - [test 3](|base|ElemshapeData/examples/GetProjectionOfdNTdXt_test_3.F90)
 !
-! See also: [[GetProjectionOfdNTdXt_3]]
+! See also: [[obj_GetProjectionOfdNTdXt3]]
 
 INTERFACE GetProjectionOfdNTdXt_
-  MODULE PURE SUBROUTINE GetProjectionOfdNTdXt4_(obj, c, crank, ans, nrow, &
-                                                 ncol, ips, ipt)
+  MODULE PURE SUBROUTINE obj_GetProjectionOfdNTdXt_4( &
+    obj, c, crank, ans, nrow, ncol, ips, ipt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: c
@@ -634,7 +634,7 @@ INTERFACE GetProjectionOfdNTdXt_
     !! space quadrature point index
     INTEGER(I4B), INTENT(IN) :: ipt
     !! time quadrature point index
-  END SUBROUTINE GetProjectionOfdNTdXt4_
+  END SUBROUTINE obj_GetProjectionOfdNTdXt_4
 END INTERFACE GetProjectionOfdNTdXt_
 
 END MODULE ElemshapeData_ProjectionMethods
