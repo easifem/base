@@ -109,6 +109,7 @@ src_dir: src/modules/Utility/src/
          src/modules/STConvectiveMatrix/src/
          src/modules/ElasticNitscheMatrix/src/
          src/modules/DiffusionNitscheMatrix/src/
+         src/modules/DiffusionNitscheVector/src/
          src/modules/DiffusionMatrix/src/
          src/modules/ForceVector/src/
          src/modules/CFDFacetMatrix/src/
