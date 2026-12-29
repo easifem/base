@@ -51,10 +51,10 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                   ElemshapeData_MdEncode
+!                                                                 MdEncode
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE ElemshapeData_MdEncode
+MODULE PROCEDURE obj_MdEncode
 INTEGER(I4B) :: ii
 TYPE(String), ALLOCATABLE :: rh(:), ch(:)
 
@@ -251,13 +251,13 @@ ELSE
   ans = ans//"**normal Not ALLOCATED**"//CHAR_LF2
 END IF
 
-END PROCEDURE ElemshapeData_MdEncode
+END PROCEDURE obj_MdEncode
 
 !----------------------------------------------------------------------------
 !                                                                 Display
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_display_1
+MODULE PROCEDURE obj_Display1
 INTEGER(I4B) :: iunit, ii
 INTEGER(I4B), ALLOCATABLE :: ips(:)
 LOGICAL(LGT) :: full_, iscard, ishidden
@@ -319,19 +319,19 @@ DO ii = 1, SIZE(ips)
     END IF
   END IF
 END DO
-END PROCEDURE elemsd_display_1
+END PROCEDURE obj_Display1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_display_2
+MODULE PROCEDURE obj_Display2
 INTEGER(I4B) :: ii
 DO ii = 1, SIZE(obj)
   CALL Display(obj=obj(ii), msg=TRIM(msg)//"("//tostring(ii)//"): ", &
                unitNo=unitNo, full=full)
 END DO
-END PROCEDURE elemsd_display_2
+END PROCEDURE obj_Display2
 
 !----------------------------------------------------------------------------
 !                                                                  CountText
