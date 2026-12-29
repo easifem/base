@@ -122,7 +122,7 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_2(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution)
+                                                scale, addContribution)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -229,7 +229,7 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_4(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution)
+                                                scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -358,7 +358,7 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_6(obj, ans, val, dim1, dim2, &
-                                             dim3, scale, addContribution)
+                                                dim3, scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -501,7 +501,8 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_8(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution, timeIndx)
+                                                scale, &
+                                                addContribution, timeIndx)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -555,8 +556,8 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_9(obj, ans, val, tsize, scale, &
-                                             addContribution, timeIndx, &
-                                             spaceIndx)
+                                                addContribution, timeIndx, &
+                                                spaceIndx)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -693,7 +694,7 @@ END INTERFACE GetInterpolation_
 
 INTERFACE GetInterpolation_
   MODULE PURE SUBROUTINE obj_GetInterpolation_11(obj, ans, val, dim1, dim2, &
-                                             dim3, scale, addContribution)
+                                                 dim3, scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -725,6 +726,7 @@ END INTERFACE GetInterpolation_
 ! quadrature points of `obj`. The result is `ans(ncomp, nips)`.
 !
 ! Formula:
+!
 !   $$ ans(:, ips) = \sum_I N(I, ips) \, val(:, I) $$
 !
 ! Examples
