@@ -33,7 +33,7 @@ CONTAINS
 !                                                               getHRQIParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getHRQIParam1
+MODULE PROCEDURE obj_GetHRQIParam1
 INTEGER(I4B) :: ii, nips, nsd, xidim
 REAL(DFP), ALLOCATABLE :: r0(:, :)
 !! unitNormal (nsd, nips)
@@ -132,13 +132,13 @@ IF (ALLOCATED(C)) DEALLOCATE (C)
 IF (ALLOCATED(invC)) DEALLOCATE (invC)
 IF (ALLOCATED(v)) DEALLOCATE (v)
 IF (ALLOCATED(w)) DEALLOCATE (w)
-END PROCEDURE elemsd_getHRQIParam1
+END PROCEDURE obj_GetHRQIParam1
 
 !----------------------------------------------------------------------------
 !                                                               getHRQIParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRQIParam2
+MODULE PROCEDURE obj_GetHRQIParam2
 REAL(DFP), ALLOCATABLE :: h0(:), hmax0(:), hmin0(:), r0(:, :)
 
 CALL GetHRQIParam(obj=obj, h=h0, hmax=hmax0, hmin=hmin0, r=r0, val=val, &
@@ -160,13 +160,13 @@ IF (PRESENT(r)) THEN
   r = QuadratureVariable(r0, TypeFEVariableVector, &
                          TypeFEVariableSpace)
 END IF
-END PROCEDURE elemsd_GetHRQIParam2
+END PROCEDURE obj_GetHRQIParam2
 
 !----------------------------------------------------------------------------
 !                                                               getHRQIParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRQIParam3
+MODULE PROCEDURE obj_GetHRQIParam3
 INTEGER(I4B) :: ii, nips, nipt, nsd
 REAL(DFP), ALLOCATABLE :: h0(:), hmax0(:), hmin0(:), r0(:, :)
 
@@ -187,13 +187,13 @@ DO ii = 1, nipt
   IF (PRESENT(hmin)) hmin(1:nips, ii) = hmin0(1:nips)
   IF (PRESENT(r)) r(1:nsd, 1:nips, ii) = r0(1:nsd, 1:nips)
 END DO
-END PROCEDURE elemsd_GetHRQIParam3
+END PROCEDURE obj_GetHRQIParam3
 
 !----------------------------------------------------------------------------
 !                                                               getHRQIParam
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetHRQIParam4
+MODULE PROCEDURE obj_GetHRQIParam4
 REAL(DFP), ALLOCATABLE :: h0(:, :), hmax0(:, :), hmin0(:, :), r0(:, :, :)
 
 CALL GetHRQIParam(obj=obj, h=h0, hmax=hmax0, hmin=hmin0, r=r0, val=val, &
@@ -215,7 +215,7 @@ IF (PRESENT(r)) THEN
   r = QuadratureVariable(r0, TypeFEVariableVector, &
                          TypeFEVariableSpaceTime)
 END IF
-END PROCEDURE elemsd_GetHRQIParam4
+END PROCEDURE obj_GetHRQIParam4
 
 !----------------------------------------------------------------------------
 !

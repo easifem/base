@@ -30,7 +30,7 @@ CONTAINS
 !                                                           GetInterpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation1
+MODULE PROCEDURE obj_GetInterpolation1
 INTEGER(I4B) :: s(TypeFEVariableOpt%maxRank), totalShape, myrank, mylen
 
 IF (ans%isInit) THEN
@@ -62,7 +62,7 @@ ELSE
 
   CASE DEFAULT
 #ifdef DEBUG_VER
-    ERROR STOP 'GetInterpolation1: unknown rank of val'
+    ERROR STOP 'obj_GetInterpolation1: unknown rank of val'
 #endif
 
   END SELECT
@@ -76,22 +76,22 @@ ELSE
 
   CALL GetInterpolation_(obj=obj, ans=ans, val=val)
 END IF
-END PROCEDURE GetInterpolation1
+END PROCEDURE obj_GetInterpolation1
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_1
+MODULE PROCEDURE obj_GetInterpolation_1
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, scale=math%one, &
                        addContribution=math%no)
-END PROCEDURE GetInterpolation_1
+END PROCEDURE obj_GetInterpolation_1
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_1a
+MODULE PROCEDURE obj_GetInterpolation_2
 INTEGER(I4B), PARAMETER :: timeIndx = 1
 
 SELECT TYPE (obj)
@@ -106,13 +106,13 @@ CLASS IS (STElemShapeData_)
                                    addContribution=addContribution, &
                                    timeIndx=timeIndx, ans=ans)
 END SELECT
-END PROCEDURE GetInterpolation_1a
+END PROCEDURE obj_GetInterpolation_2
 
 !----------------------------------------------------------------------------
 !                                                            GetInterpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation2
+MODULE PROCEDURE obj_GetInterpolation2
 INTEGER(I4B) :: s(TypeFEVariableOpt%maxRank), totalShape, myrank, mylen, &
                 nipt
 
@@ -150,7 +150,7 @@ ELSE
 
   CASE DEFAULT
 #ifdef DEBUG_VER
-    ERROR STOP 'GetInterpolation2: unknown rank of val'
+    ERROR STOP 'obj_GetInterpolation2: unknown rank of val'
 #endif
 
   END SELECT
@@ -164,22 +164,22 @@ ELSE
 
   CALL GetInterpolation_(obj=obj, ans=ans, val=val)
 END IF
-END PROCEDURE GetInterpolation2
+END PROCEDURE obj_GetInterpolation2
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_2
+MODULE PROCEDURE obj_GetInterpolation_3
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, scale=math%one, &
                        addContribution=math%no)
-END PROCEDURE GetInterpolation_2
+END PROCEDURE obj_GetInterpolation_3
 
 !----------------------------------------------------------------------------
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_2a
+MODULE PROCEDURE obj_GetInterpolation_4
 INTEGER(I4B) :: aa, nipt
 
 nipt = SIZE(obj)
@@ -191,23 +191,23 @@ DO aa = 1, nipt
                                    addContribution=addContribution, &
                                    timeIndx=aa, ans=ans)
 END DO
-END PROCEDURE GetInterpolation_2a
+END PROCEDURE obj_GetInterpolation_4
 
 !----------------------------------------------------------------------------
 !                                                              Interpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Interpolation1
+MODULE PROCEDURE obj_Interpolation1
 CALL GetInterpolation(obj=obj, val=val, ans=ans)
-END PROCEDURE Interpolation1
+END PROCEDURE obj_Interpolation1
 
 !----------------------------------------------------------------------------
 !                                                              Interpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Interpolation2
+MODULE PROCEDURE obj_Interpolation2
 CALL GetInterpolation(obj=obj, val=val, ans=ans)
-END PROCEDURE Interpolation2
+END PROCEDURE obj_Interpolation2
 
 !----------------------------------------------------------------------------
 !

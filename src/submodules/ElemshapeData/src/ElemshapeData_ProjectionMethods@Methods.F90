@@ -28,20 +28,20 @@ CONTAINS
 !                                                       GetProjectionOfdNdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt_1
+MODULE PROCEDURE obj_GetProjectionOfdNdXt1
 INTEGER(I4B) :: nrow, ncol
 
 nrow = obj%nns
 ncol = obj%nips
 CALL Reallocate(ans, nrow, ncol)
 CALL GetProjectionOfdNdXt_(obj=obj, ans=ans, c=c, nrow=nrow, ncol=ncol)
-END PROCEDURE GetProjectionOfdNdXt_1
+END PROCEDURE obj_GetProjectionOfdNdXt1
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt1_
+MODULE PROCEDURE obj_GetProjectionOfdNdXt_1
 INTEGER(I4B) :: ii, nsd
 
 nrow = obj%nns
@@ -51,13 +51,13 @@ nsd = obj%nsd
 DO ii = 1, ncol
   ans(1:nrow, ii) = MATMUL(obj%dNdXt(1:nrow, 1:nsd, ii), c(1:nsd))
 END DO
-END PROCEDURE GetProjectionOfdNdXt1_
+END PROCEDURE obj_GetProjectionOfdNdXt_1
 
 !----------------------------------------------------------------------------
 !                                                       GetProjectionOfdNdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt_2
+MODULE PROCEDURE obj_GetProjectionOfdNdXt2
 INTEGER(I4B) :: nrow, ncol
 
 nrow = obj%nns
@@ -65,13 +65,13 @@ ncol = obj%nips
 CALL Reallocate(ans, nrow, ncol)
 CALL GetProjectionOfdNdXt_(obj=obj, ans=ans, c=c, crank=crank, nrow=nrow, &
                            ncol=ncol)
-END PROCEDURE GetProjectionOfdNdXt_2
+END PROCEDURE obj_GetProjectionOfdNdXt2
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt2_
+MODULE PROCEDURE obj_GetProjectionOfdNdXt_2
 INTEGER(I4B) :: ips, nsd, i1
 ! REAL(DFP) :: cbar(SIZE(obj%dNdXt, 2), SIZE(obj%dNdXt, 3))
 REAL(DFP) :: cbar(3), T(0)
@@ -107,26 +107,26 @@ DO ips = 1, obj%nips
 
   ans(1:nrow, ips) = MATMUL(obj%dNdXt(1:nrow, 1:nsd, ips), cbar(1:nsd))
 END DO
-END PROCEDURE GetProjectionOfdNdXt2_
+END PROCEDURE obj_GetProjectionOfdNdXt_2
 
 !----------------------------------------------------------------------------
 !                                                       getProjectionOfdNdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt_3
+MODULE PROCEDURE obj_GetProjectionOfdNdXt3
 INTEGER(I4B) :: nrow, ncol
 
 nrow = obj%nns
 ncol = obj%nips
 CALL Reallocate(ans, nrow, ncol)
 CALL GetProjectionOfdNdXt_(obj=obj, ans=ans, c=c, nrow=nrow, ncol=ncol)
-END PROCEDURE GetProjectionOfdNdXt_3
+END PROCEDURE obj_GetProjectionOfdNdXt3
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt3_
+MODULE PROCEDURE obj_GetProjectionOfdNdXt_3
 INTEGER(I4B) :: ips, nsd
 
 nrow = obj%nns
@@ -136,25 +136,25 @@ nsd = obj%nsd
 DO ips = 1, obj%nips
   ans(1:nrow, ips) = MATMUL(obj%dNdXt(1:nrow, 1:nsd, ips), c(1:nsd, ips))
 END DO
-END PROCEDURE GetProjectionOfdNdXt3_
+END PROCEDURE obj_GetProjectionOfdNdXt_3
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNdXt4_
+MODULE PROCEDURE obj_GetProjectionOfdNdXt_4
 INTEGER(I4B) :: nsd
 
 tsize = obj%nns
 nsd = obj%nsd
 ans(1:tsize) = MATMUL(obj%dNdXt(1:tsize, 1:nsd, ips), c(1:nsd))
-END PROCEDURE GetProjectionOfdNdXt4_
+END PROCEDURE obj_GetProjectionOfdNdXt_4
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt_1
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt1
 INTEGER(I4B) :: dim1, dim2, dim3
 
 dim1 = obj%nns
@@ -164,13 +164,13 @@ dim3 = obj%nips
 CALL Reallocate(ans, dim1, dim2, dim3)
 CALL GetProjectionOfdNTdXt_(obj=obj, ans=ans, c=c, dim1=dim1, dim2=dim2, &
                             dim3=dim3)
-END PROCEDURE GetProjectionOfdNTdXt_1
+END PROCEDURE obj_GetProjectionOfdNTdXt1
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt1_
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt_1
 INTEGER(I4B) :: ips, nsd, i1, i2
 
 dim1 = obj%nns
@@ -182,13 +182,13 @@ DO ips = 1, obj%nips
   CALL Matmul_(a1=obj%dNTdXt(1:dim1, 1:dim2, 1:nsd, ips), &
                a2=c(1:nsd), ans=ans(:, :, ips), nrow=i1, ncol=i2)
 END DO
-END PROCEDURE GetProjectionOfdNTdXt1_
+END PROCEDURE obj_GetProjectionOfdNTdXt_1
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt_2
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt2
 INTEGER(I4B) :: dim1, dim2, dim3
 
 dim1 = obj%nns
@@ -199,13 +199,13 @@ CALL Reallocate(ans, dim1, dim2, dim3)
 CALL GetProjectionOfdNTdXt_(obj=obj, ans=ans, c=c, crank=crank, &
                             dim1=dim1, dim2=dim2, dim3=dim3, &
                             timeIndx=timeIndx)
-END PROCEDURE GetProjectionOfdNTdXt_2
+END PROCEDURE obj_GetProjectionOfdNTdXt2
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt2_
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt_2
 INTEGER(I4B) :: ips, nsd, i1, i2, timeIndx0
 REAL(DFP) :: cbar(3)
 
@@ -244,13 +244,13 @@ DO ips = 1, obj%nips
   CALL Matmul_(a1=obj%dNTdXt(1:dim1, 1:dim2, 1:nsd, ips), &
                a2=cbar(1:nsd), ans=ans(:, :, ips), nrow=i1, ncol=i2)
 END DO
-END PROCEDURE GetProjectionOfdNTdXt2_
+END PROCEDURE obj_GetProjectionOfdNTdXt_2
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt_3
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt3
 INTEGER(I4B) :: dim1, dim2, dim3, dim4
 
 dim1 = obj(1)%nns
@@ -260,13 +260,13 @@ dim4 = SIZE(obj)
 CALL Reallocate(ans, dim1, dim2, dim3, dim4)
 CALL GetProjectionOfdNTdXt_(obj=obj, ans=ans, c=c, crank=crank, &
                             dim1=dim1, dim2=dim2, dim3=dim3, dim4=dim4)
-END PROCEDURE GetProjectionOfdNTdXt_3
+END PROCEDURE obj_GetProjectionOfdNTdXt3
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt3_
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt_3
 INTEGER(I4B) :: ips, ipt, nsd, i1, i2
 REAL(DFP) :: cbar(3)
 
@@ -305,13 +305,13 @@ DO ipt = 1, dim4
                  a2=cbar(1:nsd), ans=ans(:, :, ips, ipt), nrow=i1, ncol=i2)
   END DO
 END DO
-END PROCEDURE GetProjectionOfdNTdXt3_
+END PROCEDURE obj_GetProjectionOfdNTdXt_3
 
 !----------------------------------------------------------------------------
 !                                                      GetProjectionOfdNTdXt_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetProjectionOfdNTdXt4_
+MODULE PROCEDURE obj_GetProjectionOfdNTdXt_4
 INTEGER(I4B) :: nsd, i1, i2
 REAL(DFP) :: cbar(3)
 
@@ -344,7 +344,7 @@ END IF
 
 CALL Matmul_(a1=obj(ipt)%dNTdXt(1:nrow, 1:ncol, 1:nsd, ips), &
              a2=cbar(1:nsd), ans=ans, nrow=i1, ncol=i2)
-END PROCEDURE GetProjectionOfdNTdXt4_
+END PROCEDURE obj_GetProjectionOfdNTdXt_4
 
 !----------------------------------------------------------------------------
 !

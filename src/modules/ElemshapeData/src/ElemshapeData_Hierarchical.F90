@@ -70,10 +70,11 @@ PUBLIC :: Initiate
 ! - [test 4](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_4.F90)
 !   with more coordinates than `xidim`
 !
-! See also: [[HierarchicalElemShapeData2]], [[HierarchicalElemShapeData3]]
+! See also: [[obj_HierarchicalElemShapeData2]],
+! [[obj_HierarchicalElemShapeData3]]
 
 INTERFACE HierarchicalElemShapeData
-  MODULE SUBROUTINE HierarchicalElemShapeData1( &
+  MODULE SUBROUTINE obj_HierarchicalElemShapeData1( &
     obj, quad, nsd, xidim, elemType, refelemCoord, domainName, cellOrder, &
     faceOrder, edgeOrder, cellOrient, faceOrient, edgeOrient)
     TYPE(ElemshapeData_), INTENT(INOUT) :: obj
@@ -102,7 +103,7 @@ INTERFACE HierarchicalElemShapeData
     !! orientation of face, default +1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation, not used
-  END SUBROUTINE HierarchicalElemShapeData1
+  END SUBROUTINE obj_HierarchicalElemShapeData1
 END INTERFACE HierarchicalElemShapeData
 
 !----------------------------------------------------------------------------
@@ -116,7 +117,7 @@ END INTERFACE HierarchicalElemShapeData
 ! Fills `obj` with hierarchical basis functions and their gradients at
 ! the quadrature points `quad`.
 ! The routine reads the element data from `refelem`.
-! Then it calls [[HierarchicalElemShapeData1]].
+! Then it calls [[obj_HierarchicalElemShapeData1]].
 !
 ! Always pass `cellOrder`.
 ! Pass `faceOrder` for 2D elements; the routine has no default for it.
@@ -126,10 +127,10 @@ END INTERFACE HierarchicalElemShapeData
 !
 ! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
 !
-! See also: [[HierarchicalElemShapeData1]]
+! See also: [[obj_HierarchicalElemShapeData1]]
 
 INTERFACE HierarchicalElemShapeData
-  MODULE SUBROUTINE HierarchicalElemShapeData2( &
+  MODULE SUBROUTINE obj_HierarchicalElemShapeData2( &
     obj, quad, refelem, cellOrder, faceOrder, edgeOrder, cellOrient, &
     faceOrient, edgeOrient)
     TYPE(ElemshapeData_), INTENT(INOUT) :: obj
@@ -150,7 +151,7 @@ INTERFACE HierarchicalElemShapeData
     !! orientation of face, default +1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation, not used
-  END SUBROUTINE HierarchicalElemShapeData2
+  END SUBROUTINE obj_HierarchicalElemShapeData2
 END INTERFACE HierarchicalElemShapeData
 
 !----------------------------------------------------------------------------
@@ -167,7 +168,7 @@ END INTERFACE HierarchicalElemShapeData
 !
 ! It accepts `baseContinuity` and `baseInterpolation` but does not use
 ! them.
-! It calls [[HierarchicalElemShapeData2]] with the other arguments.
+! It calls [[obj_HierarchicalElemShapeData2]] with the other arguments.
 !
 ! @note
 ! The result does not depend on `baseContinuity` or `baseInterpolation`.
@@ -182,10 +183,10 @@ END INTERFACE HierarchicalElemShapeData
 ! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
 ! test 6, with `Initiate`
 !
-! See also: [[HierarchicalElemShapeData2]]
+! See also: [[obj_HierarchicalElemShapeData2]]
 
 INTERFACE HierarchicalElemShapeData
-  MODULE SUBROUTINE HierarchicalElemShapeData3( &
+  MODULE SUBROUTINE obj_HierarchicalElemShapeData3( &
     obj, quad, refelem, baseContinuity, baseInterpolation, cellOrder, &
     faceOrder, edgeOrder, cellOrient, faceOrient, edgeOrient)
     TYPE(ElemshapeData_), INTENT(INOUT) :: obj
@@ -210,11 +211,11 @@ INTERFACE HierarchicalElemShapeData
     !! orientation of face, default +1
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: edgeOrient(:)
     !! edge orientation, not used
-  END SUBROUTINE HierarchicalElemShapeData3
+  END SUBROUTINE obj_HierarchicalElemShapeData3
 END INTERFACE HierarchicalElemShapeData
 
 INTERFACE Initiate
-  MODULE PROCEDURE HierarchicalElemShapeData3
+  MODULE PROCEDURE obj_HierarchicalElemShapeData3
 END INTERFACE Initiate
 
 !----------------------------------------------------------------------------
@@ -226,7 +227,7 @@ END INTERFACE Initiate
 ! summary: Initiates the hierarchical shape data of an element and a facet
 !
 ! Fills `obj` with the shape data of the element, as
-! [[HierarchicalElemShapeData1]] does.
+! [[obj_HierarchicalElemShapeData1]] does.
 ! Then it fills `facetElemsd` with the shape data of the face
 ! `localFaceNumber`, at the facet quadrature points `facetQuad`.
 !
@@ -238,10 +239,10 @@ END INTERFACE Initiate
 ! In a debug build it stops with an error.
 ! @endwarning
 !
-! See also: [[HierarchicalElemShapeData1]]
+! See also: [[obj_HierarchicalElemShapeData1]]
 
 INTERFACE HierarchicalFacetElemShapeData
-  MODULE SUBROUTINE HierarchicalFacetElemShapeData1( &
+  MODULE SUBROUTINE obj_HierarchicalFacetElemShapeData1( &
     obj, facetElemsd, quad, facetQuad, localFaceNumber, nsd, xidim, &
     elemType, refelemCoord, domainName, cellOrder, faceOrder, edgeOrder, &
     cellOrient, faceOrient, edgeOrient)
@@ -275,7 +276,7 @@ INTERFACE HierarchicalFacetElemShapeData
     !! orientation of face
     INTEGER(I4B), INTENT(IN) :: edgeOrient(:)
     !! edge orientation
-  END SUBROUTINE HierarchicalFacetElemShapeData1
+  END SUBROUTINE obj_HierarchicalFacetElemShapeData1
 END INTERFACE HierarchicalFacetElemShapeData
 
 END MODULE ElemshapeData_Hierarchical

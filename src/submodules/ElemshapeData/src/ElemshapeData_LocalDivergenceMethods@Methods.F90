@@ -36,28 +36,28 @@ CONTAINS
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_1
+MODULE PROCEDURE obj_GetLocalDivergence1
 lg = Contraction(a1=TRANSPOSE(val), &
                  a2=obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
-END PROCEDURE elemsd_GetLocalDivergence_1
+END PROCEDURE obj_GetLocalDivergence1
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_2
+MODULE PROCEDURE obj_GetLocalDivergence2
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
   lg = Contraction(a1=TRANSPOSE(MATMUL(val, obj%T(1:obj%nnt))), &
                    a2=obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 END SELECT
-END PROCEDURE elemsd_GetLocalDivergence_2
+END PROCEDURE obj_GetLocalDivergence2
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_3
+MODULE PROCEDURE obj_GetLocalDivergence3
 SELECT CASE (val%varType)
 CASE (TypeFEVariableOpt%constant)
   CALL Reallocate(lg, obj%nips)
@@ -73,13 +73,13 @@ CASE (TypeFEVariableOpt%spacetime)
                                     TypeFEVariableSpaceTime))
   END SELECT
 END SELECT
-END PROCEDURE elemsd_GetLocalDivergence_3
+END PROCEDURE obj_GetLocalDivergence3
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_4
+MODULE PROCEDURE obj_GetLocalDivergence4
 INTEGER(I4B) :: ii, n
 n = obj%nips
 CALL Reallocate(lg, SIZE(val, 1), n)
@@ -87,13 +87,13 @@ DO ii = 1, n
   lg(:, ii) = Contraction(val, &
                           TRANSPOSE(obj%dNdXi(1:obj%nns, 1:obj%xidim, ii)))
 END DO
-END PROCEDURE elemsd_GetLocalDivergence_4
+END PROCEDURE obj_GetLocalDivergence4
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_5
+MODULE PROCEDURE obj_GetLocalDivergence5
 INTEGER(I4B) :: ii, n
 REAL(DFP), ALLOCATABLE :: r3(:, :, :)
 
@@ -109,13 +109,13 @@ TYPE IS (STElemShapeData_)
 END SELECT
 
 IF (ALLOCATED(r3)) DEALLOCATE (r3)
-END PROCEDURE elemsd_GetLocalDivergence_5
+END PROCEDURE obj_GetLocalDivergence5
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_6
+MODULE PROCEDURE obj_GetLocalDivergence6
 INTEGER(I4B) :: s(2)
 SELECT CASE (val%varType)
 CASE (TypeFEVariableOpt%constant)
@@ -133,13 +133,13 @@ CASE (TypeFEVariableOpt%spacetime)
                                     TypeFEVariableSpaceTime))
   END SELECT
 END SELECT
-END PROCEDURE elemsd_GetLocalDivergence_6
+END PROCEDURE obj_GetLocalDivergence6
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_7
+MODULE PROCEDURE obj_GetLocalDivergence7
 REAL(DFP), ALLOCATABLE :: r1(:), r2(:, :)
 
 SELECT CASE (val%RANK)
@@ -156,13 +156,13 @@ CASE (TypeFEVariableOpt%matrix)
     DEALLOCATE (r2)
   END IF
 END SELECT
-END PROCEDURE elemsd_GetLocalDivergence_7
+END PROCEDURE obj_GetLocalDivergence7
 
 !----------------------------------------------------------------------------
 !                                                          GetLocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalDivergence_8
+MODULE PROCEDURE obj_GetLocalDivergence8
 REAL(DFP), ALLOCATABLE :: r1(:), r2(:, :), r3(:, :, :)
 INTEGER(I4B) :: ii
 
@@ -204,22 +204,22 @@ CASE (TypeFEVariableOpt%matrix)
   IF (ALLOCATED(r2)) DEALLOCATE (r2)
   IF (ALLOCATED(r3)) DEALLOCATE (r3)
 END SELECT
-END PROCEDURE elemsd_GetLocalDivergence_8
+END PROCEDURE obj_GetLocalDivergence8
 
 !----------------------------------------------------------------------------
 !                                                             LocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_LocalDivergence_1
+MODULE PROCEDURE obj_LocalDivergence1
 CALL GetLocalDivergence(obj=obj, lg=ans, val=val)
-END PROCEDURE elemsd_LocalDivergence_1
+END PROCEDURE obj_LocalDivergence1
 
 !----------------------------------------------------------------------------
 !                                                             LocalDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_LocalDivergence_2
+MODULE PROCEDURE obj_LocalDivergence2
 CALL GetLocalDivergence(obj=obj, lg=ans, val=val)
-END PROCEDURE elemsd_LocalDivergence_2
+END PROCEDURE obj_LocalDivergence2
 
 END SUBMODULE Methods

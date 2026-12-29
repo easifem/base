@@ -34,7 +34,7 @@ CONTAINS
 !                                                             GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_1
+MODULE PROCEDURE obj_GetDivergence1
 INTEGER(I4B) :: ii, jj, ips
 
 tsize = obj%nips
@@ -49,13 +49,13 @@ DO ips = 1, tsize
   END DO
 END DO
 
-END PROCEDURE elemsd_GetDivergence_1
+END PROCEDURE obj_GetDivergence1
 
 !----------------------------------------------------------------------------
 !                                                             GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_2
+MODULE PROCEDURE obj_GetDivergence2
 INTEGER(I4B) :: ips, I, ii, a
 
 tsize = obj%nips
@@ -81,13 +81,13 @@ CLASS DEFAULT
 
 END SELECT
 
-END PROCEDURE elemsd_GetDivergence_2
+END PROCEDURE obj_GetDivergence2
 
 !----------------------------------------------------------------------------
 !                                                              GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_3
+MODULE PROCEDURE obj_GetDivergence3
 tsize = obj%nips
 
 SELECT CASE (val%varType)
@@ -113,13 +113,13 @@ CASE DEFAULT
   ans(1:tsize) = 0.0_DFP
 
 END SELECT
-END PROCEDURE elemsd_GetDivergence_3
+END PROCEDURE obj_GetDivergence3
 
 !----------------------------------------------------------------------------
 !                                                              GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_4
+MODULE PROCEDURE obj_GetDivergence4
 INTEGER(I4B) :: ii, jj, ips, I
 
 nrow = SIZE(val, 1)
@@ -139,13 +139,13 @@ DO ips = 1, ncol
   END DO
 END DO
 
-END PROCEDURE elemsd_GetDivergence_4
+END PROCEDURE obj_GetDivergence4
 
 !----------------------------------------------------------------------------
 !                                                              GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_5
+MODULE PROCEDURE obj_GetDivergence5
 INTEGER(I4B) :: ii, jj, ips, I, a
 
 nrow = SIZE(val, 1)
@@ -177,13 +177,13 @@ CLASS DEFAULT
 
 END SELECT
 
-END PROCEDURE elemsd_GetDivergence_5
+END PROCEDURE obj_GetDivergence5
 
 !----------------------------------------------------------------------------
 !                                                              GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_6
+MODULE PROCEDURE obj_GetDivergence6
 INTEGER(I4B) :: s(2)
 
 SELECT CASE (val%varType)
@@ -218,13 +218,13 @@ CASE DEFAULT
   ans(1:nrow, 1:ncol) = 0.0_DFP
 
 END SELECT
-END PROCEDURE elemsd_GetDivergence_6
+END PROCEDURE obj_GetDivergence6
 
 !----------------------------------------------------------------------------
 !                                                              GetDivergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_7
+MODULE PROCEDURE obj_GetDivergence7
 REAL(DFP), ALLOCATABLE :: r1(:), r2(:, :)
 INTEGER(I4B) :: ii, jj
 
@@ -246,13 +246,13 @@ CASE (TypeFEVariableOpt%matrix)
   DEALLOCATE (r2)
 
 END SELECT
-END PROCEDURE elemsd_GetDivergence_7
+END PROCEDURE obj_GetDivergence7
 
 !----------------------------------------------------------------------------
 !                                                                Divergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetDivergence_8
+MODULE PROCEDURE obj_GetDivergence8
 REAL(DFP), ALLOCATABLE :: r1(:), r2(:, :), r3(:, :, :)
 INTEGER(I4B) :: ii, nipt, jj, maxnips, nrow, ncol, valRow
 
@@ -306,23 +306,23 @@ CASE (TypeFEVariableOpt%matrix)
                            typeFEVariableSpaceTime)
   DEALLOCATE (r2, r3)
 END SELECT
-END PROCEDURE elemsd_GetDivergence_8
+END PROCEDURE obj_GetDivergence8
 
 !----------------------------------------------------------------------------
 !                                                                Divergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_Divergence_1
+MODULE PROCEDURE obj_Divergence1
 CALL GetDivergence(obj=obj, ans=ans, val=val)
-END PROCEDURE elemsd_Divergence_1
+END PROCEDURE obj_Divergence1
 
 !----------------------------------------------------------------------------
 !                                                                Divergence
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_Divergence_2
+MODULE PROCEDURE obj_Divergence2
 CALL GetDivergence(obj=obj, ans=ans, val=val)
-END PROCEDURE elemsd_Divergence_2
+END PROCEDURE obj_Divergence2
 
 !----------------------------------------------------------------------------
 !

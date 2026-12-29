@@ -68,10 +68,10 @@ PUBLIC :: Initiate
 ! - [test 2](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_2.F90)
 !   with more coordinates than `xidim`
 !
-! See also: [[OrthogonalElemShapeData2]], [[OrthogonalElemShapeData3]]
+! See also: [[obj_OrthogonalElemShapeData2]], [[obj_OrthogonalElemShapeData3]]
 
 INTERFACE OrthogonalElemShapeData
-  MODULE SUBROUTINE OrthogonalElemShapeData1(obj, quad, nsd, xidim, &
+  MODULE SUBROUTINE obj_OrthogonalElemShapeData1(obj, quad, nsd, xidim, &
                                              elemType, refelemCoord, &
                                              domainName, order, basisType, &
                                              alpha, beta, lambda)
@@ -95,7 +95,7 @@ INTERFACE OrthogonalElemShapeData
     !! basis type
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
     !! parameters for Jacobi and ultraspherical polynomials
-  END SUBROUTINE OrthogonalElemShapeData1
+  END SUBROUTINE obj_OrthogonalElemShapeData1
 END INTERFACE OrthogonalElemShapeData
 
 !----------------------------------------------------------------------------
@@ -109,16 +109,16 @@ END INTERFACE OrthogonalElemShapeData
 !
 ! This routine reads `nsd`, the dimension of `xi`, the element type,
 ! the reference coordinates and the domain name from `refelem`.
-! It then calls [[OrthogonalElemShapeData1]].
+! It then calls [[obj_OrthogonalElemShapeData1]].
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
 !
-! See also: [[OrthogonalElemShapeData1]]
+! See also: [[obj_OrthogonalElemShapeData1]]
 
 INTERFACE OrthogonalElemShapeData
-  MODULE SUBROUTINE OrthogonalElemShapeData2(obj, quad, refelem, order, &
+  MODULE SUBROUTINE obj_OrthogonalElemShapeData2(obj, quad, refelem, order, &
                                              basisType, alpha, beta, lambda)
     TYPE(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
@@ -133,7 +133,7 @@ INTERFACE OrthogonalElemShapeData
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
     !! parameters for Jacobi and ultraspherical polynomials,
     !! needed for line, quadrangle and hexahedron elements
-  END SUBROUTINE OrthogonalElemShapeData2
+  END SUBROUTINE obj_OrthogonalElemShapeData2
 END INTERFACE OrthogonalElemShapeData
 
 !----------------------------------------------------------------------------
@@ -147,7 +147,7 @@ END INTERFACE OrthogonalElemShapeData
 !
 ! This routine fills `obj` with orthogonal shape functions at the
 ! quadrature points `quad`.
-! It gives the same result as [[OrthogonalElemShapeData2]].
+! It gives the same result as [[obj_OrthogonalElemShapeData2]].
 !
 ! @note
 ! `baseContinuity` and `baseInterpolation` only select this overload.
@@ -158,10 +158,10 @@ END INTERFACE OrthogonalElemShapeData
 !
 ! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
 !
-! See also: [[OrthogonalElemShapeData1]], [[OrthogonalElemShapeData2]]
+! See also: [[obj_OrthogonalElemShapeData1]], [[obj_OrthogonalElemShapeData2]]
 
 INTERFACE OrthogonalElemShapeData
-  MODULE SUBROUTINE OrthogonalElemShapeData3(obj, quad, refelem, &
+  MODULE SUBROUTINE obj_OrthogonalElemShapeData3(obj, quad, refelem, &
                                              baseContinuity, &
                                              baseInterpolation, order, &
                                              basisType, alpha, beta, lambda)
@@ -181,19 +181,19 @@ INTERFACE OrthogonalElemShapeData
     !! basis type
     REAL(DFP), OPTIONAL, INTENT(IN) :: alpha, beta, lambda
     !! parameters for Jacobi and ultraspherical polynomials
-  END SUBROUTINE OrthogonalElemShapeData3
+  END SUBROUTINE obj_OrthogonalElemShapeData3
 END INTERFACE OrthogonalElemShapeData
 
 !----------------------------------------------------------------------------
 !                                                          Initiate@Methods
 !----------------------------------------------------------------------------
 
-!> Initiate is a generic name for [[OrthogonalElemShapeData3]].
+!> Initiate is a generic name for [[obj_OrthogonalElemShapeData3]].
 !
-! See [[OrthogonalElemShapeData3]] for the arguments.
+! See [[obj_OrthogonalElemShapeData3]] for the arguments.
 
 INTERFACE Initiate
-  MODULE PROCEDURE OrthogonalElemShapeData3
+  MODULE PROCEDURE obj_OrthogonalElemShapeData3
 END INTERFACE Initiate
 
 END MODULE ElemshapeData_Orthogonal

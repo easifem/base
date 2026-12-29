@@ -59,17 +59,17 @@ PUBLIC :: LocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_3]], [[elemsd_LocalDivergence_1]]
+! See also: [[obj_GetLocalDivergence3]], [[obj_LocalDivergence1]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_1(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence1(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:)
     !! local divergence, lg(nips)
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal values, val(xidim, nns)
-  END SUBROUTINE elemsd_getLocalDivergence_1
+  END SUBROUTINE obj_GetLocalDivergence1
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -82,7 +82,7 @@ END INTERFACE GetLocalDivergence
 !
 ! Returns the local divergence of a space-time vector.
 ! It interpolates the nodal values in time with `obj%T`.
-! Then it sets `lg(nips)` like [[elemsd_getLocalDivergence_1]].
+! Then it sets `lg(nips)` like [[obj_GetLocalDivergence1]].
 !
 ! @note
 ! `obj` must be a `STElemShapeData_`. Otherwise, it does nothing
@@ -98,17 +98,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_1]]
+! See also: [[obj_GetLocalDivergence1]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_2(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence2(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:)
     !! local divergence, lg(nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal values, val(xidim, nns, nnt)
-  END SUBROUTINE elemsd_getLocalDivergence_2
+  END SUBROUTINE obj_GetLocalDivergence2
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -123,8 +123,8 @@ END INTERFACE GetLocalDivergence
 ! It reallocates `lg(nips)`.
 !
 ! - A constant `val` gives zero.
-! - A space `val` works like [[elemsd_getLocalDivergence_1]].
-! - A space-time `val` works like [[elemsd_getLocalDivergence_2]].
+! - A space `val` works like [[obj_GetLocalDivergence1]].
+! - A space-time `val` works like [[obj_GetLocalDivergence2]].
 !   Then `obj` must be a `STElemShapeData_`.
 !
 ! For other variable types, it does not set `lg`.
@@ -140,17 +140,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_1]], [[elemsd_getLocalDivergence_2]]
+! See also: [[obj_GetLocalDivergence1]], [[obj_GetLocalDivergence2]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_3(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence3(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:)
     !! local divergence, lg(nips)
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector nodal FEVariable
-  END SUBROUTINE elemsd_getLocalDivergence_3
+  END SUBROUTINE obj_GetLocalDivergence3
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -175,17 +175,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_6]]
+! See also: [[obj_GetLocalDivergence6]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_4(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence4(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local row divergence, lg(nrow, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! nodal values, val(nrow, xidim, nns)
-  END SUBROUTINE elemsd_getLocalDivergence_4
+  END SUBROUTINE obj_GetLocalDivergence4
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -198,7 +198,7 @@ END INTERFACE GetLocalDivergence
 !
 ! Returns the local row divergence of a space-time matrix.
 ! It interpolates the nodal values in time with `obj%T`.
-! Then it sets `lg(nrow, nips)` like [[elemsd_getLocalDivergence_4]].
+! Then it sets `lg(nrow, nips)` like [[obj_GetLocalDivergence4]].
 !
 ! @note
 ! `obj` must be a `STElemShapeData_`. Otherwise, it does nothing.
@@ -211,17 +211,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_4]]
+! See also: [[obj_GetLocalDivergence4]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_5(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence5(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local row divergence, lg(nrow, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :, :)
     !! space-time nodal values, val(nrow, xidim, nns, nnt)
-  END SUBROUTINE elemsd_getLocalDivergence_5
+  END SUBROUTINE obj_GetLocalDivergence5
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -236,8 +236,8 @@ END INTERFACE GetLocalDivergence
 ! It reallocates `lg(nrow, nips)`.
 !
 ! - A constant `val` gives zero. `nrow` is the first extent of `val`.
-! - A space `val` works like [[elemsd_getLocalDivergence_4]].
-! - A space-time `val` works like [[elemsd_getLocalDivergence_5]].
+! - A space `val` works like [[obj_GetLocalDivergence4]].
+! - A space-time `val` works like [[obj_GetLocalDivergence5]].
 !   Then `obj` must be a `STElemShapeData_`.
 !
 ! For other variable types, it does not set `lg`.
@@ -255,17 +255,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalDivergence_3]], [[elemsd_getLocalDivergence_4]]
+! See also: [[obj_GetLocalDivergence3]], [[obj_GetLocalDivergence4]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_6(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence6(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local row divergence, lg(nrow, nips)
     TYPE(FEVariable_), INTENT(IN) :: val
     !! matrix nodal FEVariable
-  END SUBROUTINE elemsd_getLocalDivergence_6
+  END SUBROUTINE obj_GetLocalDivergence6
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -305,17 +305,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
 ! vector `val`, scalar `lg`
 !
-! See also: [[elemsd_getLocalDivergence_3]], [[elemsd_getLocalDivergence_6]]
+! See also: [[obj_GetLocalDivergence3]], [[obj_GetLocalDivergence6]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_7(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence7(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: lg
     !! local divergence, quadrature space variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector or matrix nodal FEVariable
-  END SUBROUTINE elemsd_getLocalDivergence_7
+  END SUBROUTINE obj_GetLocalDivergence7
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -347,17 +347,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
 ! matrix `val`, vector `lg`
 !
-! See also: [[elemsd_getLocalDivergence_7]], [[elemsd_LocalDivergence_2]]
+! See also: [[obj_GetLocalDivergence7]], [[obj_LocalDivergence2]]
 
 INTERFACE GetLocalDivergence
-  MODULE PURE SUBROUTINE elemsd_getLocalDivergence_8(obj, lg, val)
+  MODULE PURE SUBROUTINE obj_GetLocalDivergence8(obj, lg, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(INOUT) :: lg
     !! local divergence, quadrature space-time variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector or matrix nodal FEVariable
-  END SUBROUTINE elemsd_getLocalDivergence_8
+  END SUBROUTINE obj_GetLocalDivergence8
 END INTERFACE GetLocalDivergence
 
 !----------------------------------------------------------------------------
@@ -369,7 +369,7 @@ END INTERFACE GetLocalDivergence
 ! summary: Function form of the local divergence of a FEVariable
 !
 ! Returns the local divergence of `val` as a quadrature `FEVariable_`.
-! It gives the same result as [[elemsd_getLocalDivergence_7]].
+! It gives the same result as [[obj_GetLocalDivergence7]].
 ! For unsupported inputs, it returns a default, uncomputed `FEVariable_`.
 !
 ! Examples
@@ -378,17 +378,17 @@ END INTERFACE GetLocalDivergence
 ! - [test 1](|base|ElemshapeData/examples/LocalDivergence_test_1.F90)
 ! first block
 !
-! See also: [[elemsd_getLocalDivergence_7]]
+! See also: [[obj_GetLocalDivergence7]]
 
 INTERFACE LocalDivergence
-  MODULE PURE FUNCTION elemsd_LocalDivergence_1(obj, val) RESULT(Ans)
+  MODULE PURE FUNCTION obj_LocalDivergence1(obj, val) RESULT(Ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector or matrix nodal FEVariable
     TYPE(FEVariable_) :: ans
     !! local divergence, quadrature space variable
-  END FUNCTION elemsd_LocalDivergence_1
+  END FUNCTION obj_LocalDivergence1
 END INTERFACE LocalDivergence
 
 !----------------------------------------------------------------------------
@@ -400,7 +400,7 @@ END INTERFACE LocalDivergence
 ! summary: Function form of the local divergence at all time points
 !
 ! Returns the local divergence of `val` at all time points.
-! It gives the same result as [[elemsd_getLocalDivergence_8]].
+! It gives the same result as [[obj_GetLocalDivergence8]].
 ! If `obj` is empty, it returns a default, uncomputed `FEVariable_`.
 !
 ! Examples
@@ -409,17 +409,17 @@ END INTERFACE LocalDivergence
 ! - [test 1](|base|ElemshapeData/examples/LocalDivergence_test_1.F90)
 ! second block, space-time
 !
-! See also: [[elemsd_getLocalDivergence_8]]
+! See also: [[obj_GetLocalDivergence8]]
 
 INTERFACE LocalDivergence
-  MODULE PURE FUNCTION elemsd_LocalDivergence_2(obj, val) RESULT(Ans)
+  MODULE PURE FUNCTION obj_LocalDivergence2(obj, val) RESULT(Ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector or matrix nodal FEVariable
     TYPE(FEVariable_) :: ans
     !! local divergence, quadrature space-time variable
-  END FUNCTION elemsd_LocalDivergence_2
+  END FUNCTION obj_LocalDivergence2
 END INTERFACE LocalDivergence
 
 END MODULE ElemshapeData_LocalDivergenceMethods

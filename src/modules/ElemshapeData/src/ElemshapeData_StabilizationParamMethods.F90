@@ -46,10 +46,10 @@ PUBLIC :: GetSUGN3Param_Takizawa2018
 !
 ! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_test_1.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_2]], [[elemsd_GetSUGN3Param_3]]
+! See also: [[obj_GetSUGN3Param2]], [[obj_GetSUGN3Param3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_1(obj, tau, val, nu, h, opt)
+INTERFACE GetSUGN3Param
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param1(obj, tau, val, nu, h, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: tau
@@ -63,11 +63,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_1
-END INTERFACE
-
-INTERFACE GetSUGN3Param
-  MODULE PROCEDURE elemsd_GetSUGN3Param_1
+  END SUBROUTINE obj_GetSUGN3Param1
 END INTERFACE GetSUGN3Param
 
 !----------------------------------------------------------------------------
@@ -88,10 +84,10 @@ END INTERFACE GetSUGN3Param
 !
 ! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_test_2.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_1]], [[elemsd_GetSUGN3Param_4]]
+! See also: [[obj_GetSUGN3Param1]], [[obj_GetSUGN3Param4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_2(obj, tau, val, nu, h, opt)
+INTERFACE GetSUGN3Param
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param2(obj, tau, val, nu, h, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data, one entry for each time quadrature point
     TYPE(FEVariable_), INTENT(INOUT) :: tau
@@ -105,11 +101,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_2
-END INTERFACE
-
-INTERFACE GetSUGN3Param
-  MODULE PROCEDURE elemsd_GetSUGN3Param_2
+  END SUBROUTINE obj_GetSUGN3Param2
 END INTERFACE GetSUGN3Param
 
 !----------------------------------------------------------------------------
@@ -130,10 +122,10 @@ END INTERFACE GetSUGN3Param
 !
 ! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_test_1.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_1]], [[elemsd_GetSUGN3Param_4]]
+! See also: [[obj_GetSUGN3Param1]], [[obj_GetSUGN3Param4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_3(obj, tau, val, nu, h, opt)
+INTERFACE GetSUGN3Param
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param3(obj, tau, val, nu, h, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: tau
@@ -147,11 +139,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_3
-END INTERFACE
-
-INTERFACE GetSUGN3Param
-  MODULE PROCEDURE elemsd_GetSUGN3Param_3
+  END SUBROUTINE obj_GetSUGN3Param3
 END INTERFACE GetSUGN3Param
 
 !----------------------------------------------------------------------------
@@ -172,10 +160,10 @@ END INTERFACE GetSUGN3Param
 !
 ! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_test_2.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_2]], [[elemsd_GetSUGN3Param_3]]
+! See also: [[obj_GetSUGN3Param2]], [[obj_GetSUGN3Param3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_4(obj, tau, val, nu, h, opt)
+INTERFACE GetSUGN3Param
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param4(obj, tau, val, nu, h, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data, one entry for each time quadrature point
     TYPE(FEVariable_), INTENT(INOUT) :: tau
@@ -189,11 +177,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_4
-END INTERFACE
-
-INTERFACE GetSUGN3Param
-  MODULE PROCEDURE elemsd_GetSUGN3Param_4
+  END SUBROUTINE obj_GetSUGN3Param4
 END INTERFACE GetSUGN3Param
 
 !----------------------------------------------------------------------------
@@ -220,11 +204,11 @@ END INTERFACE GetSUGN3Param
 !
 ! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_Takizawa2018_2]],
-! [[elemsd_GetSUGN3Param_Takizawa2018_3]]
+! See also: [[obj_GetSUGN3Param_Takizawa2018_2]],
+! [[obj_GetSUGN3Param_Takizawa2018_3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_1(obj, tau, val, &
+INTERFACE GetSUGN3Param_Takizawa2018
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param_Takizawa2018_1(obj, tau, val, &
                                                              nu, h, hmax, &
                                                              hmin, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
@@ -246,11 +230,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_1
-END INTERFACE
-
-INTERFACE GetSUGN3Param_Takizawa2018
-  MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_1
+  END SUBROUTINE obj_GetSUGN3Param_Takizawa2018_1
 END INTERFACE GetSUGN3Param_Takizawa2018
 
 !----------------------------------------------------------------------------
@@ -277,11 +257,11 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_Takizawa2018_1]],
-! [[elemsd_GetSUGN3Param_Takizawa2018_4]]
+! See also: [[obj_GetSUGN3Param_Takizawa2018_1]],
+! [[obj_GetSUGN3Param_Takizawa2018_4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_2(obj, tau, val, &
+INTERFACE GetSUGN3Param_Takizawa2018
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param_Takizawa2018_2(obj, tau, val, &
                                                              nu, h, hmax, &
                                                              hmin, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
@@ -303,11 +283,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_2
-END INTERFACE
-
-INTERFACE GetSUGN3Param_Takizawa2018
-  MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_2
+  END SUBROUTINE obj_GetSUGN3Param_Takizawa2018_2
 END INTERFACE GetSUGN3Param_Takizawa2018
 
 !----------------------------------------------------------------------------
@@ -334,11 +310,11 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_Takizawa2018_1]],
-! [[elemsd_GetSUGN3Param_Takizawa2018_4]]
+! See also: [[obj_GetSUGN3Param_Takizawa2018_1]],
+! [[obj_GetSUGN3Param_Takizawa2018_4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_3(obj, tau, val, &
+INTERFACE GetSUGN3Param_Takizawa2018
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param_Takizawa2018_3(obj, tau, val, &
                                                              nu, h, hmax, &
                                                              hmin, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
@@ -360,11 +336,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_3
-END INTERFACE
-
-INTERFACE GetSUGN3Param_Takizawa2018
-  MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_3
+  END SUBROUTINE obj_GetSUGN3Param_Takizawa2018_3
 END INTERFACE GetSUGN3Param_Takizawa2018
 
 !----------------------------------------------------------------------------
@@ -392,11 +364,11 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
 !
-! See also: [[elemsd_GetSUGN3Param_Takizawa2018_2]],
-! [[elemsd_GetSUGN3Param_Takizawa2018_3]]
+! See also: [[obj_GetSUGN3Param_Takizawa2018_2]],
+! [[obj_GetSUGN3Param_Takizawa2018_3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_4(obj, tau, val, &
+INTERFACE GetSUGN3Param_Takizawa2018
+  MODULE PURE SUBROUTINE obj_GetSUGN3Param_Takizawa2018_4(obj, tau, val, &
                                                              nu, h, hmax, &
                                                              hmin, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
@@ -418,11 +390,7 @@ INTERFACE
     !! quadrature points
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! not used at present
-  END SUBROUTINE elemsd_GetSUGN3Param_Takizawa2018_4
-END INTERFACE
-
-INTERFACE GetSUGN3Param_Takizawa2018
-  MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_4
+  END SUBROUTINE obj_GetSUGN3Param_Takizawa2018_4
 END INTERFACE GetSUGN3Param_Takizawa2018
 
 !----------------------------------------------------------------------------
@@ -473,10 +441,10 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 ! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetSUPGParam2]]
+! See also: [[obj_GetSUPGParam2]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUPGParam1(obj, tau, c, val, nu, k, phi, &
+INTERFACE GetSUPGParam
+  MODULE PURE SUBROUTINE obj_GetSUPGParam1(obj, tau, c, val, nu, k, phi, &
                                               dt, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data, or a single [[STElemshapeData_]]
@@ -501,11 +469,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! how to combine the terms, 1 or 2
     !! default = 1
-  END SUBROUTINE elemsd_GetSUPGParam1
-END INTERFACE
-
-INTERFACE GetSUPGParam
-  MODULE PROCEDURE elemsd_GetSUPGParam1
+  END SUBROUTINE obj_GetSUPGParam1
 END INTERFACE GetSUPGParam
 
 !----------------------------------------------------------------------------
@@ -558,10 +522,10 @@ END INTERFACE GetSUPGParam
 ! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetSUPGParam1]]
+! See also: [[obj_GetSUPGParam1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUPGParam2(obj, tau, c, val, nu, k, phi, &
+INTERFACE GetSUPGParam
+  MODULE PURE SUBROUTINE obj_GetSUPGParam2(obj, tau, c, val, nu, k, phi, &
                                               dt, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data, one entry for each time quadrature point
@@ -584,11 +548,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! how to combine the terms, 1 or 2
     !! default = 1
-  END SUBROUTINE elemsd_GetSUPGParam2
-END INTERFACE
-
-INTERFACE GetSUPGParam
-  MODULE PROCEDURE elemsd_GetSUPGParam2
+  END SUBROUTINE obj_GetSUPGParam2
 END INTERFACE GetSUPGParam
 
 !----------------------------------------------------------------------------
@@ -646,10 +606,10 @@ END INTERFACE GetSUPGParam
 ! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetSUPGParam1]], [[elemsd_GetSUPGParam4]]
+! See also: [[obj_GetSUPGParam1]], [[obj_GetSUPGParam4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUPGParam3(obj, tau, c, val, nu, k, phi, &
+INTERFACE GetSUPGParam
+  MODULE PURE SUBROUTINE obj_GetSUPGParam3(obj, tau, c, val, nu, k, phi, &
                                               dt, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data, or a single [[STElemshapeData_]]
@@ -674,11 +634,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! how to combine the terms, 1 or 2
     !! default = 1
-  END SUBROUTINE elemsd_GetSUPGParam3
-END INTERFACE
-
-INTERFACE GetSUPGParam
-  MODULE PROCEDURE elemsd_GetSUPGParam3
+  END SUBROUTINE obj_GetSUPGParam3
 END INTERFACE GetSUPGParam
 
 !----------------------------------------------------------------------------
@@ -734,10 +690,10 @@ END INTERFACE GetSUPGParam
 ! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetSUPGParam2]], [[elemsd_GetSUPGParam3]]
+! See also: [[obj_GetSUPGParam2]], [[obj_GetSUPGParam3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetSUPGParam4(obj, tau, c, val, nu, k, phi, &
+INTERFACE GetSUPGParam
+  MODULE PURE SUBROUTINE obj_GetSUPGParam4(obj, tau, c, val, nu, k, phi, &
                                               dt, opt)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data, one entry for each time quadrature point
@@ -760,11 +716,7 @@ INTERFACE
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! how to combine the terms, 1 or 2
     !! default = 1
-  END SUBROUTINE elemsd_GetSUPGParam4
-END INTERFACE
-
-INTERFACE GetSUPGParam
-  MODULE PROCEDURE elemsd_GetSUPGParam4
+  END SUBROUTINE obj_GetSUPGParam4
 END INTERFACE GetSUPGParam
 
 END MODULE ElemshapeData_StabilizationParamMethods

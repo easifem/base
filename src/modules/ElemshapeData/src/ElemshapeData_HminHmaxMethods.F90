@@ -64,21 +64,17 @@ PUBLIC :: GetHminHmax
 ! - [test 6](|base|ElemshapeData/examples/GetHminHmax_test_6.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetHminHmax2]], [[elemsd_GetHminHmax3]]
+! See also: [[obj_GetHminHmax2]], [[obj_GetHminHmax3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHminHmax1(obj, hmax, hmin)
+INTERFACE GetHminHmax
+  MODULE PURE SUBROUTINE obj_GetHminHmax1(obj, hmax, hmin)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data; it can be an instance of [[STElemshapeData_]]
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: hmax(:)
     !! maximum directional length, `SIZE(hmax) = nips`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: hmin(:)
     !! minimum directional length, `SIZE(hmin) = nips`
-  END SUBROUTINE elemsd_GetHminHmax1
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax1
+  END SUBROUTINE obj_GetHminHmax1
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -117,10 +113,10 @@ END INTERFACE GetHminHmax
 !
 ! - [test 2](|base|ElemshapeData/examples/GetHminHmax_test_2.F90)
 !
-! See also: [[elemsd_GetHminHmax1]], [[elemsd_GetHminHmax6]]
+! See also: [[obj_GetHminHmax1]], [[obj_GetHminHmax6]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHminHmax2(obj, hmax, hmin, G)
+INTERFACE GetHminHmax
+  MODULE PURE SUBROUTINE obj_GetHminHmax2(obj, hmax, hmin, G)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data; it can be an instance of [[STElemshapeData_]]
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: hmax(:)
@@ -129,11 +125,7 @@ INTERFACE
     !! minimum directional length, `SIZE(hmin) = nips`
     REAL(DFP), INTENT(IN) :: G(:, :, :)
     !! metric tensor at each point, `SHAPE(G) = [nsd, nsd, nips]`
-  END SUBROUTINE elemsd_GetHminHmax2
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax2
+  END SUBROUTINE obj_GetHminHmax2
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -148,27 +140,23 @@ END INTERFACE GetHminHmax
 ! The results are scalar `FEVariable_` objects defined on space
 ! quadrature points.
 !
-! The values are the same as those from [[elemsd_GetHminHmax1]].
+! The values are the same as those from [[obj_GetHminHmax1]].
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/GetHminHmax_test_1.F90)
 !
-! See also: [[elemsd_GetHminHmax1]]
+! See also: [[obj_GetHminHmax1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHminHmax3(obj, hmax, hmin)
+INTERFACE GetHminHmax
+  MODULE PURE SUBROUTINE obj_GetHminHmax3(obj, hmax, hmin)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data; it can be an instance of [[STElemshapeData_]]
     TYPE(FEVariable_), INTENT(INOUT) :: hmax
     !! maximum directional length, scalar, space, quadrature variable
     TYPE(FEVariable_), INTENT(INOUT) :: hmin
     !! minimum directional length, scalar, space, quadrature variable
-  END SUBROUTINE elemsd_GetHminHmax3
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax3
+  END SUBROUTINE obj_GetHminHmax3
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -185,16 +173,16 @@ END INTERFACE GetHminHmax
 ! The results are scalar `FEVariable_` objects defined on space
 ! quadrature points.
 !
-! The values are the same as those from [[elemsd_GetHminHmax2]].
+! The values are the same as those from [[obj_GetHminHmax2]].
 !
 ! Examples
 !
 ! - [test 2](|base|ElemshapeData/examples/GetHminHmax_test_2.F90)
 !
-! See also: [[elemsd_GetHminHmax2]]
+! See also: [[obj_GetHminHmax2]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHminHmax6(obj, hmax, hmin, G)
+INTERFACE GetHminHmax
+  MODULE PURE SUBROUTINE obj_GetHminHmax6(obj, hmax, hmin, G)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! shape function data; it can be an instance of [[STElemshapeData_]]
     TYPE(FEVariable_), INTENT(INOUT) :: hmax
@@ -203,11 +191,7 @@ INTERFACE
     !! minimum directional length, scalar, space, quadrature variable
     REAL(DFP), INTENT(IN) :: G(:, :, :)
     !! metric tensor at each point, `SHAPE(G) = [nsd, nsd, nips]`
-  END SUBROUTINE elemsd_GetHminHmax6
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax6
+  END SUBROUTINE obj_GetHminHmax6
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -219,7 +203,7 @@ END INTERFACE GetHminHmax
 ! summary: Returns the minimum and maximum element length in space-time
 !
 ! Computes `hmin` and `hmax` at every space-time quadrature point.
-! The routine calls [[elemsd_GetHminHmax1]] for each time quadrature
+! The routine calls [[obj_GetHminHmax1]] for each time quadrature
 ! point `obj(ipt)` and stores the result in column `ipt`.
 !
 ! The routine reallocates `hmax` and `hmin` to shape `[nips, nipt]`.
@@ -228,10 +212,10 @@ END INTERFACE GetHminHmax
 !
 ! - [test 3](|base|ElemshapeData/examples/GetHminHmax_test_3.F90)
 !
-! See also: [[elemsd_GetHminHmax1]], [[elemsd_GetHminHmax5]]
+! See also: [[obj_GetHminHmax1]], [[obj_GetHminHmax5]]
 
-INTERFACE
-  MODULE SUBROUTINE elemsd_GetHminHmax4(obj, hmax, hmin)
+INTERFACE GetHminHmax
+  MODULE SUBROUTINE obj_GetHminHmax4(obj, hmax, hmin)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data, `SIZE(obj) = nipt`;
     !! `obj(ipt)` is the data at time quadrature point `ipt`
@@ -239,11 +223,7 @@ INTERFACE
     !! maximum directional length, `SHAPE(hmax) = [nips, nipt]`
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: hmin(:, :)
     !! minimum directional length, `SHAPE(hmin) = [nips, nipt]`
-  END SUBROUTINE elemsd_GetHminHmax4
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax4
+  END SUBROUTINE obj_GetHminHmax4
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -257,7 +237,7 @@ END INTERFACE GetHminHmax
 !
 ! Computes `hmin` and `hmax` at every space-time quadrature point from
 ! the metric tensor `G`.
-! The routine calls [[elemsd_GetHminHmax2]] for each time quadrature
+! The routine calls [[obj_GetHminHmax2]] for each time quadrature
 ! point `obj(ipt)`, using `G(:, :, :, ipt)`, and stores the result in
 ! column `ipt`.
 !
@@ -267,10 +247,10 @@ END INTERFACE GetHminHmax
 !
 ! - [test 4](|base|ElemshapeData/examples/GetHminHmax_test_4.F90)
 !
-! See also: [[elemsd_GetHminHmax2]], [[elemsd_GetHminHmax8]]
+! See also: [[obj_GetHminHmax2]], [[obj_GetHminHmax8]]
 
-INTERFACE
-  MODULE SUBROUTINE elemsd_GetHminHmax7(obj, hmax, hmin, G)
+INTERFACE GetHminHmax
+  MODULE SUBROUTINE obj_GetHminHmax7(obj, hmax, hmin, G)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data, `SIZE(obj) = nipt`;
     !! `obj(ipt)` is the data at time quadrature point `ipt`
@@ -280,11 +260,7 @@ INTERFACE
     !! minimum directional length, `SHAPE(hmin) = [nips, nipt]`
     REAL(DFP), INTENT(IN) :: G(:, :, :, :)
     !! metric tensor, `SHAPE(G) = [nsd, nsd, nips, nipt]`
-  END SUBROUTINE elemsd_GetHminHmax7
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax7
+  END SUBROUTINE obj_GetHminHmax7
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -300,27 +276,23 @@ END INTERFACE GetHminHmax
 ! The results are scalar `FEVariable_` objects defined on space-time
 ! quadrature points.
 !
-! The values are the same as those from [[elemsd_GetHminHmax4]].
+! The values are the same as those from [[obj_GetHminHmax4]].
 !
 ! Examples
 !
 ! - [test 3](|base|ElemshapeData/examples/GetHminHmax_test_3.F90)
 !
-! See also: [[elemsd_GetHminHmax4]]
+! See also: [[obj_GetHminHmax4]]
 
-INTERFACE
-  MODULE SUBROUTINE elemsd_GetHminHmax5(obj, hmax, hmin)
+INTERFACE GetHminHmax
+  MODULE SUBROUTINE obj_GetHminHmax5(obj, hmax, hmin)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data, `SIZE(obj) = nipt`;
     !! `obj(ipt)` is the data at time quadrature point `ipt`
     TYPE(FEVariable_), INTENT(INOUT) :: hmax, hmin
     !! maximum and minimum directional length, scalar, space-time,
     !! quadrature variables
-  END SUBROUTINE elemsd_GetHminHmax5
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax5
+  END SUBROUTINE obj_GetHminHmax5
 END INTERFACE GetHminHmax
 
 !----------------------------------------------------------------------------
@@ -337,16 +309,16 @@ END INTERFACE GetHminHmax
 ! The results are scalar `FEVariable_` objects defined on space-time
 ! quadrature points.
 !
-! The values are the same as those from [[elemsd_GetHminHmax7]].
+! The values are the same as those from [[obj_GetHminHmax7]].
 !
 ! Examples
 !
 ! - [test 4](|base|ElemshapeData/examples/GetHminHmax_test_4.F90)
 !
-! See also: [[elemsd_GetHminHmax7]]
+! See also: [[obj_GetHminHmax7]]
 
-INTERFACE
-  MODULE SUBROUTINE elemsd_GetHminHmax8(obj, hmax, hmin, G)
+INTERFACE GetHminHmax
+  MODULE SUBROUTINE obj_GetHminHmax8(obj, hmax, hmin, G)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape function data, `SIZE(obj) = nipt`;
     !! `obj(ipt)` is the data at time quadrature point `ipt`
@@ -355,11 +327,11 @@ INTERFACE
     !! quadrature variables
     REAL(DFP), INTENT(IN) :: G(:, :, :, :)
     !! metric tensor, `SHAPE(G) = [nsd, nsd, nips, nipt]`
-  END SUBROUTINE elemsd_GetHminHmax8
-END INTERFACE
-
-INTERFACE GetHminHmax
-  MODULE PROCEDURE elemsd_GetHminHmax8
+  END SUBROUTINE obj_GetHminHmax8
 END INTERFACE GetHminHmax
+
+!----------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------
 
 END MODULE ElemshapeData_HminHmaxMethods

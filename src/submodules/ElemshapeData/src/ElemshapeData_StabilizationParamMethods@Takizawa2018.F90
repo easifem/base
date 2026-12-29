@@ -32,7 +32,7 @@ CONTAINS
 !                                                getSUGN3Param_Takizawa2018
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_1
+MODULE PROCEDURE obj_GetSUGN3Param_Takizawa2018_1
 REAL(DFP), ALLOCATABLE :: nubar(:), h0(:), hmax0(:), hmin0(:), &
                           r0(:, :), tau0(:)
 INTEGER(I4B) :: ii
@@ -78,13 +78,13 @@ tau = QuadratureVariable(tau0, TypeFEVariableScalar, &
                          TypeFEVariableSpace)
 
 DEALLOCATE (nubar, h0, hmax0, hmin0, r0, tau0)
-END PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_1
+END PROCEDURE obj_GetSUGN3Param_Takizawa2018_1
 
 !----------------------------------------------------------------------------
 !                                                getSUGN3Param_Takizawa2018
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_2
+MODULE PROCEDURE obj_GetSUGN3Param_Takizawa2018_2
 REAL(DFP), ALLOCATABLE :: nubar(:, :), h0(:, :), hmax0(:, :), &
                           hmin0(:, :), r0(:, :, :), tau0(:, :)
 INTEGER(I4B) :: ii, nipt, nips, ipt
@@ -137,13 +137,13 @@ tau = QuadratureVariable(tau0, TypeFEVariableScalar, &
                          TypeFEVariableSpaceTime)
 
 DEALLOCATE (nubar, h0, hmax0, hmin0, r0, tau0)
-END PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_2
+END PROCEDURE obj_GetSUGN3Param_Takizawa2018_2
 
 !----------------------------------------------------------------------------
 !                                                getSUGN3Param_Takizawa2018
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_3
+MODULE PROCEDURE obj_GetSUGN3Param_Takizawa2018_3
 REAL(DFP), ALLOCATABLE :: h0(:), hmax0(:), hmin0(:), &
                           r0(:, :), tau0(:)
 INTEGER(I4B) :: ii
@@ -188,13 +188,13 @@ tau = QuadratureVariable(tau0, TypeFEVariableScalar, &
                          TypeFEVariableSpace)
 
 DEALLOCATE (h0, hmax0, hmin0, r0, tau0)
-END PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_3
+END PROCEDURE obj_GetSUGN3Param_Takizawa2018_3
 
 !----------------------------------------------------------------------------
 !                                                getSUGN3Param_Takizawa2018
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_4
+MODULE PROCEDURE obj_GetSUGN3Param_Takizawa2018_4
 REAL(DFP), ALLOCATABLE :: h0(:, :), hmax0(:, :), &
                           hmin0(:, :), r0(:, :, :), tau0(:, :)
 INTEGER(I4B) :: ii, nipt, nips, ipt
@@ -247,7 +247,7 @@ tau = QuadratureVariable(tau0, TypeFEVariableScalar, &
                          TypeFEVariableSpaceTime)
 
 DEALLOCATE (h0, hmax0, hmin0, r0, tau0)
-END PROCEDURE elemsd_GetSUGN3Param_Takizawa2018_4
+END PROCEDURE obj_GetSUGN3Param_Takizawa2018_4
 
 !----------------------------------------------------------------------------
 !

@@ -35,11 +35,11 @@ USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: getLocalGradient
+PUBLIC :: GetLocalGradient
 PUBLIC :: LocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -60,25 +60,21 @@ PUBLIC :: LocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_5]], [[elemsd_LocalGradient_1]]
+! See also: [[obj_GetLocalGradient5]], [[obj_LocalGradient1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_1(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient1(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local gradient, lg(xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:)
     !! nodal values, val(nns)
-  END SUBROUTINE elemsd_getLocalGradient_1
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_1
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient1
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -99,25 +95,21 @@ END INTERFACE getLocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_6]]
+! See also: [[obj_GetLocalGradient6]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_2(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient2(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :)
     !! local gradient, lg(ncomp, xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal values, val(ncomp, nns)
-  END SUBROUTINE elemsd_getLocalGradient_2
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_2
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient2
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -126,7 +118,7 @@ END INTERFACE getLocalGradient
 !
 ! Returns the local gradient of scalar space-time nodal values.
 ! It interpolates the nodal values in time with `obj%T`.
-! Then it sets `lg(xidim, nips)` like [[elemsd_getLocalGradient_1]].
+! Then it sets `lg(xidim, nips)` like [[obj_GetLocalGradient1]].
 !
 ! @note
 ! `obj` must have dynamic type exactly `STElemShapeData_`.
@@ -145,25 +137,21 @@ END INTERFACE getLocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_1]]
+! See also: [[obj_GetLocalGradient1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_3(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient3(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local gradient, lg(xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! space-time nodal values, val(nns, nnt)
-  END SUBROUTINE elemsd_getLocalGradient_3
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_3
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient3
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -172,7 +160,7 @@ END INTERFACE getLocalGradient
 !
 ! Returns the local gradient of vector space-time nodal values.
 ! It interpolates the nodal values in time with `obj%T`.
-! Then it sets `lg(ncomp, xidim, nips)` like [[elemsd_getLocalGradient_2]].
+! Then it sets `lg(ncomp, xidim, nips)` like [[obj_GetLocalGradient2]].
 !
 ! @note
 ! `obj` must have dynamic type exactly `STElemShapeData_`.
@@ -191,25 +179,21 @@ END INTERFACE getLocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_2]]
+! See also: [[obj_GetLocalGradient2]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_4(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient4(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :)
     !! local gradient, lg(ncomp, xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal values, val(ncomp, nns, nnt)
-  END SUBROUTINE elemsd_getLocalGradient_4
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_4
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient4
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -220,8 +204,8 @@ END INTERFACE getLocalGradient
 ! It reallocates `lg(xidim, nips)`.
 !
 ! - A constant `val` gives zero.
-! - A space `val` works like [[elemsd_getLocalGradient_1]].
-! - A space-time `val` works like [[elemsd_getLocalGradient_3]].
+! - A space `val` works like [[obj_GetLocalGradient1]].
+! - A space-time `val` works like [[obj_GetLocalGradient3]].
 !   Then `obj` must be a `STElemShapeData_`.
 !
 ! Debug builds reject unsupported variable types with `ERROR STOP`.
@@ -242,25 +226,21 @@ END INTERFACE getLocalGradient
 ! - [test 1](|base|ElemshapeData/examples/GetLocalGradient_test_1.F90)
 ! third block
 !
-! See also: [[elemsd_getLocalGradient_1]], [[elemsd_getLocalGradient_3]]
+! See also: [[obj_GetLocalGradient1]], [[obj_GetLocalGradient3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_5(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient5(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :)
     !! local gradient, lg(xidim, nips)
     TYPE(FEVariable_), INTENT(IN) :: val
     !! scalar nodal FEVariable
-  END SUBROUTINE elemsd_getLocalGradient_5
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_5
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient5
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -268,12 +248,12 @@ END INTERFACE getLocalGradient
 ! summary: Local gradient of a vector FEVariable
 !
 ! Returns the local gradient of the vector `FEVariable_` `val`.
-! It works like [[elemsd_getLocalGradient_5]].
+! It works like [[obj_GetLocalGradient5]].
 ! It sets `lg(ncomp, xidim, nips)`.
 !
 ! @note
 ! `val` must hold nodal values. A quadrature variable is not supported.
-! Debug builds apply the input checks of [[elemsd_getLocalGradient_5]].
+! Debug builds apply the input checks of [[obj_GetLocalGradient5]].
 ! @endnote
 !
 ! Changes:
@@ -285,25 +265,21 @@ END INTERFACE getLocalGradient
 ! - [test 2](|base|ElemshapeData/examples/GetLocalGradient_test_2.F90)
 ! second block
 !
-! See also: [[elemsd_getLocalGradient_5]]
+! See also: [[obj_GetLocalGradient5]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_6(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient6(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :)
     !! local gradient, lg(ncomp, xidim, nips)
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector nodal FEVariable
-  END SUBROUTINE elemsd_getLocalGradient_6
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_6
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient6
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -324,25 +300,21 @@ END INTERFACE getLocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_9]]
+! See also: [[obj_GetLocalGradient9]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_7(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient7(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :, :)
     !! local gradient, lg(nrow, ncol, xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! nodal values, val(nrow, ncol, nns)
-  END SUBROUTINE elemsd_getLocalGradient_7
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_7
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient7
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -352,7 +324,7 @@ END INTERFACE getLocalGradient
 ! Returns the local gradient of matrix space-time nodal values.
 ! It interpolates the nodal values in time with `obj%T`.
 ! Then it sets `lg(nrow, ncol, xidim, nips)` like
-! [[elemsd_getLocalGradient_7]].
+! [[obj_GetLocalGradient7]].
 !
 ! @note
 ! `obj` must have dynamic type exactly `STElemShapeData_`.
@@ -371,25 +343,21 @@ END INTERFACE getLocalGradient
 ! - [test 7](|base|ElemshapeData/examples/GetLocalGradient_test_7.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_getLocalGradient_7]]
+! See also: [[obj_GetLocalGradient7]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_8(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient8(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :, :)
     !! local gradient, lg(nrow, ncol, xidim, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :, :)
     !! space-time nodal values, val(nrow, ncol, nns, nnt)
-  END SUBROUTINE elemsd_getLocalGradient_8
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_8
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient8
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -397,12 +365,12 @@ END INTERFACE getLocalGradient
 ! summary: Local gradient of a matrix FEVariable
 !
 ! Returns the local gradient of the matrix `FEVariable_` `val`.
-! It works like [[elemsd_getLocalGradient_5]].
+! It works like [[obj_GetLocalGradient5]].
 ! It sets `lg(nrow, ncol, xidim, nips)`.
 !
 ! @note
 ! `val` must hold nodal values. A quadrature variable is not supported.
-! Debug builds apply the input checks of [[elemsd_getLocalGradient_5]].
+! Debug builds apply the input checks of [[obj_GetLocalGradient5]].
 ! @endnote
 !
 ! Changes:
@@ -414,25 +382,21 @@ END INTERFACE getLocalGradient
 ! - [test 2](|base|ElemshapeData/examples/GetLocalGradient_test_2.F90)
 ! fourth block
 !
-! See also: [[elemsd_getLocalGradient_5]]
+! See also: [[obj_GetLocalGradient5]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_9(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient9(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: lg(:, :, :, :)
     !! local gradient, lg(nrow, ncol, xidim, nips)
     TYPE(FEVariable_), INTENT(IN) :: val
     !! matrix nodal FEVariable
-  END SUBROUTINE elemsd_getLocalGradient_9
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_9
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient9
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -463,25 +427,21 @@ END INTERFACE getLocalGradient
 ! - [test 3](|base|ElemshapeData/examples/GetLocalGradient_test_3.F90)
 ! first block
 !
-! See also: [[elemsd_getLocalGradient_5]], [[elemsd_LocalGradient_1]]
+! See also: [[obj_GetLocalGradient5]], [[obj_LocalGradient1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_10(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient10(obj, lg, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: lg
     !! local gradient, quadrature space variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! nodal FEVariable
-  END SUBROUTINE elemsd_getLocalGradient_10
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_10
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient10
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
-!                                                    getLocalGradient@Methods
+!                                                    GetLocalGradient@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -517,22 +477,18 @@ END INTERFACE getLocalGradient
 ! - [test 3](|base|ElemshapeData/examples/GetLocalGradient_test_3.F90)
 ! scalar and vector `FEVariable_`
 !
-! See also: [[elemsd_getLocalGradient_10]], [[elemsd_LocalGradient_2]]
+! See also: [[obj_GetLocalGradient10]], [[obj_LocalGradient2]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_getLocalGradient_11(obj, lg, val)
+INTERFACE GetLocalGradient
+  MODULE PURE SUBROUTINE obj_GetLocalGradient11(obj, lg, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(INOUT) :: lg
     !! local gradient, quadrature space-time variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! nodal FEVariable
-  END SUBROUTINE elemsd_getLocalGradient_11
-END INTERFACE
-
-INTERFACE getLocalGradient
-  MODULE PROCEDURE elemsd_getLocalGradient_11
-END INTERFACE getLocalGradient
+  END SUBROUTINE obj_GetLocalGradient11
+END INTERFACE GetLocalGradient
 
 !----------------------------------------------------------------------------
 !                                                       LocalGradient@Methods
@@ -543,7 +499,7 @@ END INTERFACE getLocalGradient
 ! summary: Function form of the local gradient of a FEVariable
 !
 ! Returns the local gradient of `val` as a quadrature `FEVariable_`.
-! It gives the same result as [[elemsd_getLocalGradient_10]].
+! It gives the same result as [[obj_GetLocalGradient10]].
 !
 ! @warning
 ! A matrix `val` triggers `ERROR STOP` in debug builds.
@@ -563,22 +519,18 @@ END INTERFACE getLocalGradient
 !
 ! - [test 6](|base|ElemshapeData/examples/GetLocalGradient_test_6.F90)
 !
-! See also: [[elemsd_getLocalGradient_10]]
+! See also: [[obj_GetLocalGradient10]]
 
-INTERFACE
-  MODULE PURE FUNCTION elemsd_LocalGradient_1(obj, val) RESULT(Ans)
+INTERFACE LocalGradient
+  MODULE PURE FUNCTION obj_LocalGradient1(obj, val) RESULT(Ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(IN) :: val
     !! nodal FEVariable
     TYPE(FEVariable_) :: ans
     !! local gradient, quadrature space variable
-  END FUNCTION elemsd_LocalGradient_1
-END INTERFACE
-
-INTERFACE localGradient
-  MODULE PROCEDURE elemsd_LocalGradient_1
-END INTERFACE localGradient
+  END FUNCTION obj_LocalGradient1
+END INTERFACE LocalGradient
 
 !----------------------------------------------------------------------------
 !                                                       LocalGradient@Methods
@@ -589,7 +541,7 @@ END INTERFACE localGradient
 ! summary: Function form of the local gradient at all time points
 !
 ! Returns the local gradient of `val` at all time points.
-! It gives the same result as [[elemsd_getLocalGradient_11]].
+! It gives the same result as [[obj_GetLocalGradient11]].
 ! Here `obj(ipt)` is the shape data at time quadrature point `ipt`.
 !
 ! @warning
@@ -610,21 +562,17 @@ END INTERFACE localGradient
 !
 ! - [test 6](|base|ElemshapeData/examples/GetLocalGradient_test_6.F90)
 !
-! See also: [[elemsd_getLocalGradient_11]], [[elemsd_LocalGradient_1]]
+! See also: [[obj_GetLocalGradient11]], [[obj_LocalGradient1]]
 
-INTERFACE
-  MODULE PURE FUNCTION elemsd_LocalGradient_2(obj, val) RESULT(Ans)
+INTERFACE LocalGradient
+  MODULE PURE FUNCTION obj_LocalGradient2(obj, val) RESULT(Ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: val
     !! nodal FEVariable
     TYPE(FEVariable_) :: ans
     !! local gradient, quadrature space-time variable
-  END FUNCTION elemsd_LocalGradient_2
-END INTERFACE
-
-INTERFACE LocalGradient
-  MODULE PROCEDURE elemsd_LocalGradient_2
+  END FUNCTION obj_LocalGradient2
 END INTERFACE LocalGradient
 
 END MODULE ElemshapeData_LocalGradientMethods

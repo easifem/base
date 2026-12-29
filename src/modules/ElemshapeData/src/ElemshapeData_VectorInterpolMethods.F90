@@ -50,17 +50,17 @@ PUBLIC :: STInterpolation
 !
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90) first block
 !
-! See also: [[GetInterpolation_1]], [[Interpolation1]]
+! See also: [[obj_GetInterpolation_1]], [[obj_Interpolation1]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation1(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation1(obj, ans, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
     !! interpolation of vector
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal values of vector in `xiJ` format
-  END SUBROUTINE GetInterpolation1
+  END SUBROUTINE obj_GetInterpolation1
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -71,7 +71,7 @@ END INTERFACE GetInterpolation
 ! date: 2025-08-30
 ! summary: Interpolation of vector nodal values, without allocation
 !
-! Interpolates `val` like [[GetInterpolation1]].
+! Interpolates `val` like [[obj_GetInterpolation1]].
 ! It writes into the existing `ans` and returns the used size in
 ! `nrow` and `ncol`.
 !
@@ -80,10 +80,10 @@ END INTERFACE GetInterpolation
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90)
 ! first block
 !
-! See also: [[GetInterpolation1]], [[GetInterpolation_1a]]
+! See also: [[obj_GetInterpolation1]], [[obj_GetInterpolation_2]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_1(obj, ans, val, nrow, ncol)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_1(obj, ans, val, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -94,7 +94,7 @@ INTERFACE GetInterpolation_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetInterpolation_1
+  END SUBROUTINE obj_GetInterpolation_1
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -105,7 +105,7 @@ END INTERFACE GetInterpolation_
 ! date: 2025-08-30
 ! summary: Interpolation of vector nodal values with scale
 !
-! Interpolates `val` like [[GetInterpolation_1]].
+! Interpolates `val` like [[obj_GetInterpolation_1]].
 ! It adds `scale` times the interpolated value to `ans`.
 ! If `addContribution` is false, it clears `ans` first.
 !
@@ -118,11 +118,11 @@ END INTERFACE GetInterpolation_
 ! - [test 13](|base|ElemshapeData/examples/GetInterpolation_test_13.F90)
 ! fifth block
 !
-! See also: [[GetInterpolation_1]]
+! See also: [[obj_GetInterpolation_1]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_1a(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_2(obj, ans, val, nrow, ncol, &
+                                                scale, addContribution)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -137,7 +137,7 @@ INTERFACE GetInterpolation_
     !! scale factor applied to the interpolated value
     LOGICAL(LGT), INTENT(IN) :: addContribution
     !! if true, add the interpolated value to ans
-  END SUBROUTINE GetInterpolation_1a
+  END SUBROUTINE obj_GetInterpolation_2
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -160,17 +160,17 @@ END INTERFACE GetInterpolation_
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90)
 ! second block
 !
-! See also: [[GetInterpolation_2]], [[STInterpolation1]]
+! See also: [[obj_GetInterpolation_3]], [[obj_STInterpolation1]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation2(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation2(obj, ans, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(INOUT), ALLOCATABLE :: ans(:, :)
     !! interpolated value, ans(ncomp, nips)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal values of vector in `xiJa` format
-  END SUBROUTINE GetInterpolation2
+  END SUBROUTINE obj_GetInterpolation2
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -181,7 +181,7 @@ END INTERFACE GetInterpolation
 ! date: 2025-03-03
 ! summary: Interpolation of vector space-time nodal values, without allocation
 !
-! Interpolates `val` like [[GetInterpolation2]].
+! Interpolates `val` like [[obj_GetInterpolation2]].
 ! It writes into the existing `ans` and returns the used size in
 ! `nrow` and `ncol`.
 !
@@ -190,10 +190,10 @@ END INTERFACE GetInterpolation
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90)
 ! second block
 !
-! See also: [[GetInterpolation2]], [[GetInterpolation_2a]]
+! See also: [[obj_GetInterpolation2]], [[obj_GetInterpolation_4]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_2(obj, ans, val, nrow, ncol)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_3(obj, ans, val, nrow, ncol)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -204,7 +204,7 @@ INTERFACE GetInterpolation_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetInterpolation_2
+  END SUBROUTINE obj_GetInterpolation_3
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -215,7 +215,7 @@ END INTERFACE GetInterpolation_
 ! date: 2025-08-30
 ! summary: Interpolation of vector space-time nodal values with scale
 !
-! Interpolates `val` like [[GetInterpolation_2]].
+! Interpolates `val` like [[obj_GetInterpolation_3]].
 ! It adds `scale` times the interpolated value to `ans`.
 ! If `addContribution` is false, it clears `ans` first.
 !
@@ -225,11 +225,11 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90) second block
 !
-! See also: [[GetInterpolation_2]]
+! See also: [[obj_GetInterpolation_3]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_2a(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_4(obj, ans, val, nrow, ncol, &
+                                                scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -244,7 +244,7 @@ INTERFACE GetInterpolation_
     !! scale factor applied to the interpolated value
     LOGICAL(LGT), INTENT(IN) :: addContribution
     !! if true, add the interpolated value to ans
-  END SUBROUTINE GetInterpolation_2a
+  END SUBROUTINE obj_GetInterpolation_4
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -259,7 +259,7 @@ END INTERFACE GetInterpolation_
 ! time points. Here `obj(ipt)` is the shape data at time quadrature
 ! point `ipt`. It reallocates `ans(ncomp, nips, nipt)`.
 !
-! It fills `ans(:, :, ipt)` like [[GetInterpolation2]] with `obj(ipt)`.
+! It fills `ans(:, :, ipt)` like [[obj_GetInterpolation2]] with `obj(ipt)`.
 ! If `obj` is empty, it reallocates `ans` to `(ncomp, 0, 0)`.
 !
 ! Changes:
@@ -272,17 +272,17 @@ END INTERFACE GetInterpolation_
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90)
 ! second block
 !
-! See also: [[GetInterpolation_3]]
+! See also: [[obj_GetInterpolation_5]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation3(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation3(obj, ans, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT), ALLOCATABLE :: ans(:, :, :)
     !! interpolated value, ans(ncomp, nips, nipt)
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal values of vector in `xiJa` format
-  END SUBROUTINE GetInterpolation3
+  END SUBROUTINE obj_GetInterpolation3
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -294,7 +294,7 @@ END INTERFACE GetInterpolation
 ! summary: Interpolation of vector space-time nodal values at all time
 !   points, without allocation
 !
-! Interpolates `val` like [[GetInterpolation3]].
+! Interpolates `val` like [[obj_GetInterpolation3]].
 ! It writes into the existing `ans` and returns the used size in
 ! `dim1`, `dim2` and `dim3`.
 !
@@ -309,10 +309,11 @@ END INTERFACE GetInterpolation
 ! third block
 ! - [test 14](|base|ElemshapeData/examples/GetInterpolation_test_14.F90)
 !
-! See also: [[GetInterpolation3]], [[GetInterpolation_3a]]
+! See also: [[obj_GetInterpolation3]], [[obj_GetInterpolation_6]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_3(obj, ans, val, dim1, dim2, dim3)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_5( &
+    obj, ans, val, dim1, dim2, dim3)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -326,7 +327,7 @@ INTERFACE GetInterpolation_
     INTEGER(I4B), INTENT(OUT) :: dim3
     !! size of dim3 written in
     !! ans
-  END SUBROUTINE GetInterpolation_3
+  END SUBROUTINE obj_GetInterpolation_5
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -338,7 +339,7 @@ END INTERFACE GetInterpolation_
 ! summary: Interpolation of vector space-time nodal values at all time points
 !   with scale
 !
-! Interpolates `val` like [[GetInterpolation_3]].
+! Interpolates `val` like [[obj_GetInterpolation_5]].
 ! It adds `scale` times the interpolated value to `ans`.
 ! If `addContribution` is false, it clears `ans` first.
 ! If `obj` is empty, all three sizes are zero. `ans` is unchanged.
@@ -353,11 +354,11 @@ END INTERFACE GetInterpolation_
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90)
 ! third block
 !
-! See also: [[GetInterpolation_3]]
+! See also: [[obj_GetInterpolation_5]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_3a(obj, ans, val, dim1, dim2, &
-                                             dim3, scale, addContribution)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_6(obj, ans, val, dim1, dim2, &
+                                                dim3, scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -375,7 +376,7 @@ INTERFACE GetInterpolation_
     LOGICAL(LGT), INTENT(IN) :: addContribution
     !! if true, add the interpolated value
     !! to ans
-  END SUBROUTINE GetInterpolation_3a
+  END SUBROUTINE obj_GetInterpolation_6
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -408,17 +409,17 @@ END INTERFACE GetInterpolation_
 ! - [test 13](|base|ElemshapeData/examples/GetInterpolation_test_13.F90)
 ! first block
 !
-! See also: [[GetInterpolation_4]]
+! See also: [[obj_GetInterpolation_7]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation4(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation4(obj, ans, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :)
     !! interpolation of vector
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector FEvariable
-  END SUBROUTINE GetInterpolation4
+  END SUBROUTINE obj_GetInterpolation4
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -429,11 +430,11 @@ END INTERFACE GetInterpolation
 ! date: 2025-08-30
 ! summary: Interpolation of vector FEVariable, without allocation
 !
-! Interpolates `val` like [[GetInterpolation4]].
+! Interpolates `val` like [[obj_GetInterpolation4]].
 ! It writes into the existing `ans` and returns the used size in
 ! `nrow` and `ncol`.
 ! Unsupported combinations leave `ans` untouched and return zero sizes.
-! See [[GetInterpolation_4a]] for these combinations.
+! See [[obj_GetInterpolation_8]] for these combinations.
 !
 ! Changes:
 !   - 2026-11-21: Define sizes for unsupported combinations.
@@ -445,10 +446,10 @@ END INTERFACE GetInterpolation
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90)
 ! fourth block
 !
-! See also: [[GetInterpolation4]], [[GetInterpolation_4a]]
+! See also: [[obj_GetInterpolation4]], [[obj_GetInterpolation_8]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_4(obj, ans, val, nrow, ncol)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_7(obj, ans, val, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -459,7 +460,7 @@ INTERFACE GetInterpolation_
     !! number of rows written in ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written in ans
-  END SUBROUTINE GetInterpolation_4
+  END SUBROUTINE obj_GetInterpolation_7
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -470,7 +471,7 @@ END INTERFACE GetInterpolation_
 ! date: 2025-08-30
 ! summary: Interpolation of vector FEVariable with scale
 !
-! Interpolates `val` like [[GetInterpolation_4]].
+! Interpolates `val` like [[obj_GetInterpolation_7]].
 ! It adds `scale` times the interpolated value to `ans`.
 ! If `addContribution` is false, it clears `ans` first.
 !
@@ -496,11 +497,12 @@ END INTERFACE GetInterpolation_
 ! - [test 13](|base|ElemshapeData/examples/GetInterpolation_test_13.F90)
 ! second block
 !
-! See also: [[GetInterpolation_4]], [[GetInterpolation_4b]]
+! See also: [[obj_GetInterpolation_7]], [[obj_GetInterpolation_9]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_4a(obj, ans, val, nrow, ncol, &
-                                             scale, addContribution, timeIndx)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_8(obj, ans, val, nrow, ncol, &
+                                                scale, &
+                                                addContribution, timeIndx)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
@@ -517,7 +519,7 @@ INTERFACE GetInterpolation_
     !! if true, add the interpolated value to ans
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: timeIndx
     !! time quadrature point index
-  END SUBROUTINE GetInterpolation_4a
+  END SUBROUTINE obj_GetInterpolation_8
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -550,12 +552,12 @@ END INTERFACE GetInterpolation_
 ! - [test 13](|base|ElemshapeData/examples/GetInterpolation_test_13.F90)
 ! fourth block
 !
-! See also: [[GetInterpolation_4a]]
+! See also: [[obj_GetInterpolation_8]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_4b(obj, ans, val, tsize, scale, &
-                                             addContribution, timeIndx, &
-                                             spaceIndx)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_9(obj, ans, val, tsize, scale, &
+                                                addContribution, timeIndx, &
+                                                spaceIndx)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:)
@@ -572,7 +574,7 @@ INTERFACE GetInterpolation_
     !! space quadrature point index
     INTEGER(I4B), INTENT(IN) :: timeIndx
     !! time quadrature point index
-  END SUBROUTINE GetInterpolation_4b
+  END SUBROUTINE obj_GetInterpolation_9
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -587,7 +589,7 @@ END INTERFACE GetInterpolation_
 ! Here `obj(ipt)` is the shape data at time quadrature point `ipt`.
 ! It reallocates `ans(ncomp, nips, nipt)`.
 !
-! It fills `ans(:, :, ipt)` like [[GetInterpolation_4a]] with
+! It fills `ans(:, :, ipt)` like [[obj_GetInterpolation_8]] with
 ! `timeIndx = ipt`.
 ! If `obj` is empty, it reallocates `ans` to `(ncomp, 0, 0)`.
 ! A time-only `val` with nonempty `obj` returns `(0, 0, SIZE(obj))`.
@@ -607,17 +609,17 @@ END INTERFACE GetInterpolation_
 !
 ! - [test 14](|base|ElemshapeData/examples/GetInterpolation_test_14.F90)
 !
-! See also: [[GetInterpolation_5]]
+! See also: [[obj_GetInterpolation_10]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation5(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation5(obj, ans, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: ans(:, :, :)
     !! space-time interpolation of vector
     TYPE(FEVariable_), INTENT(IN) :: val
     !! vector FEvariable
-  END SUBROUTINE GetInterpolation5
+  END SUBROUTINE obj_GetInterpolation5
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -629,7 +631,7 @@ END INTERFACE GetInterpolation
 ! summary: Interpolation of vector FEVariable at all time points, without
 !   allocation
 !
-! Interpolates `val` like [[GetInterpolation5]].
+! Interpolates `val` like [[obj_GetInterpolation5]].
 ! It writes into the existing `ans` and returns the used size in
 ! `dim1`, `dim2` and `dim3`.
 ! If `obj` is empty, all three sizes are zero. `ans` is unchanged.
@@ -646,10 +648,11 @@ END INTERFACE GetInterpolation
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90)
 ! fifth block
 !
-! See also: [[GetInterpolation5]], [[GetInterpolation_5a]]
+! See also: [[obj_GetInterpolation5]], [[obj_GetInterpolation_11]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_5(obj, ans, val, dim1, dim2, dim3)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_10( &
+    obj, ans, val, dim1, dim2, dim3)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -662,7 +665,7 @@ INTERFACE GetInterpolation_
     !! size of dim2 written in ans
     INTEGER(I4B), INTENT(OUT) :: dim3
     !! size of dim3 written in ans
-  END SUBROUTINE GetInterpolation_5
+  END SUBROUTINE obj_GetInterpolation_10
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -673,7 +676,7 @@ END INTERFACE GetInterpolation_
 ! date: 2025-08-30
 ! summary: Interpolation of vector FEVariable at all time points with scale
 !
-! Interpolates `val` like [[GetInterpolation_5]].
+! Interpolates `val` like [[obj_GetInterpolation_10]].
 ! It adds `scale` times the interpolated value to `ans`.
 ! If `addContribution` is false, it clears `ans` first.
 ! If `obj` is empty, all three sizes are zero. `ans` is unchanged.
@@ -687,11 +690,11 @@ END INTERFACE GetInterpolation_
 ! - [test 7](|base|ElemshapeData/examples/GetInterpolation_test_7.F90)
 ! fifth block
 !
-! See also: [[GetInterpolation_5]]
+! See also: [[obj_GetInterpolation_10]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_5a(obj, ans, val, dim1, dim2, &
-                                             dim3, scale, addContribution)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_11(obj, ans, val, dim1, dim2, &
+                                                 dim3, scale, addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     REAL(DFP), INTENT(INOUT) :: ans(:, :, :)
@@ -708,7 +711,7 @@ INTERFACE GetInterpolation_
     !! scale factor applied to the interpolated value
     LOGICAL(LGT), INTENT(IN) :: addContribution
     !! if true, add the interpolated value to ans
-  END SUBROUTINE GetInterpolation_5a
+  END SUBROUTINE obj_GetInterpolation_11
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -723,6 +726,7 @@ END INTERFACE GetInterpolation_
 ! quadrature points of `obj`. The result is `ans(ncomp, nips)`.
 !
 ! Formula:
+!
 !   $$ ans(:, ips) = \sum_I N(I, ips) \, val(:, I) $$
 !
 ! Examples
@@ -730,21 +734,17 @@ END INTERFACE GetInterpolation_
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90)
 ! first block
 !
-! See also: [[GetInterpolation1]]
+! See also: [[obj_GetInterpolation1]]
 
-INTERFACE
-  MODULE PURE FUNCTION Interpolation1(obj, val) RESULT(ans)
+INTERFACE Interpolation
+  MODULE PURE FUNCTION obj_Interpolation1(obj, val) RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal values, val(ncomp, nns)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! interpolated value
-  END FUNCTION Interpolation1
-END INTERFACE
-
-INTERFACE Interpolation
-  MODULE PROCEDURE Interpolation1
+  END FUNCTION obj_Interpolation1
 END INTERFACE Interpolation
 
 !----------------------------------------------------------------------------
@@ -768,21 +768,17 @@ END INTERFACE Interpolation
 ! - [test 3](|base|ElemshapeData/examples/GetInterpolation_test_3.F90)
 ! second block
 !
-! See also: [[GetInterpolation2]]
+! See also: [[obj_GetInterpolation2]]
 
-INTERFACE
-  MODULE PURE FUNCTION STInterpolation1(obj, val) RESULT(ans)
+INTERFACE STInterpolation
+  MODULE PURE FUNCTION obj_STInterpolation1(obj, val) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal values, val(ncomp, nns, nnt)
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! interpolated value, ans(ncomp, nips)
-  END FUNCTION STInterpolation1
-END INTERFACE
-
-INTERFACE STInterpolation
-  MODULE PROCEDURE STInterpolation1
+  END FUNCTION obj_STInterpolation1
 END INTERFACE STInterpolation
 
 END MODULE ElemshapeData_VectorInterpolMethods

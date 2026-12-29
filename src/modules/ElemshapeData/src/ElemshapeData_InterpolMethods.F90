@@ -77,7 +77,7 @@ PUBLIC :: Interpolation
 ! - `STElemShapeData_`: it also interpolates `val` in time, with the
 !   time shape functions `T` of `obj`.
 !
-! For all time points at once, use [[GetInterpolation2]].
+! For all time points at once, use [[obj_GetInterpolation2]].
 ! @endnote
 !
 ! Examples
@@ -93,17 +93,17 @@ PUBLIC :: Interpolation
 ! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
 ! second block, space-time `val` and shape data
 !
-! See also: [[GetInterpolation_1]], [[Interpolation1]]
+! See also: [[obj_GetInterpolation_1]], [[obj_Interpolation1]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation1(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation1(obj, ans, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: ans
     !! quadrature variable, initiated here if needed
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
-  END SUBROUTINE GetInterpolation1
+  END SUBROUTINE obj_GetInterpolation1
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -114,9 +114,9 @@ END INTERFACE GetInterpolation
 ! date: 2021-03-04
 ! summary: Interpolation of a FEVariable in space, without initiation
 !
-! Interpolates `val` like [[GetInterpolation1]], but does not initiate
+! Interpolates `val` like [[obj_GetInterpolation1]], but does not initiate
 ! `ans`. It only sets the values of `ans`.
-! It gives the same result as [[GetInterpolation_1a]] with
+! It gives the same result as [[obj_GetInterpolation_2]] with
 ! `scale = 1` and `addContribution = .FALSE.`.
 !
 ! @note
@@ -131,17 +131,17 @@ END INTERFACE GetInterpolation
 ! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
 ! first block, space-time `val` and shape data
 !
-! See also: [[GetInterpolation1]], [[GetInterpolation_1a]]
+! See also: [[obj_GetInterpolation1]], [[obj_GetInterpolation_2]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_1(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_1(obj, ans, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: ans
     !! initiated quadrature variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
-  END SUBROUTINE GetInterpolation_1
+  END SUBROUTINE obj_GetInterpolation_1
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -153,7 +153,7 @@ END INTERFACE GetInterpolation_
 ! summary: Interpolation of a FEVariable in space with scale
 !
 ! Adds `scale` times the interpolated `val` to `ans`.
-! Otherwise it works like [[GetInterpolation_1]].
+! Otherwise it works like [[obj_GetInterpolation_1]].
 ! If `addContribution` is false, it clears `ans` first.
 !
 ! If `obj` is a `STElemShapeData_`, it also interpolates a space-time
@@ -166,10 +166,10 @@ END INTERFACE GetInterpolation_
 ! - [test 10](|base|ElemshapeData/examples/GetInterpolation_test_10.F90)
 ! first block, space-time shape data
 !
-! See also: [[GetInterpolation_1]]
+! See also: [[obj_GetInterpolation_1]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_1a(obj, ans, val, scale, &
+  MODULE PURE SUBROUTINE obj_GetInterpolation_2(obj, ans, val, scale, &
                                              addContribution)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
@@ -182,7 +182,7 @@ INTERFACE GetInterpolation_
     LOGICAL, INTENT(IN) :: addContribution
     !! if true, adds the scaled interpolated value to `ans`;
     !! if false, clears `ans` first
-  END SUBROUTINE GetInterpolation_1a
+  END SUBROUTINE obj_GetInterpolation_2
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -218,17 +218,17 @@ END INTERFACE GetInterpolation_
 ! - [test 9](|base|ElemshapeData/examples/GetInterpolation_test_9.F90)
 ! fourth block, space `val`
 !
-! See also: [[GetInterpolation_2]]
+! See also: [[obj_GetInterpolation_3]]
 
 INTERFACE GetInterpolation
-  MODULE PURE SUBROUTINE GetInterpolation2(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation2(obj, ans, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(INOUT) :: ans
     !! quadrature space-time variable, initiated here if needed
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
-  END SUBROUTINE GetInterpolation2
+  END SUBROUTINE obj_GetInterpolation2
 END INTERFACE GetInterpolation
 
 !----------------------------------------------------------------------------
@@ -239,7 +239,7 @@ END INTERFACE GetInterpolation
 ! date: 2021-03-04
 ! summary: Interpolation of a FEVariable in space and time, no initiation
 !
-! Interpolates `val` like [[GetInterpolation2]], but does not initiate
+! Interpolates `val` like [[obj_GetInterpolation2]], but does not initiate
 ! `ans`. It only sets the values of `ans`.
 !
 ! @note
@@ -252,17 +252,17 @@ END INTERFACE GetInterpolation
 ! - [test 5](|base|ElemshapeData/examples/GetInterpolation_test_5.F90)
 ! second block
 !
-! See also: [[GetInterpolation2]], [[GetInterpolation_2a]]
+! See also: [[obj_GetInterpolation2]], [[obj_GetInterpolation_4]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_2(obj, ans, val)
+  MODULE PURE SUBROUTINE obj_GetInterpolation_3(obj, ans, val)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(INOUT) :: ans
     !! initiated quadrature space-time variable
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
-  END SUBROUTINE GetInterpolation_2
+  END SUBROUTINE obj_GetInterpolation_3
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -274,7 +274,7 @@ END INTERFACE GetInterpolation_
 ! summary: Interpolation of a FEVariable in space and time with scale
 !
 ! Adds `scale` times the interpolated `val` to `ans` at all time
-! points. Otherwise it works like [[GetInterpolation_2]].
+! points. Otherwise it works like [[obj_GetInterpolation_3]].
 ! If `addContribution` is false, it clears each time point of `ans`
 ! first.
 !
@@ -283,10 +283,10 @@ END INTERFACE GetInterpolation_
 ! - [test 5](|base|ElemshapeData/examples/GetInterpolation_test_5.F90)
 ! third block
 !
-! See also: [[GetInterpolation_2]]
+! See also: [[obj_GetInterpolation_3]]
 
 INTERFACE GetInterpolation_
-  MODULE PURE SUBROUTINE GetInterpolation_2a(obj, ans, val, scale, &
+  MODULE PURE SUBROUTINE obj_GetInterpolation_4(obj, ans, val, scale, &
                                              addContribution)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
@@ -299,7 +299,7 @@ INTERFACE GetInterpolation_
     LOGICAL, INTENT(IN) :: addContribution
     !! if true, adds the scaled interpolated value to `ans`;
     !! if false, clears `ans` at each time point first
-  END SUBROUTINE GetInterpolation_2a
+  END SUBROUTINE obj_GetInterpolation_4
 END INTERFACE GetInterpolation_
 
 !----------------------------------------------------------------------------
@@ -311,7 +311,7 @@ END INTERFACE GetInterpolation_
 ! summary: Interpolation of FEVariable, function form
 !
 ! Returns the interpolation of `val` at the quadrature points of `obj`.
-! It gives the same result as [[GetInterpolation1]] with a new `ans`.
+! It gives the same result as [[obj_GetInterpolation1]] with a new `ans`.
 !
 ! Examples
 !
@@ -322,17 +322,17 @@ END INTERFACE GetInterpolation_
 ! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
 ! third block, space-time `val` and shape data
 !
-! See also: [[GetInterpolation1]]
+! See also: [[obj_GetInterpolation1]]
 
 INTERFACE Interpolation
-  MODULE PURE FUNCTION Interpolation1(obj, val) RESULT(ans)
+  MODULE PURE FUNCTION obj_Interpolation1(obj, val) RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
     TYPE(FEVariable_) :: ans
     !! quadrature space variable
-  END FUNCTION Interpolation1
+  END FUNCTION obj_Interpolation1
 END INTERFACE Interpolation
 
 !----------------------------------------------------------------------------
@@ -345,24 +345,24 @@ END INTERFACE Interpolation
 !
 ! Returns the interpolation of `val` at all space and time quadrature
 ! points. `obj(ipt)` is the shape data at time quadrature point `ipt`.
-! It gives the same result as [[GetInterpolation2]] with a new `ans`.
+! It gives the same result as [[obj_GetInterpolation2]] with a new `ans`.
 ! All entries of `obj` must have the same number of quadrature points.
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/Interpolation_test_1.F90)
 !
-! See also: [[GetInterpolation2]], [[Interpolation1]]
+! See also: [[obj_GetInterpolation2]], [[obj_Interpolation1]]
 
 INTERFACE Interpolation
-  MODULE PURE FUNCTION Interpolation2(obj, val) RESULT(ans)
+  MODULE PURE FUNCTION obj_Interpolation2(obj, val) RESULT(ans)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(IN) :: val
     !! variable to interpolate
     TYPE(FEVariable_) :: ans
     !! quadrature space-time variable
-  END FUNCTION Interpolation2
+  END FUNCTION obj_Interpolation2
 END INTERFACE Interpolation
 
 !----------------------------------------------------------------------------

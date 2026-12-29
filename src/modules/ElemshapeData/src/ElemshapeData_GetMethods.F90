@@ -52,17 +52,17 @@ PUBLIC :: GetSumEffectiveWeight
 !
 ! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) first block
 !
-! See also: [[elemsd_getNormal_2]], [[elemsd_getNormal_3]]
+! See also: [[obj_GetNormal2]], [[obj_GetNormal3]]
 
 INTERFACE GetNormal
-  MODULE PURE SUBROUTINE elemsd_getNormal_1(obj, normal, nsd)
+  MODULE PURE SUBROUTINE obj_GetNormal1(obj, normal, nsd)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: normal(:, :)
     !! unit normal, normal(nsd, nips)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: nsd
     !! number of components to return; default 3
-  END SUBROUTINE elemsd_getNormal_1
+  END SUBROUTINE obj_GetNormal1
 END INTERFACE GetNormal
 
 !----------------------------------------------------------------------------
@@ -82,17 +82,17 @@ END INTERFACE GetNormal
 !
 ! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) second block
 !
-! See also: [[elemsd_getNormal_1]]
+! See also: [[obj_GetNormal1]]
 
 INTERFACE GetNormal
-  MODULE PURE SUBROUTINE elemsd_getNormal_2(obj, normal, nsd)
+  MODULE PURE SUBROUTINE obj_GetNormal2(obj, normal, nsd)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(FEVariable_), INTENT(INOUT) :: normal
     !! unit normal, quadrature vector space variable
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: nsd
     !! number of components to return; default 3
-  END SUBROUTINE elemsd_getNormal_2
+  END SUBROUTINE obj_GetNormal2
 END INTERFACE GetNormal
 
 !----------------------------------------------------------------------------
@@ -119,17 +119,17 @@ END INTERFACE GetNormal
 !
 ! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) third block
 !
-! See also: [[elemsd_getNormal_1]]
+! See also: [[obj_GetNormal1]]
 
 INTERFACE GetNormal
-  MODULE PURE SUBROUTINE elemsd_getNormal_3(obj, normal, nsd)
+  MODULE PURE SUBROUTINE obj_GetNormal3(obj, normal, nsd)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     TYPE(FEVariable_), INTENT(INOUT) :: normal
     !! unit normal, quadrature vector space-time variable
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: nsd
     !! number of components to return; default 3
-  END SUBROUTINE elemsd_getNormal_3
+  END SUBROUTINE obj_GetNormal3
 END INTERFACE GetNormal
 
 !----------------------------------------------------------------------------
@@ -156,17 +156,17 @@ END INTERFACE GetNormal
 !
 ! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
 !
-! See also: [[elemsd_GetSumEffectiveWeight]]
+! See also: [[obj_GetSumEffectiveWeight]]
 
 INTERFACE GetEffectiveWeight_
-  MODULE PURE SUBROUTINE elemsd_GetEffectiveWeight_(obj, ans, tsize)
+  MODULE PURE SUBROUTINE obj_GetEffectiveWeight_(obj, ans, tsize)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), INTENT(INOUT) :: ans(:)
     !! js * ws * thickness at each quadrature point
     INTEGER(I4B), INTENT(OUT) :: tsize
     !! number of entries written in ans, it equals obj%nips
-  END SUBROUTINE elemsd_GetEffectiveWeight_
+  END SUBROUTINE obj_GetEffectiveWeight_
 END INTERFACE GetEffectiveWeight_
 
 !----------------------------------------------------------------------------
@@ -188,15 +188,15 @@ END INTERFACE GetEffectiveWeight_
 !
 ! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
 !
-! See also: [[elemsd_GetEffectiveWeight_]]
+! See also: [[obj_GetEffectiveWeight_]]
 
 INTERFACE GetSumEffectiveWeight
-  MODULE PURE FUNCTION elemsd_GetSumEffectiveWeight(obj) RESULT(ans)
+  MODULE PURE FUNCTION obj_GetSumEffectiveWeight(obj) RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP) :: ans
     !! sum of js * ws * thickness over the quadrature points
-  END FUNCTION elemsd_GetSumEffectiveWeight
+  END FUNCTION obj_GetSumEffectiveWeight
 END INTERFACE GetSumEffectiveWeight
 
 END MODULE ElemshapeData_GetMethods

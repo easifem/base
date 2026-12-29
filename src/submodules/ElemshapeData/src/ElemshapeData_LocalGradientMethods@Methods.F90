@@ -36,27 +36,27 @@ CONTAINS
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_1
+MODULE PROCEDURE obj_GetLocalGradient1
 lg = MyMatmul(val, &
               obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! matmul r1 r3
-END PROCEDURE elemsd_GetLocalGradient_1
+END PROCEDURE obj_GetLocalGradient1
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_2
+MODULE PROCEDURE obj_GetLocalGradient2
 lg = MyMatmul(val, &
               obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! matmul r2 r3
-END PROCEDURE elemsd_GetLocalGradient_2
+END PROCEDURE obj_GetLocalGradient2
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_3
+MODULE PROCEDURE obj_GetLocalGradient3
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
   lg = MyMatmul(MATMUL(val, obj%T(1:obj%nnt)), &
@@ -67,13 +67,13 @@ CLASS DEFAULT
   ERROR STOP 'GetLocalGradient: space-time object required'
 #endif
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_3
+END PROCEDURE obj_GetLocalGradient3
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_4
+MODULE PROCEDURE obj_GetLocalGradient4
 SELECT TYPE (obj)
 TYPE IS (STElemshapeData_)
   lg = MyMatmul(MyMatmul(val, obj%T(1:obj%nnt)), &
@@ -84,13 +84,13 @@ CLASS DEFAULT
   ERROR STOP 'GetLocalGradient: space-time object required'
 #endif
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_4
+END PROCEDURE obj_GetLocalGradient4
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_5
+MODULE PROCEDURE obj_GetLocalGradient5
 #ifdef DEBUG_VER
 CALL obj_CheckLocalGradientInput(obj, val)
 #endif
@@ -111,13 +111,13 @@ CASE (TypeFEVariableOpt%spacetime)
                                             TypeFEVariableSpaceTime))
   END SELECT
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_5
+END PROCEDURE obj_GetLocalGradient5
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_6
+MODULE PROCEDURE obj_GetLocalGradient6
 INTEGER(I4B) :: s(1)
 
 #ifdef DEBUG_VER
@@ -141,23 +141,23 @@ CASE (TypeFeVariableOpt%spacetime)
                                             TypeFEVariableSpaceTime))
   END SELECT
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_6
+END PROCEDURE obj_GetLocalGradient6
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_7
+MODULE PROCEDURE obj_GetLocalGradient7
 lg = MyMatmul(val, &
               obj%dNdXi(1:obj%nns, 1:obj%xidim, 1:obj%nips))
 !! r3.r4
-END PROCEDURE elemsd_GetLocalGradient_7
+END PROCEDURE obj_GetLocalGradient7
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_8
+MODULE PROCEDURE obj_GetLocalGradient8
 SELECT TYPE (obj)
 TYPE IS (STElemShapeData_)
   lg = MyMatmul(MyMatmul(val, obj%T(1:obj%nnt)), &
@@ -168,13 +168,13 @@ CLASS DEFAULT
   ERROR STOP 'GetLocalGradient: space-time object required'
 #endif
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_8
+END PROCEDURE obj_GetLocalGradient8
 
 !----------------------------------------------------------------------------
 !                                                           GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_9
+MODULE PROCEDURE obj_GetLocalGradient9
 INTEGER(I4B) :: s(2)
 #ifdef DEBUG_VER
 CALL obj_CheckLocalGradientInput(obj, val)
@@ -197,13 +197,13 @@ CASE (TypeFEVariableOpt%spacetime)
                                             TypeFEVariableSpaceTime))
   END SELECT
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_9
+END PROCEDURE obj_GetLocalGradient9
 
 !----------------------------------------------------------------------------
 !                                                         GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_10
+MODULE PROCEDURE obj_GetLocalGradient10
 REAL(DFP), ALLOCATABLE :: r2(:, :), r3(:, :, :)
 
 SELECT CASE (val%RANK)
@@ -224,13 +224,13 @@ CASE (TypeFeVariableOpt%matrix)
    !! TODO Extend FEVariable to support r3, which is necessary to keep
    !! the gradient of rank02 tensors
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_10
+END PROCEDURE obj_GetLocalGradient10
 
 !----------------------------------------------------------------------------
 !                                                         GetLocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetLocalGradient_11
+MODULE PROCEDURE obj_GetLocalGradient11
 REAL(DFP), ALLOCATABLE :: r2(:, :), r3(:, :, :), r4(:, :, :, :)
 INTEGER(I4B) :: ii
 
@@ -272,23 +272,23 @@ CASE (TypeFEVariableOpt%matrix)
    !! TODO Extend FEVariable to support r3, which is necessary to keep
    !! the gradient of rank02 tensors
 END SELECT
-END PROCEDURE elemsd_GetLocalGradient_11
+END PROCEDURE obj_GetLocalGradient11
 
 !----------------------------------------------------------------------------
 !                                                              LocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_LocalGradient_1
+MODULE PROCEDURE obj_LocalGradient1
 CALL GetLocalGradient(obj=obj, lg=ans, val=val)
-END PROCEDURE elemsd_LocalGradient_1
+END PROCEDURE obj_LocalGradient1
 
 !----------------------------------------------------------------------------
 !                                                              LocalGradient
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_LocalGradient_2
+MODULE PROCEDURE obj_LocalGradient2
 CALL GetLocalGradient(obj=obj, lg=ans, val=val)
-END PROCEDURE elemsd_LocalGradient_2
+END PROCEDURE obj_LocalGradient2
 
 !----------------------------------------------------------------------------
 !                                               obj_CheckLocalGradientInput

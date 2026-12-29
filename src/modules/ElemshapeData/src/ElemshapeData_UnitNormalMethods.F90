@@ -63,21 +63,17 @@ PUBLIC :: GetUnitNormal
 !
 ! - [test 3](|base|ElemshapeData/examples/GetUnitNormal_test_3.F90)
 !
-! See also: [[GetUnitNormal_2]], [[GetUnitNormal_3]]
+! See also: [[obj_GetUnitNormal2]], [[obj_GetUnitNormal3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE GetUnitNormal_1(obj, R, val)
+INTERFACE GetUnitNormal
+  MODULE PURE SUBROUTINE obj_GetUnitNormal1(obj, R, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: R(:, :)
     !! unit vector defined over quadrature points, in `xiJ` format
     REAL(DFP), INTENT(IN) :: val(:)
     !! nodal values of a scalar, val(nns)
-  END SUBROUTINE GetUnitNormal_1
-END INTERFACE
-
-INTERFACE GetUnitNormal
-  MODULE PROCEDURE GetUnitNormal_1
+  END SUBROUTINE obj_GetUnitNormal1
 END INTERFACE GetUnitNormal
 
 !----------------------------------------------------------------------------
@@ -118,21 +114,17 @@ END INTERFACE GetUnitNormal
 !
 ! - [test 4](|base|ElemshapeData/examples/GetUnitNormal_test_4.F90)
 !
-! See also: [[GetUnitNormal_1]]
+! See also: [[obj_GetUnitNormal1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE GetUnitNormal_2(obj, R, val)
+INTERFACE GetUnitNormal
+  MODULE PURE SUBROUTINE obj_GetUnitNormal2(obj, R, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: R(:, :)
     !! unit vector defined over quadrature points, in `xiJ` format
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal values of a vector, val(nsd, nns)
-  END SUBROUTINE GetUnitNormal_2
-END INTERFACE
-
-INTERFACE GetUnitNormal
-  MODULE PROCEDURE GetUnitNormal_2
+  END SUBROUTINE obj_GetUnitNormal2
 END INTERFACE GetUnitNormal
 
 !----------------------------------------------------------------------------
@@ -144,8 +136,8 @@ END INTERFACE GetUnitNormal
 ! summary: Unit normal from a scalar or vector FEVariable
 !
 ! Returns the unit vector from the nodal values in `val`.
-! For a scalar `val` it works like [[GetUnitNormal_1]].
-! For a vector `val` it works like [[GetUnitNormal_2]].
+! For a scalar `val` it works like [[obj_GetUnitNormal1]].
+! For a vector `val` it works like [[obj_GetUnitNormal2]].
 !
 ! @warning
 ! `val` must hold nodal values of a scalar or vector field.
@@ -175,21 +167,17 @@ END INTERFACE GetUnitNormal
 !
 ! - [test 4](|base|ElemshapeData/examples/GetUnitNormal_test_4.F90)
 !
-! See also: [[GetUnitNormal_1]], [[GetUnitNormal_2]]
+! See also: [[obj_GetUnitNormal1]], [[obj_GetUnitNormal2]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE GetUnitNormal_3(obj, R, val)
+INTERFACE GetUnitNormal
+  MODULE PURE SUBROUTINE obj_GetUnitNormal3(obj, R, val)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     REAL(DFP), ALLOCATABLE, INTENT(INOUT) :: R(:, :)
     !! unit vector defined over quadrature points, in `xiJ` format
     TYPE(FEVariable_), INTENT(IN) :: val
     !! scalar or vector nodal FEVariable
-  END SUBROUTINE GetUnitNormal_3
-END INTERFACE
-
-INTERFACE GetUnitNormal
-  MODULE PROCEDURE GetUnitNormal_3
+  END SUBROUTINE obj_GetUnitNormal3
 END INTERFACE GetUnitNormal
 
 END MODULE ElemshapeData_UnitNormalMethods

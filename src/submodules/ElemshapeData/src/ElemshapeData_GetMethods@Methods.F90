@@ -29,7 +29,7 @@ CONTAINS
 !                                                                 getNormal
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getnormal_1
+MODULE PROCEDURE obj_GetNormal1
 IF (PRESENT(nsd)) THEN
   CALL Reallocate(normal, nsd, obj%nips)
   normal(1:nsd, 1:obj%nips) = obj%normal(1:nsd, 1:obj%nips)
@@ -37,13 +37,13 @@ ELSE
   CALL Reallocate(normal, 3, obj%nips)
   normal(1:3, 1:obj%nips) = obj%normal(1:3, 1:obj%nips)
 END IF
-END PROCEDURE elemsd_GetNormal_1
+END PROCEDURE obj_GetNormal1
 
 !----------------------------------------------------------------------------
 !                                                                 getNormal
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getnormal_2
+MODULE PROCEDURE obj_GetNormal2
 IF (PRESENT(nsd)) THEN
   normal = QuadratureVariable(obj%normal(1:nsd, 1:obj%nips), &
                               TypeFEVariableVector, &
@@ -53,13 +53,13 @@ ELSE
                               TypeFEVariableVector, &
                               TypeFEVariableSpace)
 END IF
-END PROCEDURE elemsd_getnormal_2
+END PROCEDURE obj_GetNormal2
 
 !----------------------------------------------------------------------------
 !                                                                 getNormal
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_getnormal_3
+MODULE PROCEDURE obj_GetNormal3
 REAL(DFP), ALLOCATABLE :: m3(:, :, :)
 INTEGER(I4B) :: ii, nips, nipt, nsd0
 
@@ -82,26 +82,26 @@ normal = QuadratureVariable(m3, TypeFEVariableVector, &
                             TypeFEVariableSpaceTime)
 
 DEALLOCATE (m3)
-END PROCEDURE elemsd_getnormal_3
+END PROCEDURE obj_GetNormal3
 
 !----------------------------------------------------------------------------
 !                                                        GetEffectiveWeight_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetEffectiveWeight_
+MODULE PROCEDURE obj_GetEffectiveWeight_
 tsize = obj%nips
 ans(1:tsize) = obj%js(1:tsize) * obj%ws(1:tsize) * obj%thickness(1:tsize)
-END PROCEDURE elemsd_GetEffectiveWeight_
+END PROCEDURE obj_GetEffectiveWeight_
 
 !----------------------------------------------------------------------------
 !                                                      GetSumEffectiveWeight
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE elemsd_GetSumEffectiveWeight
+MODULE PROCEDURE obj_GetSumEffectiveWeight
 INTEGER(I4B) :: nips
 nips = obj%nips
 ans = SUM(obj%js(1:nips) * obj%ws(1:nips) * obj%thickness(1:nips))
-END PROCEDURE elemsd_GetSumEffectiveWeight
+END PROCEDURE obj_GetSumEffectiveWeight
 
 !----------------------------------------------------------------------------
 !

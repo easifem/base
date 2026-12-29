@@ -33,7 +33,6 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: Display
-PUBLIC :: ElemshapeData_MdEncode
 PUBLIC :: MdEncode
 
 !----------------------------------------------------------------------------
@@ -81,10 +80,10 @@ PUBLIC :: MdEncode
 ! - [test 5](|base|ElemshapeData/examples/Display_test_5.F90)
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_display_2]]
+! See also: [[obj_Display2]]
 
 INTERFACE Display
-  MODULE SUBROUTINE elemsd_display_1(obj, msg, unitNo, full)
+  MODULE SUBROUTINE obj_Display1(obj, msg, unitNo, full)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     CHARACTER(*), INTENT(IN) :: msg
@@ -93,11 +92,11 @@ INTERFACE Display
     !! output unit; default is the unit of the current display profile
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
     !! if `.TRUE.`, shows every point and node; default is `.FALSE.`
-  END SUBROUTINE elemsd_display_1
+  END SUBROUTINE obj_Display1
 END INTERFACE Display
 
 !----------------------------------------------------------------------------
-!                                              ElemshapeData_MdEncode@Methods
+!                                                        MdEncode@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -126,12 +125,12 @@ END INTERFACE Display
 ! arrays larger than the stored data
 
 INTERFACE MdEncode
-  MODULE FUNCTION ElemshapeData_MdEncode(obj) RESULT(ans)
+  MODULE FUNCTION obj_MdEncode(obj) RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! element shape data
     TYPE(String) :: ans
     !! encoded text
-  END FUNCTION ElemshapeData_MdEncode
+  END FUNCTION obj_MdEncode
 END INTERFACE MdEncode
 
 !----------------------------------------------------------------------------
@@ -143,7 +142,7 @@ END INTERFACE MdEncode
 ! summary: Display the content of space-time shape data
 !
 ! Displays every element of `obj`, one time point after the other.
-! It writes each element like [[elemsd_display_1]] does, including
+! It writes each element like [[obj_Display1]] does, including
 ! the time data.
 ! The title of element `ii` is `msg` followed by `(ii): `.
 !
@@ -154,10 +153,10 @@ END INTERFACE MdEncode
 !
 ! - [test 2](|base|ElemshapeData/examples/Display_test_2.F90)
 !
-! See also: [[elemsd_display_1]]
+! See also: [[obj_Display1]]
 
 INTERFACE Display
-  MODULE SUBROUTINE elemsd_display_2(obj, msg, unitNo, full)
+  MODULE SUBROUTINE obj_Display2(obj, msg, unitNo, full)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! space-time shape data at each time point
     CHARACTER(*), INTENT(IN) :: msg
@@ -166,7 +165,7 @@ INTERFACE Display
     !! output unit; default is the unit of the current display profile
     LOGICAL(LGT), INTENT(IN), OPTIONAL :: full
     !! if `.TRUE.`, shows every point and node; default is `.FALSE.`
-  END SUBROUTINE elemsd_display_2
+  END SUBROUTINE obj_Display2
 END INTERFACE Display
 
 END MODULE ElemshapeData_IOMethods

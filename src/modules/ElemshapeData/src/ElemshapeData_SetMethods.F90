@@ -67,8 +67,8 @@ PUBLIC :: SetdNdXt
 ! Then the normal points to the right.
 !
 ! @note
-! Set `jacobian` and `js` first, see [[elemsd_SetJacobian]] and
-! [[elemsd_SetJs]].
+! Set `jacobian` and `js` first, see [[obj_SetJacobian1]] and
+! [[obj_SetJs1]].
 ! @endnote
 !
 ! @warning
@@ -79,7 +79,7 @@ PUBLIC :: SetdNdXt
 ! Point facets and lines in 3D are unsupported.
 ! They can produce zero or non-unit normals without a diagnostic.
 ! For a point facet, `xidim = 0`, the normal is zero.
-! Its sign needs the cell; [[elemsd_Set2]] sets this normal.
+! Its sign needs the cell; [[obj_Set2]] sets this normal.
 ! For supported facets, the caller must ensure outward node ordering.
 ! Do not use this routine for cells. See easifem/base#534.
 ! @endwarning
@@ -98,10 +98,10 @@ PUBLIC :: SetdNdXt
 !
 
 INTERFACE SetNormal
-  MODULE PURE SUBROUTINE elemsd_SetNormal(obj)
+  MODULE PURE SUBROUTINE obj_SetNormal(obj)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
-  END SUBROUTINE elemsd_SetNormal
+  END SUBROUTINE obj_SetNormal
 END INTERFACE SetNormal
 
 !----------------------------------------------------------------------------
@@ -126,10 +126,10 @@ END INTERFACE SetNormal
 ! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
 ! arrays larger than the stored data
 !
-! See also: [[stsd_SetThickness]]
+! See also: [[obj_SetThickness2]]
 
 INTERFACE SetThickness
-  MODULE PURE SUBROUTINE elemsd_SetThickness(obj, val, N)
+  MODULE PURE SUBROUTINE obj_SetThickness1(obj, val, N)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: val(:)
@@ -137,7 +137,7 @@ INTERFACE SetThickness
     REAL(DFP), INTENT(IN) :: N(:, :)
     !! shape functions at quadrature points, N(nns, nips)
     !! The number of columns is at least `obj%nips`.
-  END SUBROUTINE elemsd_SetThickness
+  END SUBROUTINE obj_SetThickness1
 END INTERFACE SetThickness
 
 !----------------------------------------------------------------------------
@@ -162,10 +162,10 @@ END INTERFACE SetThickness
 ! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
 ! arrays larger than the stored data
 !
-! See also: [[elemsd_SetThickness]]
+! See also: [[obj_SetThickness1]]
 
 INTERFACE SetThickness
-  MODULE PURE SUBROUTINE stsd_SetThickness(obj, val, N, T)
+  MODULE PURE SUBROUTINE obj_SetThickness2(obj, val, N, T)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :)
@@ -174,7 +174,7 @@ INTERFACE SetThickness
     !! shape functions at spatial quadrature points, N(nns, nips)
     REAL(DFP), INTENT(IN) :: T(:)
     !! time shape functions at the time point, T(nnt)
-  END SUBROUTINE stsd_SetThickness
+  END SUBROUTINE obj_SetThickness2
 END INTERFACE SetThickness
 
 !----------------------------------------------------------------------------
@@ -205,10 +205,10 @@ END INTERFACE SetThickness
 !
 ! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
 !
-! See also: [[stsd_SetBarycentricCoord]]
+! See also: [[obj_SetBarycentricCoord2]]
 
 INTERFACE SetBarycentricCoord
-  MODULE PURE SUBROUTINE elemsd_SetBarycentricCoord(obj, val, N)
+  MODULE PURE SUBROUTINE obj_SetBarycentricCoord1(obj, val, N)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: val(:, :)
@@ -216,7 +216,7 @@ INTERFACE SetBarycentricCoord
     REAL(DFP), INTENT(IN) :: N(:, :)
     !! shape functions; at least `obj%nips` columns are required
     !! Use this to interpolate with a non-isoparametric basis.
-  END SUBROUTINE elemsd_SetBarycentricCoord
+  END SUBROUTINE obj_SetBarycentricCoord1
 END INTERFACE SetBarycentricCoord
 
 !----------------------------------------------------------------------------
@@ -230,7 +230,7 @@ END INTERFACE SetBarycentricCoord
 ! Sets the coordinates `obj%coord` from space-time nodal coordinates
 ! `val`. It interpolates `val` in time with `T`, then in space with `N`.
 ! The spatial interpolation uses only nodes shared by `val` and `N`.
-! It follows [[elemsd_SetBarycentricCoord]] for the spatial node count.
+! It follows [[obj_SetBarycentricCoord1]] for the spatial node count.
 !
 ! Changes:
 !   - 2026-11-21: Clip spatial interpolation to the shared node count.
@@ -245,10 +245,10 @@ END INTERFACE SetBarycentricCoord
 !
 ! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
 !
-! See also: [[elemsd_SetBarycentricCoord]]
+! See also: [[obj_SetBarycentricCoord1]]
 
 INTERFACE SetBarycentricCoord
-  MODULE PURE SUBROUTINE stsd_SetBarycentricCoord(obj, val, N, T)
+  MODULE PURE SUBROUTINE obj_SetBarycentricCoord2(obj, val, N, T)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :, :)
@@ -257,7 +257,7 @@ INTERFACE SetBarycentricCoord
     !! shape functions at quadrature points, N(nns, nips)
     REAL(DFP), INTENT(IN) :: T(:)
     !! time shape functions at the time point, T(nnt)
-  END SUBROUTINE stsd_SetBarycentricCoord
+  END SUBROUTINE obj_SetBarycentricCoord2
 END INTERFACE SetBarycentricCoord
 
 !----------------------------------------------------------------------------
@@ -268,21 +268,21 @@ END INTERFACE SetBarycentricCoord
 ! date: 2021-03-04
 ! summary: Set the Jacobian determinant js at quadrature points
 !
-! Sets `obj%js` from `obj%jacobian`, like [[elemsd_SetJs2]].
-! Set the Jacobian first, see [[elemsd_SetJacobian]].
+! Sets `obj%js` from `obj%jacobian`, like [[obj_SetJs2]].
+! Set the Jacobian first, see [[obj_SetJacobian1]].
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/SetJs_test_1.F90) first and
 ! second blocks, cell and facet
 !
-! See also: [[elemsd_SetJs2]]
+! See also: [[obj_SetJs2]]
 
 INTERFACE SetJs
-  MODULE PURE SUBROUTINE elemsd_SetJs(obj)
+  MODULE PURE SUBROUTINE obj_SetJs1(obj)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
-  END SUBROUTINE elemsd_SetJs
+  END SUBROUTINE obj_SetJs1
 END INTERFACE SetJs
 
 !----------------------------------------------------------------------------
@@ -310,10 +310,10 @@ END INTERFACE SetJs
 ! surface in 3D
 ! - [test 2](|base|ElemshapeData/examples/SetJs_test_2.F90) point facet
 !
-! See also: [[elemsd_SetJs]]
+! See also: [[obj_SetJs1]]
 
 INTERFACE SetJs
-  MODULE PURE SUBROUTINE elemsd_SetJs2(jacobian, js, nsd, xidim, nips)
+  MODULE PURE SUBROUTINE obj_SetJs2(jacobian, js, nsd, xidim, nips)
     REAL(DFP), INTENT(IN) :: jacobian(:, :, :)
     !! Jacobian, jacobian(nsd, xidim, nips)
     REAL(DFP), INTENT(INOUT) :: js(:)
@@ -324,7 +324,7 @@ INTERFACE SetJs
     !! dimension of the reference element
     INTEGER(I4B), INTENT(IN) :: nips
     !! number of quadrature points
-  END SUBROUTINE elemsd_SetJs2
+  END SUBROUTINE obj_SetJs2
 END INTERFACE SetJs
 
 !----------------------------------------------------------------------------
@@ -336,20 +336,20 @@ END INTERFACE SetJs
 ! summary: Set the derivatives of shape functions with respect to x
 !
 ! Sets `obj%dNdXt` from `obj%dNdXi` and `obj%jacobian`, like
-! [[elemsd_SetdNdXt2]]. Set the Jacobian first.
+! [[obj_SetdNdXt2]]. Set the Jacobian first.
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/SetdNdXt_test_1.F90) first and
 ! second blocks, cell and facet
 !
-! See also: [[elemsd_SetdNdXt2]], [[elemsd_SetJacobian]]
+! See also: [[obj_SetdNdXt2]], [[obj_SetJacobian1]]
 
 INTERFACE SetdNdXt
-  MODULE PURE SUBROUTINE elemsd_SetdNdXt(obj)
+  MODULE PURE SUBROUTINE obj_SetdNdXt1(obj)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
-  END SUBROUTINE elemsd_SetdNdXt
+  END SUBROUTINE obj_SetdNdXt1
 END INTERFACE SetdNdXt
 
 !----------------------------------------------------------------------------
@@ -372,10 +372,10 @@ END INTERFACE SetdNdXt
 !
 ! - [test 1](|base|ElemshapeData/examples/SetdNdXt_test_1.F90) third block
 !
-! See also: [[elemsd_SetdNdXt]]
+! See also: [[obj_SetdNdXt1]]
 
 INTERFACE SetdNdXt
-  MODULE PURE SUBROUTINE elemsd_SetdNdXt2(dNdXt, dNdXi, jacobian, &
+  MODULE PURE SUBROUTINE obj_SetdNdXt2(dNdXt, dNdXi, jacobian, &
                                           xidim, nsd, nips, nns)
     REAL(DFP), INTENT(INOUT) :: dNdXt(:, :, :)
     !! derivatives with respect to x, `dNdXt(nns, nsd, nips)`
@@ -391,7 +391,7 @@ INTERFACE SetdNdXt
     !! number of quadrature points
     INTEGER(I4B), INTENT(IN) :: nns
     !! number of nodes
-  END SUBROUTINE elemsd_SetdNdXt2
+  END SUBROUTINE obj_SetdNdXt2
 END INTERFACE SetdNdXt
 
 !----------------------------------------------------------------------------
@@ -414,17 +414,17 @@ END INTERFACE SetdNdXt
 ! - [test 1](|base|ElemshapeData/examples/SetJacobian_test_1.F90)
 ! first and second blocks, cell and facet
 !
-! See also: [[stsd_SetJacobian]]
+! See also: [[obj_SetJacobian2]]
 
 INTERFACE SetJacobian
-  MODULE PURE SUBROUTINE elemsd_SetJacobian(obj, val, dNdXi)
+  MODULE PURE SUBROUTINE obj_SetJacobian1(obj, val, dNdXi)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: val(:, :)
     !! nodal coordinates, val(nsd, nns)
     REAL(DFP), INTENT(IN) :: dNdXi(:, :, :)
     !! local derivatives of shape functions, `dNdXi(nns, xidim, nips)`
-  END SUBROUTINE elemsd_SetJacobian
+  END SUBROUTINE obj_SetJacobian1
 END INTERFACE SetJacobian
 
 !----------------------------------------------------------------------------
@@ -437,16 +437,16 @@ END INTERFACE SetJacobian
 !
 ! Sets `obj%jacobian` from space-time nodal coordinates `val`.
 ! It interpolates `val` in time with `T` first.
-! Then it works like [[elemsd_SetJacobian]].
+! Then it works like [[obj_SetJacobian1]].
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/SetJacobian_test_1.F90) third block
 !
-! See also: [[elemsd_SetJacobian]]
+! See also: [[obj_SetJacobian1]]
 
 INTERFACE SetJacobian
-  MODULE PURE SUBROUTINE stsd_SetJacobian(obj, val, dNdXi, T)
+  MODULE PURE SUBROUTINE obj_SetJacobian2(obj, val, dNdXi, T)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :, :)
@@ -455,7 +455,7 @@ INTERFACE SetJacobian
     !! local derivatives of space shape functions, `dNdXi(nns, xidim, nips)`
     REAL(DFP), INTENT(IN) :: T(:)
     !! time shape functions at the time point, `T(nnt)`
-  END SUBROUTINE stsd_SetJacobian
+  END SUBROUTINE obj_SetJacobian2
 END INTERFACE SetJacobian
 
 !----------------------------------------------------------------------------
@@ -473,7 +473,7 @@ END INTERFACE SetJacobian
 ! For a mesh that does not move, `v` is zero.
 !
 ! @note
-! Set `jt`, `dTdTheta` and `dNTdXt` first, see [[stsd_SetdNTdXt]].
+! Set `jt`, `dTdTheta` and `dNTdXt` first, see [[obj_SetdNTdXt]].
 ! @endnote
 !
 ! Formula:
@@ -489,15 +489,15 @@ END INTERFACE SetJacobian
 ! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
 ! arrays larger than the stored data
 !
-! See also: [[stsd_SetdNTdXt]]
+! See also: [[obj_SetdNTdXt]]
 
 INTERFACE SetdNTdt
-  MODULE PURE SUBROUTINE stsd_SetdNTdt(obj, val)
+  MODULE PURE SUBROUTINE obj_SetdNTdt(obj, val)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :, :)
     !! space-time nodal coordinates, val(nsd, nns, nnt)
-  END SUBROUTINE stsd_SetdNTdt
+  END SUBROUTINE obj_SetdNTdt
 END INTERFACE SetdNTdt
 
 !----------------------------------------------------------------------------
@@ -526,13 +526,13 @@ END INTERFACE SetdNTdt
 ! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
 ! arrays larger than the stored data
 !
-! See also: [[stsd_SetdNTdt]]
+! See also: [[obj_SetdNTdt]]
 
 INTERFACE SetdNTdXt
-  MODULE PURE SUBROUTINE stsd_SetdNTdXt(obj)
+  MODULE PURE SUBROUTINE obj_SetdNTdXt(obj)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
-  END SUBROUTINE stsd_SetdNTdXt
+  END SUBROUTINE obj_SetdNTdXt
 END INTERFACE SetdNTdXt
 
 !----------------------------------------------------------------------------
@@ -546,21 +546,21 @@ END INTERFACE SetdNTdXt
 ! Sets the physical shape data of a cell from its nodal coordinates
 ! `val`. It does these steps in order:
 !
-! 1. Sets the Jacobian, see [[elemsd_SetJacobian]].
-! 2. Sets `js`, see [[elemsd_SetJs]].
-! 3. Sets `dNdXt`, see [[elemsd_SetdNdXt]].
+! 1. Sets the Jacobian, see [[obj_SetJacobian1]].
+! 2. Sets `js`, see [[obj_SetJs1]].
+! 3. Sets `dNdXt`, see [[obj_SetdNdXt1]].
 ! 4. Sets the coordinates of quadrature points, see
-!    [[elemsd_SetBarycentricCoord]].
+!    [[obj_SetBarycentricCoord1]].
 !
 ! Examples
 !
 ! - [test 1](|base|ElemshapeData/examples/Set_test_1.F90) first block
 ! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
 !
-! See also: [[elemsd_Set2]], [[stelemsd_Set1]]
+! See also: [[obj_Set2]], [[obj_Set4]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE elemsd_Set1(obj, val, N, dNdXi)
+  MODULE PURE SUBROUTINE obj_Set1(obj, val, N, dNdXi)
     CLASS(ElemshapeData_), INTENT(INOUT) :: obj
     !! element shape data
     REAL(DFP), INTENT(IN) :: val(:, :)
@@ -569,7 +569,7 @@ INTERFACE Set
     !! shape functions at quadrature points, `N(nns, nips)`
     REAL(DFP), INTENT(IN) :: dNdXi(:, :, :)
     !! local derivatives of shape functions, `dNdXi(nns, xidim, nips)`
-  END SUBROUTINE elemsd_Set1
+  END SUBROUTINE obj_Set1
 END INTERFACE Set
 
 !----------------------------------------------------------------------------
@@ -582,9 +582,9 @@ END INTERFACE Set
 !
 ! Sets the physical shape data of a cell and of one of its facets.
 !
-! 1. Sets the cell data like [[elemsd_Set1]].
+! 1. Sets the cell data like [[obj_Set1]].
 ! 2. Sets the Jacobian, `js` and coordinates of the facet.
-! 3. Sets the unit normal of the facet, see [[elemsd_SetNormal]].
+! 3. Sets the unit normal of the facet, see [[obj_SetNormal]].
 ! 4. Copies `normal`, `js` and `ws` of the facet to the cell.
 !
 ! The last step lets integrals on the facet use the cell shape
@@ -607,10 +607,10 @@ END INTERFACE Set
 ! - [test 3](|base|ElemshapeData/examples/Set_test_3.F90) end points of a
 ! line
 !
-! See also: [[elemsd_Set1]], [[elemsd_Set3]]
+! See also: [[obj_Set1]], [[obj_Set3]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE elemsd_Set2( &
+  MODULE PURE SUBROUTINE obj_Set2( &
     facetobj, cellobj, cellval, facetval, cellN, celldNdXi, facetN, &
     facetdNdXi)
     CLASS(ElemshapeData_), INTENT(INOUT) :: facetobj
@@ -629,7 +629,7 @@ INTERFACE Set
     !! local derivatives of cell shape functions at the facet points
     REAL(DFP), INTENT(IN) :: facetdNdXi(:, :, :)
     !! local derivatives of facet shape functions
-  END SUBROUTINE elemsd_Set2
+  END SUBROUTINE obj_Set2
 END INTERFACE Set
 
 !----------------------------------------------------------------------------
@@ -641,7 +641,7 @@ END INTERFACE Set
 ! summary: Set the physical shape data of two cells that share a facet
 !
 ! Sets the physical shape data of two cells that share a facet.
-! It works like [[elemsd_Set2]] for the master cell and its facet.
+! It works like [[obj_Set2]] for the master cell and its facet.
 ! Then it does the same for the slave cell and its facet.
 !
 ! Examples
@@ -649,10 +649,10 @@ END INTERFACE Set
 ! - [test 2](|base|ElemshapeData/examples/Set_test_2.F90)
 ! master and slave cells
 !
-! See also: [[elemsd_Set2]]
+! See also: [[obj_Set2]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE elemsd_Set3( &
+  MODULE PURE SUBROUTINE obj_Set3( &
     masterFacetobj, masterCellobj, masterCellval, masterCellN, &
     masterCelldNdXi, masterFacetN, masterFacetdNdXi, masterFacetVal, &
     slaveFacetobj, slaveCellobj, slaveCellval, slaveCellN, slaveCelldNdXi, &
@@ -692,7 +692,7 @@ INTERFACE Set
     !! of slave
     REAL(DFP), INTENT(IN) :: slaveFacetVal(:, :)
     !! slave facet xij
-  END SUBROUTINE elemsd_Set3
+  END SUBROUTINE obj_Set3
 END INTERFACE Set
 
 !----------------------------------------------------------------------------
@@ -706,12 +706,12 @@ END INTERFACE Set
 ! Sets the physical shape data of a space-time element from its
 ! space-time nodal coordinates `val`. It does these steps in order:
 !
-! 1. Sets the Jacobian, see [[stsd_SetJacobian]].
-! 2. Sets `js`, see [[elemsd_SetJs]].
-! 3. Sets `dNdXt`, see [[elemsd_SetdNdXt]].
-! 4. Sets the coordinates, see [[stsd_SetBarycentricCoord]].
-! 5. Sets `dNTdXt`, see [[stsd_SetdNTdXt]].
-! 6. Sets `dNTdt`, see [[stsd_SetdNTdt]].
+! 1. Sets the Jacobian, see [[obj_SetJacobian2]].
+! 2. Sets `js`, see [[obj_SetJs1]].
+! 3. Sets `dNdXt`, see [[obj_SetdNdXt1]].
+! 4. Sets the coordinates, see [[obj_SetBarycentricCoord2]].
+! 5. Sets `dNTdXt`, see [[obj_SetdNTdXt]].
+! 6. Sets `dNTdt`, see [[obj_SetdNTdt]].
 !
 ! @note
 ! Set `T`, `dTdTheta` and `jt` of `obj` first.
@@ -722,10 +722,10 @@ END INTERFACE Set
 ! - [test 2](|base|ElemshapeData/examples/Set_test_2.F90)
 ! second block, space-time
 !
-! See also: [[elemsd_Set1]]
+! See also: [[obj_Set1]]
 
 INTERFACE Set
-  MODULE PURE SUBROUTINE stelemsd_Set1(obj, val, N, T, dNdXi)
+  MODULE PURE SUBROUTINE obj_Set4(obj, val, N, T, dNdXi)
     CLASS(STElemshapeData_), INTENT(INOUT) :: obj
     !! space-time shape data at one time point
     REAL(DFP), INTENT(IN) :: val(:, :, :)
@@ -736,7 +736,7 @@ INTERFACE Set
     !! time shape functions at the time point, T(nnt)
     REAL(DFP), INTENT(IN) :: dNdXi(:, :, :)
     !! local derivatives of shape functions, `dNdXi(nns, xidim, nips)`
-  END SUBROUTINE stelemsd_Set1
+  END SUBROUTINE obj_Set4
 END INTERFACE Set
 
 END MODULE ElemshapeData_SetMethods

@@ -86,10 +86,10 @@ PUBLIC :: GetHRQIParam
 ! - [test 9](|base|ElemshapeData/examples/GetHRQIParam_test_9.F90),
 !   arrays larger than the stored data
 !
-! See also: [[elemsd_GetHRQIParam2]], [[elemsd_GetHRQIParam3]]
+! See also: [[obj_GetHRQIParam2]], [[obj_GetHRQIParam3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRQIParam1(obj, h, val, hmax, hmin, r, &
+INTERFACE GetHRQIParam
+  MODULE PURE SUBROUTINE obj_GetHRQIParam1(obj, h, val, hmax, hmin, r, &
                                                 opt, refLength)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! Shape function data. It can be an instance of [[STElemshapeData_]].
@@ -105,15 +105,11 @@ INTERFACE
     REAL(DFP), OPTIONAL, ALLOCATABLE, INTENT(INOUT) :: r(:, :)
     !! Unit vector, shape(r) = (nsd, nips)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Not used now. Kept for future use.
     REAL(DFP), OPTIONAL, INTENT(IN) :: refLength
     !! edge length of the reference element, default 2 (BIUNIT);
     !! use 1 for shape data on a UNIT reference element
-    !! Not used now. Kept for future use.
-  END SUBROUTINE elemsd_GetHRQIParam1
-END INTERFACE
-
-INTERFACE GetHRQIParam
-  MODULE PROCEDURE elemsd_GetHRQIParam1
+  END SUBROUTINE obj_GetHRQIParam1
 END INTERFACE GetHRQIParam
 
 !----------------------------------------------------------------------------
@@ -124,7 +120,7 @@ END INTERFACE GetHRQIParam
 ! date: 2021-11-27
 ! summary: Returns the HRQI element length as `FEVariable_` objects
 !
-! Computes the same values as [[elemsd_GetHRQIParam1]].
+! Computes the same values as [[obj_GetHRQIParam1]].
 ! It returns them as `FEVariable_` objects instead of plain arrays.
 !
 ! `h`, `hmax` and `hmin` are scalar variables defined on space
@@ -135,10 +131,10 @@ END INTERFACE GetHRQIParam
 !
 ! - [test 2](|base|ElemshapeData/examples/GetHRQIParam_test_2.F90)
 !
-! See also: [[elemsd_GetHRQIParam1]]
+! See also: [[obj_GetHRQIParam1]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRQIParam2(obj, h, val, hmax, hmin, r, &
+INTERFACE GetHRQIParam
+  MODULE PURE SUBROUTINE obj_GetHRQIParam2(obj, h, val, hmax, hmin, r, &
                                                 opt, refLength)
     CLASS(ElemshapeData_), INTENT(IN) :: obj
     !! Shape function data. It can be an instance of [[STElemshapeData_]].
@@ -151,15 +147,11 @@ INTERFACE
     !! lengths, scalar variables on quadrature points.
     !! `r` is the unit vector, a vector variable on quadrature points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Not used now. Kept for future use.
     REAL(DFP), OPTIONAL, INTENT(IN) :: refLength
     !! edge length of the reference element, default 2 (BIUNIT);
     !! use 1 for shape data on a UNIT reference element
-    !! Not used now. Kept for future use.
-  END SUBROUTINE elemsd_GetHRQIParam2
-END INTERFACE
-
-INTERFACE GetHRQIParam
-  MODULE PROCEDURE elemsd_GetHRQIParam2
+  END SUBROUTINE obj_GetHRQIParam2
 END INTERFACE GetHRQIParam
 
 !----------------------------------------------------------------------------
@@ -171,7 +163,7 @@ END INTERFACE GetHRQIParam
 ! summary: Returns the HRQI element length at space-time quadrature points
 !
 ! Computes the element length `h` at each space-time quadrature point.
-! It applies [[elemsd_GetHRQIParam1]] to `obj(ipt)` for each time
+! It applies [[obj_GetHRQIParam1]] to `obj(ipt)` for each time
 ! quadrature point `ipt`. The first index of each output is the space
 ! quadrature point. The last index is the time quadrature point.
 !
@@ -183,10 +175,10 @@ END INTERFACE GetHRQIParam
 !
 ! - [test 3](|base|ElemshapeData/examples/GetHRQIParam_test_3.F90)
 !
-! See also: [[elemsd_GetHRQIParam1]], [[elemsd_GetHRQIParam4]]
+! See also: [[obj_GetHRQIParam1]], [[obj_GetHRQIParam4]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRQIParam3(obj, h, val, hmax, hmin, r, &
+INTERFACE GetHRQIParam
+  MODULE PURE SUBROUTINE obj_GetHRQIParam3(obj, h, val, hmax, hmin, r, &
                                                 opt, refLength)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! Space-time shape function data. `obj(ipt)` is the data at
@@ -202,15 +194,11 @@ INTERFACE
     REAL(DFP), OPTIONAL, ALLOCATABLE, INTENT(INOUT) :: r(:, :, :)
     !! Unit vector, shape(r) = (nsd, nips, nipt)
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Not used now. Kept for future use.
     REAL(DFP), OPTIONAL, INTENT(IN) :: refLength
     !! edge length of the reference element, default 2 (BIUNIT);
     !! use 1 for shape data on a UNIT reference element
-    !! Not used now. Kept for future use.
-  END SUBROUTINE elemsd_GetHRQIParam3
-END INTERFACE
-
-INTERFACE GetHRQIParam
-  MODULE PROCEDURE elemsd_GetHRQIParam3
+  END SUBROUTINE obj_GetHRQIParam3
 END INTERFACE GetHRQIParam
 
 !----------------------------------------------------------------------------
@@ -222,7 +210,7 @@ END INTERFACE GetHRQIParam
 ! summary: Returns the HRQI element length at space-time quadrature
 ! points as `FEVariable_` objects
 !
-! Computes the same values as [[elemsd_GetHRQIParam3]].
+! Computes the same values as [[obj_GetHRQIParam3]].
 ! It returns them as `FEVariable_` objects instead of plain arrays.
 !
 ! `h`, `hmax` and `hmin` are scalar variables defined on space-time
@@ -233,10 +221,10 @@ END INTERFACE GetHRQIParam
 !
 ! - [test 4](|base|ElemshapeData/examples/GetHRQIParam_test_4.F90)
 !
-! See also: [[elemsd_GetHRQIParam3]]
+! See also: [[obj_GetHRQIParam3]]
 
-INTERFACE
-  MODULE PURE SUBROUTINE elemsd_GetHRQIParam4(obj, h, val, hmax, hmin, r, &
+INTERFACE GetHRQIParam
+  MODULE PURE SUBROUTINE obj_GetHRQIParam4(obj, h, val, hmax, hmin, r, &
                                                 opt, refLength)
     CLASS(STElemshapeData_), INTENT(IN) :: obj(:)
     !! Space-time shape function data. `obj(ipt)` is the data at
@@ -250,15 +238,11 @@ INTERFACE
     !! lengths, scalar variables on space-time quadrature points.
     !! `r` is the unit vector, a vector variable on the same points.
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
+    !! Not used now. Kept for future use.
     REAL(DFP), OPTIONAL, INTENT(IN) :: refLength
     !! edge length of the reference element, default 2 (BIUNIT);
     !! use 1 for shape data on a UNIT reference element
-    !! Not used now. Kept for future use.
-  END SUBROUTINE elemsd_GetHRQIParam4
-END INTERFACE
-
-INTERFACE GetHRQIParam
-  MODULE PROCEDURE elemsd_GetHRQIParam4
+  END SUBROUTINE obj_GetHRQIParam4
 END INTERFACE GetHRQIParam
 
 END MODULE ElemshapeData_HRQIParamMethods

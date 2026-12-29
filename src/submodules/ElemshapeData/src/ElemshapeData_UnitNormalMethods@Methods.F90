@@ -28,10 +28,10 @@ IMPLICIT NONE
 CONTAINS
 
 !----------------------------------------------------------------------------
-!                                                            getUnitNormal_1
+!                                                           obj_GetUnitNormal1
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE getUnitNormal_1
+MODULE PROCEDURE obj_GetUnitNormal1
 REAL(DFP), ALLOCATABLE :: dp(:, :), p(:)
 
 CALL GetInterpolation(obj=obj, val=val, ans=p)
@@ -39,13 +39,13 @@ CALL GetSpatialGradient(obj=obj, ans=dp, val=val)
 CALL Reallocate(R, obj%nsd, obj%nips)
 CALL obj_ScalarUnitNormal(p, dp, R, &
                           GetGradientTol(obj, MAXVAL(ABS(val))))
-END PROCEDURE getUnitNormal_1
+END PROCEDURE obj_GetUnitNormal1
 
 !----------------------------------------------------------------------------
-!                                                            getUnitNormal_2
+!                                                           obj_GetUnitNormal2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE getUnitNormal_2
+MODULE PROCEDURE obj_GetUnitNormal2
 REAL(DFP), ALLOCATABLE :: dp(:, :, :), p(:, :)
 
 CALL GetInterpolation(obj=obj, ans=p, val=val)
@@ -53,19 +53,19 @@ CALL GetSpatialGradient(obj=obj, ans=dp, val=val)
 CALL Reallocate(R, obj%nsd, obj%nips)
 CALL obj_VectorUnitNormal(p, dp, R, &
                           GetGradientTol(obj, MAXVAL(ABS(val))))
-END PROCEDURE getUnitNormal_2
+END PROCEDURE obj_GetUnitNormal2
 
 !----------------------------------------------------------------------------
-!                                                            getUnitNormal_3
+!                                                           obj_GetUnitNormal3
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE getUnitNormal_3
+MODULE PROCEDURE obj_GetUnitNormal3
 IF (val%RANK .EQ. TypeFEVariableOpt%Scalar) THEN
   CALL obj_ScalarFEUnitNormal(obj, R, val)
 ELSE IF (val%RANK .EQ. TypeFEVariableOpt%Vector) THEN
   CALL obj_VectorFEUnitNormal(obj, R, val)
 END IF
-END PROCEDURE getUnitNormal_3
+END PROCEDURE obj_GetUnitNormal3
 
 !----------------------------------------------------------------------------
 !                                                     obj_ScalarFEUnitNormal
