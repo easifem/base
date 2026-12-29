@@ -33,7 +33,7 @@ CONTAINS
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation1
+MODULE PROCEDURE obj_GetInterpolation1
 INTEGER(I4B) :: nrow, ncol
 
 nrow = SIZE(val, 1)
@@ -41,22 +41,22 @@ ncol = obj%nips
 CALL Reallocate(ans, nrow, ncol)
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation1
+END PROCEDURE obj_GetInterpolation1
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_1
+MODULE PROCEDURE obj_GetInterpolation_1
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation_1
+END PROCEDURE obj_GetInterpolation_1
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_1a
+MODULE PROCEDURE obj_GetInterpolation_2
 INTEGER(I4B) :: valNNS, minNNS
 nrow = SIZE(val, 1)
 ncol = obj%nips
@@ -68,13 +68,13 @@ IF (.NOT. addContribution) ans(1:nrow, 1:ncol) = 0.0_DFP
 ans(1:nrow, 1:ncol) = ans(1:nrow, 1:ncol) + &
                       scale * MATMUL(val(1:nrow, 1:minNNS), &
                                      obj%N(1:minNNS, 1:ncol))
-END PROCEDURE GetInterpolation_1a
+END PROCEDURE obj_GetInterpolation_2
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation2
+MODULE PROCEDURE obj_GetInterpolation2
 INTEGER(I4B) :: nrow, ncol
 
 nrow = SIZE(val, 1)
@@ -82,22 +82,22 @@ ncol = obj%nips
 CALL Reallocate(ans, nrow, ncol)
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation2
+END PROCEDURE obj_GetInterpolation2
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_2
+MODULE PROCEDURE obj_GetInterpolation_3
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation_2
+END PROCEDURE obj_GetInterpolation_3
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_2a
+MODULE PROCEDURE obj_GetInterpolation_4
 INTEGER(I4B) :: minNNT, valNNT, aa
 REAL(DFP) :: myscale
 
@@ -114,13 +114,13 @@ DO aa = 1, minNNT
   CALL GetInterpolation_(obj=obj, ans=ans, val=val(:, :, aa), nrow=nrow, &
                          ncol=ncol, scale=myscale, addContribution=math%yes)
 END DO
-END PROCEDURE GetInterpolation_2a
+END PROCEDURE obj_GetInterpolation_4
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation3
+MODULE PROCEDURE obj_GetInterpolation3
 INTEGER(I4B) :: dim1, dim2, dim3
 
 dim1 = SIZE(val, 1)
@@ -131,22 +131,22 @@ IF (dim3 .GT. 0) dim2 = obj(1)%nips
 CALL Reallocate(ans, dim1, dim2, dim3)
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, dim1=dim1, dim2=dim2, &
                        dim3=dim3, scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation3
+END PROCEDURE obj_GetInterpolation3
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_3
+MODULE PROCEDURE obj_GetInterpolation_5
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, dim1=dim1, dim2=dim2, &
                        dim3=dim3, scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation_3
+END PROCEDURE obj_GetInterpolation_5
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_3a
+MODULE PROCEDURE obj_GetInterpolation_6
 INTEGER(I4B) :: ipt
 
 dim1 = 0
@@ -158,13 +158,13 @@ DO ipt = 1, dim3
                          val=val, nrow=dim1, ncol=dim2, scale=scale, &
                          addContribution=addContribution)
 END DO
-END PROCEDURE GetInterpolation_3a
+END PROCEDURE obj_GetInterpolation_6
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation4
+MODULE PROCEDURE obj_GetInterpolation4
 INTEGER(I4B) :: nrow, ncol
 
 nrow = FEVariableSize(val, 1)
@@ -174,22 +174,22 @@ CALL Reallocate(ans, nrow, ncol)
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
 IF (nrow .EQ. 0 .AND. ncol .EQ. 0) CALL Reallocate(ans, 0, 0)
-END PROCEDURE GetInterpolation4
+END PROCEDURE obj_GetInterpolation4
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_4
+MODULE PROCEDURE obj_GetInterpolation_7
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, nrow=nrow, ncol=ncol, &
                        scale=math%one, addContribution=math%no)
-END PROCEDURE GetInterpolation_4
+END PROCEDURE obj_GetInterpolation_7
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_4a
+MODULE PROCEDURE obj_GetInterpolation_8
 INTEGER(I4B) :: timeIndx0
 
 nrow = 0
@@ -229,13 +229,13 @@ CASE (TypeFEVariableOpt%spacetime)
   END SELECT
 END SELECT
 
-END PROCEDURE GetInterpolation_4a
+END PROCEDURE obj_GetInterpolation_8
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_4b
+MODULE PROCEDURE obj_GetInterpolation_9
 tsize = 0
 SELECT CASE (val%vartype)
 CASE (TypeFEVariableOpt%constant)
@@ -276,13 +276,13 @@ CASE (TypeFEVariableOpt%spacetime)
 
   END SELECT
 END SELECT
-END PROCEDURE GetInterpolation_4b
+END PROCEDURE obj_GetInterpolation_9
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation5
+MODULE PROCEDURE obj_GetInterpolation5
 INTEGER(I4B) :: dim1, dim2, dim3
 
 dim1 = FEVariableSIZE(val, 1)
@@ -298,13 +298,13 @@ CALL GetInterpolation_(obj=obj, ans=ans, val=val, dim1=dim1, &
 IF (dim3 .GT. 0 .AND. dim1 .EQ. 0 .AND. dim2 .EQ. 0) THEN
   CALL Reallocate(ans, 0, 0, dim3)
 END IF
-END PROCEDURE GetInterpolation5
+END PROCEDURE obj_GetInterpolation5
 
 !----------------------------------------------------------------------------
 !                                                           GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_5
+MODULE PROCEDURE obj_GetInterpolation_10
 dim1 = 0
 dim2 = 0
 dim3 = SIZE(obj)
@@ -312,13 +312,13 @@ IF (dim3 .EQ. 0) RETURN
 CALL GetInterpolation_(obj=obj, ans=ans, val=val, dim1=dim1, &
                        dim2=dim2, dim3=dim3, scale=math%one, &
                        addContribution=math%no)
-END PROCEDURE GetInterpolation_5
+END PROCEDURE obj_GetInterpolation_10
 
 !----------------------------------------------------------------------------
 !                                                          GetInterpolation_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE GetInterpolation_5a
+MODULE PROCEDURE obj_GetInterpolation_11
 INTEGER(I4B) :: ipt
 
 dim1 = 0
@@ -331,22 +331,22 @@ DO ipt = 1, dim3
                          addContribution=addContribution, &
                          timeIndx=ipt)
 END DO
-END PROCEDURE GetInterpolation_5a
+END PROCEDURE obj_GetInterpolation_11
 
 !----------------------------------------------------------------------------
 !                                                               Interpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE Interpolation1
+MODULE PROCEDURE obj_Interpolation1
 CALL GetInterpolation(obj=obj, ans=ans, val=val)
-END PROCEDURE Interpolation1
+END PROCEDURE obj_Interpolation1
 
 !----------------------------------------------------------------------------
 !                                                             STInterpolation
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE STInterpolation1
+MODULE PROCEDURE obj_STInterpolation1
 CALL GetInterpolation(obj=obj, ans=ans, val=val)
-END PROCEDURE STInterpolation1
+END PROCEDURE obj_STInterpolation1
 
 END SUBMODULE Methods
