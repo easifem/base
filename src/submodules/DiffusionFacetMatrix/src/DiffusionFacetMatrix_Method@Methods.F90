@@ -136,6 +136,18 @@ END DO
 END PROCEDURE DiffusionFacetMatrix1_3
 
 !----------------------------------------------------------------------------
+!                                                     DiffusionFacetMatrix1
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionFacetMatrix1_4
+CALL DiffusionFacetMatrix1_( &
+  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
+  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
+  facetElemsd=obj%master%facetElemsd, tau=tau, &
+  ans=ans, nrow=nrow, ncol=ncol)
+END PROCEDURE DiffusionFacetMatrix1_4
+
+!----------------------------------------------------------------------------
 !                                                     DiffusionFacetMatrix2
 !----------------------------------------------------------------------------
 
@@ -276,6 +288,75 @@ DO ips = 1, facetElemsd%nips
     slaveVec=slaveVec(1:nsd2), ans=ans)
 END DO
 END PROCEDURE DiffusionFacetMatrix2_4
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionFacetMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionFacetMatrix2_5
+INTEGER(I4B) :: ips, nsd
+REAL(DFP) :: realval, masterVec(3), slaveVec(3)
+
+nrow = masterTest%nns + slaveTest%nns
+ncol = masterTrial%nns + slaveTrial%nns
+ans(1:nrow, 1:ncol) = math%zero
+nsd = facetElemsd%nsd
+
+DO ips = 1, facetElemsd%nips
+  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+    *facetElemsd%thickness(ips)
+
+  masterVec(1:nsd) = (realval * masterTau(ips)) &
+                     *facetElemsd%normal(1:nsd, ips)
+  slaveVec(1:nsd) = (realval * slaveTau(ips)) &
+                    *facetElemsd%normal(1:nsd, ips)
+
+  CALL JumpAverageAtPoint( &
+    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+    slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd), &
+    slaveVec=slaveVec(1:nsd), ans=ans)
+END DO
+END PROCEDURE DiffusionFacetMatrix2_5
+
+!----------------------------------------------------------------------------
+!                                                        DiffusionFacetMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionFacetMatrix2_7
+INTEGER(I4B) :: ips, nsd
+REAL(DFP) :: realval, masterVec(3), slaveVec(3)
+
+nrow = masterTest%nns + slaveTest%nns
+ncol = masterTrial%nns + slaveTrial%nns
+ans(1:nrow, 1:ncol) = math%zero
+nsd = facetElemsd%nsd
+
+DO ips = 1, facetElemsd%nips
+  realval = math%half * facetElemsd%js(ips) * &
+    facetElemsd%ws(ips) * facetElemsd%thickness(ips)
+
+  masterVec(1:nsd) = (realval * masterTau) * facetElemsd%normal(1:nsd, ips)
+
+  slaveVec(1:nsd) = (realval * slaveTau) * facetElemsd%normal(1:nsd, ips)
+
+  CALL JumpAverageAtPoint( &
+    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+    slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd), &
+    slaveVec=slaveVec(1:nsd), ans=ans)
+END DO
+END PROCEDURE DiffusionFacetMatrix2_7
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionFacetMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionFacetMatrix2_6
+CALL DiffusionFacetMatrix2_( &
+  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
+  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
+  facetElemsd=obj%master%facetElemsd, masterTau=masterTau, &
+  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol)
+END PROCEDURE DiffusionFacetMatrix2_6
 
 !----------------------------------------------------------------------------
 !                                                            JumpJumpAtPoint
