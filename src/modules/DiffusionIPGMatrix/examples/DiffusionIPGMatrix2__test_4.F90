@@ -1,88 +1,93 @@
 !> author: Vikas Sharma, Ph. D.
-! date: 2026-12-13
-! summary: DiffusionFacetMatrix2_ without tau and with a real tau
+! date: 2026-12-30
+! summary: DiffusionIPGMatrix2_ with a constant real tau on each side
 !
-! The master cell is [0, 1] x [0, 1] and the slave cell is [1, 2] x [0, 1].
-! They share the face x = 1, with y from 0 to 1, and normal (1, 0).
-! Both cells are bilinear quadrangles.
-! The shape data is built by hand at a 2-point Gauss rule of the face.
-! On the face, d/dx of the four shape functions of each cell is
-! (-(1 - y), 1 - y, y, -y).
-! The face test functions are 1 - y and y on both sides.
-! Integrating them against d/dx gives the block
-! G = [-1/3 1/3 1/6 -1/6; -1/6 1/6 1/3 -1/3].
-! With tau = 1 + y, the block is
-! Gt = [-5/12 5/12 1/4 -1/4; -1/4 1/4 7/12 -7/12].
+! The face data is the same as in DiffusionIPGMatrix2__test_1.
+! The face is x = 1, with y from 0 to 1, and normal (1, 0).
+! G is the block of d/dx.
+! The master tau is 3 and the slave tau is 2.
+! So the master columns hold 3 G/2 and the slave columns hold 2 G/2.
+!
+! - Test 1: exact matrix from the shape data of the cells and the face.
+! - Test 2: the same matrix as with one tau value at each face point.
+! - Test 3: with tau equal to 1, the same matrix as without tau.
 
 PROGRAM main
 USE BaseType, ONLY: ElemShapeData_
-USE DiffusionFacetMatrix_Method, ONLY: DiffusionFacetMatrix2_
+USE DiffusionIPGMatrix_Method, ONLY: DiffusionIPGMatrix2_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
 IMPLICIT NONE
 
 REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
+REAL(DFP), PARAMETER :: old = 99.0_DFP
+REAL(DFP), PARAMETER :: one = 1.0_DFP
+REAL(DFP), PARAMETER :: masterTau = 3.0_DFP
+REAL(DFP), PARAMETER :: slaveTau = 2.0_DFP
 TYPE(ElemShapeData_) :: master, slave, facet
-REAL(DFP) :: g(2, 4), gt(2, 4), y(2)
+REAL(DFP) :: g(2, 4), ref(8, 8)
 
 CALL FaceData(master, slave, facet)
 g = RESHAPE([-2.0_DFP, -1.0_DFP, 2.0_DFP, 1.0_DFP, 1.0_DFP, 2.0_DFP, &
              -1.0_DFP, -2.0_DFP], [2, 4]) / 6.0_DFP
-gt = RESHAPE([-5.0_DFP, -3.0_DFP, 5.0_DFP, 3.0_DFP, 3.0_DFP, 7.0_DFP, &
-              -3.0_DFP, -7.0_DFP], [2, 4]) / 12.0_DFP
-y = 0.5_DFP * (1.0_DFP + [-1.0_DFP, 1.0_DFP] / SQRT(3.0_DFP))
+ref = ExpectedA(masterTau * g, slaveTau * g)
 
-! Test 1: exact matrix and its size
+! Test 1: exact matrix, and ans outside nrow and ncol is unchanged
 BLOCK
-  REAL(DFP) :: ans(10, 10)
+  REAL(DFP) :: ans(9, 9)
   INTEGER(I4B) :: nrow, ncol
 
-  ans = -1.0_DFP
-  CALL DiffusionFacetMatrix2_( &
+  ans = old
+  CALL DiffusionIPGMatrix2_( &
     masterTest=master, slaveTest=slave, masterTrial=master, &
-    slaveTrial=slave, facetElemsd=facet, ans=ans, nrow=nrow, ncol=ncol)
+    slaveTrial=slave, facetElemsd=facet, masterTau=masterTau, &
+    slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol)
 
-  CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "no tau: nrow, ncol")
-  CALL OK(ALL(ABS(ans(1:8, 1:8) - ExpectedA(g, g)) .LT. tol), &
-          "no tau: exact matrix")
-  CALL OK(ALL(ABS(ans(9:10, :) + 1.0_DFP) .LT. tol) .AND. &
-          ALL(ABS(ans(:, 9:10) + 1.0_DFP) .LT. tol), &
-          "no tau: entries after nrow and ncol do not change")
+  CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "constant tau: nrow, ncol")
+  CALL OK(ALL(ABS(ans(1:8, 1:8) - ref) .LT. tol), &
+          "constant tau: exact matrix")
+  CALL OK(ALL(ans(9, :) .EQ. old) .AND. ALL(ans(:, 9) .EQ. old), &
+          "constant tau: values outside nrow and ncol are unchanged")
 END BLOCK
 
-! Test 2: the continuous field u = x
-! The average normal gradient is 1. So A U is the integral of the
-! master test functions, and minus that of the slave test functions.
+! Test 2: the same tau given at each quadrature point
 BLOCK
-  REAL(DFP) :: ans(8, 8), u(8), rhs(8)
+  REAL(DFP) :: ans(8, 8), ans1(8, 8), masterVal(2), slaveVal(2)
   INTEGER(I4B) :: nrow, ncol
 
-  CALL DiffusionFacetMatrix2_( &
+  masterVal = masterTau
+  slaveVal = slaveTau
+  CALL DiffusionIPGMatrix2_( &
     masterTest=master, slaveTest=slave, masterTrial=master, &
-    slaveTrial=slave, facetElemsd=facet, ans=ans, nrow=nrow, ncol=ncol)
+    slaveTrial=slave, facetElemsd=facet, masterTau=masterTau, &
+    slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol)
 
-  u = [0.0_DFP, 1.0_DFP, 1.0_DFP, 0.0_DFP, 1.0_DFP, 2.0_DFP, 2.0_DFP, &
-       1.0_DFP]
-  rhs = 0.5_DFP * [0.0_DFP, 1.0_DFP, 1.0_DFP, 0.0_DFP, -1.0_DFP, &
-                   0.0_DFP, 0.0_DFP, -1.0_DFP]
-  CALL OK(ALL(ABS(MATMUL(ans, u) - rhs) .LT. tol), &
-          "no tau: u = x gives the face integral of the test functions")
+  CALL DiffusionIPGMatrix2_( &
+    masterTest=master, slaveTest=slave, masterTrial=master, &
+    slaveTrial=slave, facetElemsd=facet, masterTau=masterVal, &
+    slaveTau=slaveVal, ans=ans1, nrow=nrow, ncol=ncol)
+
+  CALL OK(ALL(ABS(ans - ans1) .LT. tol), &
+          "constant tau: same as tau at the quadrature points")
 END BLOCK
 
-! Test 3: tau = 1 + y at the quadrature points
+! Test 3: tau equal to 1 gives the matrix without tau
 BLOCK
-  REAL(DFP) :: ans(8, 8)
+  REAL(DFP) :: ans(8, 8), ans1(8, 8)
   INTEGER(I4B) :: nrow, ncol
 
-  CALL DiffusionFacetMatrix2_( &
+  CALL DiffusionIPGMatrix2_( &
     masterTest=master, slaveTest=slave, masterTrial=master, &
-    slaveTrial=slave, facetElemsd=facet, tau=1.0_DFP + y, ans=ans, &
-    nrow=nrow, ncol=ncol)
+    slaveTrial=slave, facetElemsd=facet, masterTau=one, slaveTau=one, &
+    ans=ans, nrow=nrow, ncol=ncol)
 
-  CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "real tau: nrow, ncol")
-  CALL OK(ALL(ABS(ans - ExpectedA(gt, gt)) .LT. tol), &
-          "real tau: exact matrix")
+  CALL DiffusionIPGMatrix2_( &
+    masterTest=master, slaveTest=slave, masterTrial=master, &
+    slaveTrial=slave, facetElemsd=facet, ans=ans1, nrow=nrow, ncol=ncol)
+
+  CALL OK(ALL(ABS(ans - ans1) .LT. tol), &
+          "constant tau: tau = 1 is the same as no tau")
 END BLOCK
 
 CONTAINS

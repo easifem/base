@@ -1,16 +1,22 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-12
-! summary: DiffusionFacetMatrix1_ with tau at the quadrature points
+! summary: DiffusionIPGMatrix1_ with a tau on each side
 !
-! The face data is the same as in DiffusionFacetMatrix1__test_1.
+! The face data is the same as in DiffusionIPGMatrix1__test_1.
 ! The face is x = 1, with y from 0 to 1.
-! With tau = 1 + y, the face block is mt = [5/12 1/4; 1/4 7/12].
-! A 2-point Gauss rule integrates this block exactly.
-! With a constant tau = 3, the face block is 3 m.
+! The master has tau = 2. The slave has tau = 1 + y.
+! The columns of the master carry 2 m.
+! The columns of the slave carry mt = [5/12 1/4; 1/4 7/12].
 
 PROGRAM main
 USE BaseType, ONLY: ElemShapeData_
-USE DiffusionFacetMatrix_Method, ONLY: DiffusionFacetMatrix1_
+USE BaseType, ONLY: FEVariable_
+USE BaseType, ONLY: Constant => TypeFEVariableConstant
+USE BaseType, ONLY: Scalar => TypeFEVariableScalar
+USE BaseType, ONLY: Space => TypeFEVariableSpace
+USE DiffusionIPGMatrix_Method, ONLY: DiffusionIPGMatrix1_
+USE FEVariable_Method, ONLY: NodalVariable
+USE FEVariable_Method, ONLY: QuadratureVariable
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
@@ -18,40 +24,55 @@ IMPLICIT NONE
 
 REAL(DFP), PARAMETER :: tol = 1.0E-12_DFP
 TYPE(ElemShapeData_) :: master, slave, facet
-REAL(DFP) :: m(2, 2), mt(2, 2), y(2)
+REAL(DFP) :: m(2, 2), mt(2, 2)
 
 CALL FaceData(master, slave, facet)
 m = RESHAPE([2.0_DFP, 1.0_DFP, 1.0_DFP, 2.0_DFP], [2, 2]) / 6.0_DFP
 mt = RESHAPE([5.0_DFP, 3.0_DFP, 3.0_DFP, 7.0_DFP], [2, 2]) / 12.0_DFP
-y = 0.5_DFP * (1.0_DFP + [-1.0_DFP, 1.0_DFP] / SQRT(3.0_DFP))
 
-! Test 1: tau = 1 + y at the quadrature points
+! Test 1: constant tau on the master, nodal tau on the slave
+! The slave nodes are (1,0), (2,0), (2,1), (1,1), so tau = 1 + y.
 BLOCK
+  TYPE(FEVariable_) :: masterTau, slaveTau
   REAL(DFP) :: ans(8, 8)
   INTEGER(I4B) :: nrow, ncol
 
-  CALL DiffusionFacetMatrix1_( &
+  masterTau = QuadratureVariable(2.0_DFP, Scalar, Constant)
+  slaveTau = NodalVariable([1.0_DFP, 1.0_DFP, 2.0_DFP, 2.0_DFP], Scalar, &
+                           Space)
+  CALL DiffusionIPGMatrix1_( &
     masterTest=master, slaveTest=slave, masterTrial=master, &
-    slaveTrial=slave, facetElemsd=facet, tau=1.0_DFP + y, ans=ans, &
-    nrow=nrow, ncol=ncol)
-
-  CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "real tau: nrow, ncol")
-  CALL OK(ALL(ABS(ans - Expected(mt, mt, mt, mt)) .LT. tol), &
-          "real tau: exact matrix")
-END BLOCK
-
-! Test 2: constant tau = 3
-BLOCK
-  REAL(DFP) :: ans(8, 8)
-  INTEGER(I4B) :: nrow, ncol
-
-  CALL DiffusionFacetMatrix1_( &
-    masterTest=master, slaveTest=slave, masterTrial=master, &
-    slaveTrial=slave, facetElemsd=facet, tau=[3.0_DFP, 3.0_DFP], &
+    slaveTrial=slave, facetElemsd=facet, masterTau=masterTau, &
+    masterTauRank=Scalar, slaveTau=slaveTau, slaveTauRank=Scalar, &
     ans=ans, nrow=nrow, ncol=ncol)
 
-  CALL OK(ALL(ABS(ans - 3.0_DFP * Expected(m, m, m, m)) .LT. tol), &
-          "constant tau: exact matrix")
+  CALL OK(nrow .EQ. 8 .AND. ncol .EQ. 8, "two tau: nrow, ncol")
+  CALL OK(ALL(ABS(ans - Expected(2.0_DFP * m, mt, 2.0_DFP * m, mt)) &
+              .LT. tol), "two tau: exact matrix")
+  CALL OK(ABS(ans(2, 5) - ans(5, 2)) .GT. 0.1_DFP, &
+          "two tau: not symmetric")
+END BLOCK
+
+! Test 2: the same tau on both sides gives the matrix of a real tau
+BLOCK
+  TYPE(FEVariable_) :: tau
+  REAL(DFP) :: ans(8, 8), ans1(8, 8)
+  INTEGER(I4B) :: nrow, ncol
+
+  tau = QuadratureVariable(3.0_DFP, Scalar, Constant)
+  CALL DiffusionIPGMatrix1_( &
+    masterTest=master, slaveTest=slave, masterTrial=master, &
+    slaveTrial=slave, facetElemsd=facet, masterTau=tau, &
+    masterTauRank=Scalar, slaveTau=tau, slaveTauRank=Scalar, &
+    ans=ans, nrow=nrow, ncol=ncol)
+
+  CALL DiffusionIPGMatrix1_( &
+    masterTest=master, slaveTest=slave, masterTrial=master, &
+    slaveTrial=slave, facetElemsd=facet, tau=[3.0_DFP, 3.0_DFP], &
+    ans=ans1, nrow=nrow, ncol=ncol)
+
+  CALL OK(ALL(ABS(ans - ans1) .LT. tol), &
+          "two equal tau: same as a real tau")
 END BLOCK
 
 CONTAINS
