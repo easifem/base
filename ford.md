@@ -24,6 +24,7 @@ src_dir: src/modules/Utility/src/
          src/modules/IndexUtility/src/
          src/modules/InputUtility/src/
          src/modules/IntegerUtility/src/
+         src/modules/InteriorPenaltyUtility/src/
          src/modules/InvUtility/src/
          src/modules/LinearAlgebraUtility/src/
          src/modules/MappingUtility/src/

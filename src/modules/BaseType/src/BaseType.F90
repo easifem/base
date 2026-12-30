@@ -435,6 +435,8 @@ PUBLIC :: TypePyramidNameOpt
 PUBLIC :: TypePolynomialOpt
 PUBLIC :: TypeQuadratureOpt
 PUBLIC :: TypeInterpolationOpt
+PUBLIC :: InteriorPenaltyOpt_
+PUBLIC :: TypeInteriorPenaltyOpt
 PUBLIC :: TypeFEVariableOpt
 PUBLIC :: TypeUserFunctionOpt
 PUBLIC :: TypeFileOpt
@@ -3201,7 +3203,7 @@ TYPE :: CellFEWorkData_
   !! local number of the cell
   INTEGER(I4B) :: elemTopo = 0
   !! topology of the cell, used for example by the interior penalty
-  !! parameter (`GetInteriorPenaltyDirichlet`, `GetInteriorPenaltyInternal`)
+  !! parameter (`PenaltyParamOnDirichletFace`, `PenaltyParamOnInternalFace`)
   INTEGER(I4B) :: order_tsize = 0
   !! number of entries of `order` in use, at most 3
   INTEGER(I4B) :: fecon_tsize = 0
@@ -4862,6 +4864,43 @@ TYPE :: FFTPlan_
   REAL(C_DOUBLE), ALLOCATABLE :: rout(:)
   !! real output of `irfft`
 END TYPE FFTPlan_
+
+!----------------------------------------------------------------------------
+!                                                         InteriorPenaltyOpt_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-30
+! summary: Options of the interior penalty method
+!
+! Holds the integer codes of the interior penalty methods and of the
+! penalty methods.
+! `TypeInteriorPenaltyOpt` is a constant instance with default values.
+!
+! The module `InteriorPenaltyUtility` converts a name to its code.
+! It also computes the penalty parameter on a face.
+!
+! See also: [[MethodNameToInteger]], [[PenaltyNameToInteger]]
+
+TYPE :: InteriorPenaltyOpt_
+  INTEGER(I4B) :: unknownMethod = 0
+  !! code of an unknown option
+  INTEGER(I4B) :: sipgMethod = 1
+  !! symmetric interior penalty, epsilon = -1
+  INTEGER(I4B) :: iipgMethod = 2
+  !! incomplete interior penalty, epsilon = 0
+  INTEGER(I4B) :: nipgMethod = 3
+  !! nonsymmetric interior penalty, epsilon = 1
+  INTEGER(I4B) :: elementMeasurePenalty = 1
+  !! penalty from the trace inequality and the measure of the cell
+  INTEGER(I4B) :: meshSizeOrderPenalty = 2
+  !! penalty factor * k * order**2 / h
+  INTEGER(I4B) :: classicalPenalty = 3
+  !! penalty factor / h
+END TYPE InteriorPenaltyOpt_
+
+TYPE(InteriorPenaltyOpt_), PARAMETER :: TypeInteriorPenaltyOpt = &
+                                        InteriorPenaltyOpt_()
 
 !----------------------------------------------------------------------------
 !

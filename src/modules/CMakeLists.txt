@@ -125,6 +125,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/InputUtility/CMakeLists.txt)
 # IntegerUtility
 include(${CMAKE_CURRENT_LIST_DIR}/IntegerUtility/CMakeLists.txt)
 
+# InteriorPenaltyUtility
+include(${CMAKE_CURRENT_LIST_DIR}/InteriorPenaltyUtility/CMakeLists.txt)
+
 # InvUtility
 include(${CMAKE_CURRENT_LIST_DIR}/InvUtility/CMakeLists.txt)
 
