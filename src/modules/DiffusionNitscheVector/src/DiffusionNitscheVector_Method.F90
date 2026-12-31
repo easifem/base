@@ -24,10 +24,23 @@
 ! vectors contain the prescribed value `g` of the Dirichlet condition.
 !
 ! - [[DiffusionNitscheVector1_]] returns the consistency vector.
+!
+!   $$ V_{a} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, g \,
+!   \mathrm{d}s $$
+!
 ! - [[DiffusionNitscheVector2_]] returns the penalty vector.
+!
+!   $$ V_{a} = \int_{\Gamma_e} \alpha \, N_a \, g \, \mathrm{d}s $$
+!
+! Here `a` is the test function. \(\Gamma_e\) is the face, \(\mathbf{n}\)
+! its outward normal, \(k\) the diffusion coefficient and \(\alpha\) the
+! penalty.
 !
 ! The methods return the plain integrals. The caller applies the symmetry
 ! parameter of the Nitsche method.
+!
+! Some overloads of each method take `ansCoeff`, `scale` and
+! `addContribution`. They can scale the vector and add it to `ans`.
 !
 ! See also: [[DiffusionNitscheMatrix_Method]]
 
@@ -36,6 +49,7 @@ USE BaseType, ONLY: ElemshapeData_
 USE BaseType, ONLY: FaceFEWorkData_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -247,6 +261,252 @@ INTERFACE DiffusionNitscheVector1_
 END INTERFACE DiffusionNitscheVector1_
 
 !----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency vector of a face,
+!   k at the face points
+!
+! Adds the consistency vector of one face of a cell to `ans`. The
+! consistency vector `V` is the vector of [[DiffusionNitscheVector1_1]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, g \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector1__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector1_1]], [[DiffusionNitscheVector1_6]]
+
+INTERFACE DiffusionNitscheVector1_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector1_5( &
+    obj, k, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `obj%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector1_5
+END INTERFACE DiffusionNitscheVector1_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency vector of a face,
+!   constant k
+!
+! Adds the consistency vector of one face of a cell to `ans`. The
+! consistency vector `V` is the vector of [[DiffusionNitscheVector1_2]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = k \int_{\Gamma_e} \nabla N_a \cdot \mathbf{n} \, g \,
+!   \mathrm{d}s \approx k \sum_q W_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector1__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector1_2]], [[DiffusionNitscheVector1_5]]
+
+INTERFACE DiffusionNitscheVector1_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector1_6( &
+    obj, k, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `obj%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector1_6
+END INTERFACE DiffusionNitscheVector1_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency vector from cell and facet shape
+!   data, k at the face points
+!
+! Adds the consistency vector of one face of a cell to `ans`. The
+! consistency vector `V` is the vector of [[DiffusionNitscheVector1_3]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, g \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector1__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector1_3]], [[DiffusionNitscheVector1_8]]
+
+INTERFACE DiffusionNitscheVector1_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector1_7( &
+    testCellElemsd, facetElemsd, k, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(ElemshapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemshapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `testCellElemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `testCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector1_7
+END INTERFACE DiffusionNitscheVector1_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency vector from cell and facet shape
+!   data, constant k
+!
+! Adds the consistency vector of one face of a cell to `ans`. The
+! consistency vector `V` is the vector of [[DiffusionNitscheVector1_4]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = k \int_{\Gamma_e} \nabla N_a \cdot \mathbf{n} \, g \,
+!   \mathrm{d}s \approx k \sum_q W_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector1__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector1_4]], [[DiffusionNitscheVector1_7]]
+
+INTERFACE DiffusionNitscheVector1_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector1_8( &
+    testCellElemsd, facetElemsd, k, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(ElemshapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemshapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `testCellElemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `testCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector1_8
+END INTERFACE DiffusionNitscheVector1_
+
+!----------------------------------------------------------------------------
 !                                            DiffusionNitscheVector2_@Methods
 !----------------------------------------------------------------------------
 
@@ -437,6 +697,246 @@ INTERFACE DiffusionNitscheVector2_
     INTEGER(I4B), INTENT(OUT) :: tsize
     !! number of values written in `ans`, `testCellElemsd%nns`
   END SUBROUTINE DiffusionNitscheVector2_4
+END INTERFACE DiffusionNitscheVector2_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty vector of a face,
+!   alpha at the face points
+!
+! Adds the penalty vector of one face of a cell to `ans`. The
+! penalty vector `V` is the vector of [[DiffusionNitscheVector2_1]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \int_{\Gamma_e} \alpha \, N_a \, g \, \mathrm{d}s
+!   \approx \sum_q W_q \, \alpha_q \, N_a(x_q) \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector2__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector2_1]], [[DiffusionNitscheVector2_6]]
+
+INTERFACE DiffusionNitscheVector2_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector2_5( &
+    obj, alpha, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: alpha(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(alpha)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `obj%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector2_5
+END INTERFACE DiffusionNitscheVector2_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty vector of a face,
+!   constant alpha
+!
+! Adds the penalty vector of one face of a cell to `ans`. The
+! penalty vector `V` is the vector of [[DiffusionNitscheVector2_2]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \alpha \int_{\Gamma_e} N_a \, g \, \mathrm{d}s
+!   \approx \alpha \sum_q W_q \, N_a(x_q) \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector2__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector2_2]], [[DiffusionNitscheVector2_5]]
+
+INTERFACE DiffusionNitscheVector2_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector2_6( &
+    obj, alpha, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: alpha
+    !! penalty on the face
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `obj%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector2_6
+END INTERFACE DiffusionNitscheVector2_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty vector from cell and facet shape
+!   data, alpha at the face points
+!
+! Adds the penalty vector of one face of a cell to `ans`. The
+! penalty vector `V` is the vector of [[DiffusionNitscheVector2_3]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \int_{\Gamma_e} \alpha \, N_a \, g \, \mathrm{d}s
+!   \approx \sum_q W_q \, \alpha_q \, N_a(x_q) \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector2__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector2_3]], [[DiffusionNitscheVector2_8]]
+
+INTERFACE DiffusionNitscheVector2_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector2_7( &
+    testCellElemsd, facetElemsd, alpha, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(ElemshapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemshapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws` and `thickness` are used
+    REAL(DFP), INTENT(IN) :: alpha(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(alpha)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `testCellElemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `testCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector2_7
+END INTERFACE DiffusionNitscheVector2_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheVector2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty vector from cell and facet shape
+!   data, constant alpha
+!
+! Adds the penalty vector of one face of a cell to `ans`. The
+! penalty vector `V` is the vector of [[DiffusionNitscheVector2_4]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * V`.
+! - If `addContribution` is false, `ans = scale * V`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:tsize)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{a} \leftarrow c \, A_{a} + s \, V_{a} $$
+!
+!   $$ V_{a} = \alpha \int_{\Gamma_e} N_a \, g \, \mathrm{d}s
+!   \approx \alpha \sum_q W_q \, N_a(x_q) \, g_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 2](|base|DiffusionNitscheVector/examples/DiffusionNitscheVector2__test_2.F90)
+!
+! See also: [[DiffusionNitscheVector2_4]], [[DiffusionNitscheVector2_7]]
+
+INTERFACE DiffusionNitscheVector2_
+  MODULE PURE SUBROUTINE DiffusionNitscheVector2_8( &
+    testCellElemsd, facetElemsd, alpha, g, ansCoeff, scale, &
+    addContribution, ans, tsize)
+    TYPE(ElemshapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemshapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws` and `thickness` are used
+    REAL(DFP), INTENT(IN) :: alpha
+    !! penalty on the face
+    REAL(DFP), INTENT(IN) :: g(:)
+    !! prescribed value at the quadrature points of the face,
+    !! `SIZE(g)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty vector, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:)
+    !! vector to update, `SIZE(ans)` is at least `testCellElemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: tsize
+    !! number of values written in `ans`, `testCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheVector2_8
 END INTERFACE DiffusionNitscheVector2_
 
 END MODULE DiffusionNitscheVector_Method
