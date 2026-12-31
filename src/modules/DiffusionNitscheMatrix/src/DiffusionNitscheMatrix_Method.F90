@@ -23,18 +23,36 @@
 ! Each method returns the matrix of one Dirichlet face of a cell.
 !
 ! - [[DiffusionNitscheMatrix1_]] returns the flux matrix.
+!
+!   $$ M_{ab} = \int_{\Gamma_e} N_a \, k \nabla N_b \cdot \mathbf{n} \,
+!   \mathrm{d}s $$
+!
 ! - [[DiffusionNitscheMatrix2_]] returns the consistency matrix. It is the
 !   transpose of the flux matrix.
+!
+!   $$ M_{ab} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, N_b \,
+!   \mathrm{d}s $$
+!
 ! - [[DiffusionNitscheMatrix3_]] returns the penalty matrix.
+!
+!   $$ M_{ab} = \int_{\Gamma_e} \alpha \, N_a \, N_b \, \mathrm{d}s $$
+!
+! Here `a` is the test function and `b` the trial function. \(\Gamma_e\) is
+! the face, \(\mathbf{n}\) its outward normal, \(k\) the diffusion
+! coefficient and \(\alpha\) the penalty.
 !
 ! The methods return the plain integrals. The caller applies the signs and
 ! the symmetry parameter of the Nitsche method.
+!
+! Some overloads of each method take `ansCoeff`, `scale` and
+! `addContribution`. They can scale the matrix and add it to `ans`.
 
 MODULE DiffusionNitscheMatrix_Method
 USE BaseType, ONLY: ElemshapeData_
 USE BaseType, ONLY: FaceFEWorkData_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -252,6 +270,254 @@ INTERFACE DiffusionNitscheMatrix1_
 END INTERFACE DiffusionNitscheMatrix1_
 
 !----------------------------------------------------------------------------
+!                                                     DiffusionNitscheMatrix1_
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the flux matrix of a face, k given at the face points
+!
+! Adds the flux matrix of one face of a cell to `ans`. The flux matrix `M`
+! is the matrix of [[DiffusionNitscheMatrix1_1]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} N_a \, k \nabla N_b \cdot \mathbf{n} \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, N_a(x_q) \,
+!   \nabla N_b(x_q) \cdot \mathbf{n}_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix1__test_5.F90)
+!
+! See also: [[DiffusionNitscheMatrix1_1]], [[DiffusionNitscheMatrix1_6]]
+
+INTERFACE DiffusionNitscheMatrix1_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix1_5( &
+    obj, k, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the flux matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix1_5
+END INTERFACE DiffusionNitscheMatrix1_
+
+!----------------------------------------------------------------------------
+!                                            DiffusionNitscheMatrix1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the flux matrix of a face, constant k
+!
+! Adds the flux matrix of one face of a cell to `ans`. The flux matrix `M`
+! is the matrix of [[DiffusionNitscheMatrix1_2]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = k \int_{\Gamma_e} N_a \, \nabla N_b \cdot \mathbf{n} \,
+!   \mathrm{d}s \approx k \sum_q W_q \, N_a(x_q) \,
+!   \nabla N_b(x_q) \cdot \mathbf{n}_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix1__test_5.F90)
+!
+! See also: [[DiffusionNitscheMatrix1_2]], [[DiffusionNitscheMatrix1_5]]
+
+INTERFACE DiffusionNitscheMatrix1_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix1_6( &
+    obj, k, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the flux matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix1_6
+END INTERFACE DiffusionNitscheMatrix1_
+
+!----------------------------------------------------------------------------
+!                                             DiffusionNitscheMatrix1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the flux matrix from cell and facet shape data,
+!   k at the face points
+!
+! Adds the flux matrix of one face of a cell to `ans`. The flux matrix `M`
+! is the matrix of [[DiffusionNitscheMatrix1_3]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} N_a \, k \nabla N_b \cdot \mathbf{n} \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, N_a(x_q) \,
+!   \nabla N_b(x_q) \cdot \mathbf{n}_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 6](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix1__test_6.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix1_3]], [[DiffusionNitscheMatrix1_8]]
+
+INTERFACE DiffusionNitscheMatrix1_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix1_7( &
+    testCellElemsd, trialCellElemsd, facetElemsd, k, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the flux matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix1_7
+END INTERFACE DiffusionNitscheMatrix1_
+
+!----------------------------------------------------------------------------
+!                                             DiffusionNitscheMatrix1_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the flux matrix from cell and facet shape data,
+!   constant k
+!
+! Adds the flux matrix of one face of a cell to `ans`. The flux matrix `M`
+! is the matrix of [[DiffusionNitscheMatrix1_4]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = k \int_{\Gamma_e} N_a \, \nabla N_b \cdot \mathbf{n} \,
+!   \mathrm{d}s \approx k \sum_q W_q \, N_a(x_q) \,
+!   \nabla N_b(x_q) \cdot \mathbf{n}_q $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 6](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix1__test_6.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix1_4]], [[DiffusionNitscheMatrix1_7]]
+
+INTERFACE DiffusionNitscheMatrix1_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix1_8( &
+    testCellElemsd, trialCellElemsd, facetElemsd, k, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the flux matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix1_8
+END INTERFACE DiffusionNitscheMatrix1_
+
+!----------------------------------------------------------------------------
 !                                            DiffusionNitscheMatrix2_@Methods
 !----------------------------------------------------------------------------
 
@@ -458,6 +724,255 @@ INTERFACE DiffusionNitscheMatrix2_
 END INTERFACE DiffusionNitscheMatrix2_
 
 !----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency matrix of a face,
+!   k given at the face points
+!
+! Adds the consistency matrix of one face of a cell to `ans`. The
+! consistency matrix `M` is the matrix of [[DiffusionNitscheMatrix2_1]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, N_b \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 4](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix2__test_4.F90)
+!
+! See also: [[DiffusionNitscheMatrix2_1]], [[DiffusionNitscheMatrix2_6]]
+
+INTERFACE DiffusionNitscheMatrix2_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix2_5( &
+    obj, k, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix2_5
+END INTERFACE DiffusionNitscheMatrix2_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency matrix of a face, constant k
+!
+! Adds the consistency matrix of one face of a cell to `ans`. The
+! consistency matrix `M` is the matrix of [[DiffusionNitscheMatrix2_2]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = k \int_{\Gamma_e} \nabla N_a \cdot \mathbf{n} \, N_b \,
+!   \mathrm{d}s \approx k \sum_q W_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 4](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix2__test_4.F90)
+!
+! See also: [[DiffusionNitscheMatrix2_2]], [[DiffusionNitscheMatrix2_5]]
+
+INTERFACE DiffusionNitscheMatrix2_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix2_6( &
+    obj, k, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix2_6
+END INTERFACE DiffusionNitscheMatrix2_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency matrix from cell and facet shape
+!   data, k at the face points
+!
+! Adds the consistency matrix of one face of a cell to `ans`. The
+! consistency matrix `M` is the matrix of [[DiffusionNitscheMatrix2_3]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} k \nabla N_a \cdot \mathbf{n} \, N_b \,
+!   \mathrm{d}s \approx \sum_q W_q \, k_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix2__test_5.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix2_3]], [[DiffusionNitscheMatrix2_8]]
+
+INTERFACE DiffusionNitscheMatrix2_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix2_7( &
+    testCellElemsd, trialCellElemsd, facetElemsd, k, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k(:)
+    !! diffusion coefficient at the quadrature points of the face,
+    !! `SIZE(k)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix2_7
+END INTERFACE DiffusionNitscheMatrix2_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix2_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the consistency matrix from cell and facet shape
+!   data, constant k
+!
+! Adds the consistency matrix of one face of a cell to `ans`. The
+! consistency matrix `M` is the matrix of [[DiffusionNitscheMatrix2_4]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = k \int_{\Gamma_e} \nabla N_a \cdot \mathbf{n} \, N_b \,
+!   \mathrm{d}s \approx k \sum_q W_q \, \nabla N_a(x_q) \cdot
+!   \mathbf{n}_q \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix2__test_5.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix2_4]], [[DiffusionNitscheMatrix2_7]]
+
+INTERFACE DiffusionNitscheMatrix2_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix2_8( &
+    testCellElemsd, trialCellElemsd, facetElemsd, k, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns`, `nsd` and `dNdXt` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws`, `thickness` and the
+    !! outward `normal` are used
+    REAL(DFP), INTENT(IN) :: k
+    !! constant diffusion coefficient
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the consistency matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix2_8
+END INTERFACE DiffusionNitscheMatrix2_
+
+!----------------------------------------------------------------------------
 !                                           DiffusionNitscheMatrix3_@Methods
 !----------------------------------------------------------------------------
 
@@ -653,6 +1168,249 @@ INTERFACE DiffusionNitscheMatrix3_
     !! number of rows and columns written in `ans`;
     !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
   END SUBROUTINE DiffusionNitscheMatrix3_4
+END INTERFACE DiffusionNitscheMatrix3_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix3_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty matrix of a face,
+!   alpha given at the face points
+!
+! Adds the penalty matrix of one face of a cell to `ans`. The penalty
+! matrix `M` is the matrix of [[DiffusionNitscheMatrix3_1]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} \alpha \, N_a \, N_b \, \mathrm{d}s
+!   \approx \sum_q W_q \, \alpha_q \, N_a(x_q) \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 4](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix3__test_4.F90)
+!
+! See also: [[DiffusionNitscheMatrix3_1]], [[DiffusionNitscheMatrix3_6]]
+
+INTERFACE DiffusionNitscheMatrix3_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix3_5( &
+    obj, alpha, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: alpha(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(alpha)` is at least `obj%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix3_5
+END INTERFACE DiffusionNitscheMatrix3_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix3_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty matrix of a face, constant alpha
+!
+! Adds the penalty matrix of one face of a cell to `ans`. The penalty
+! matrix `M` is the matrix of [[DiffusionNitscheMatrix3_2]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \alpha \int_{\Gamma_e} N_a \, N_b \, \mathrm{d}s
+!   \approx \alpha \sum_q W_q \, N_a(x_q) \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 4](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix3__test_4.F90)
+!
+! See also: [[DiffusionNitscheMatrix3_2]], [[DiffusionNitscheMatrix3_5]]
+
+INTERFACE DiffusionNitscheMatrix3_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix3_6( &
+    obj, alpha, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(FaceFEWorkData_), INTENT(IN) :: obj
+    !! data of the face; `obj%elemsd` has the cell shape functions at the
+    !! face points, `obj%facetElemsd` has `js`, `ws`, `thickness` and the
+    !! outward normal
+    REAL(DFP), INTENT(IN) :: alpha
+    !! penalty on the face
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `obj%elemsd%nns` rows and columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`, `obj%elemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix3_6
+END INTERFACE DiffusionNitscheMatrix3_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix3_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty matrix from cell and facet shape data,
+!   alpha at the face points
+!
+! Adds the penalty matrix of one face of a cell to `ans`. The penalty
+! matrix `M` is the matrix of [[DiffusionNitscheMatrix3_3]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \int_{\Gamma_e} \alpha \, N_a \, N_b \, \mathrm{d}s
+!   \approx \sum_q W_q \, \alpha_q \, N_a(x_q) \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix3__test_5.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix3_3]], [[DiffusionNitscheMatrix3_8]]
+
+INTERFACE DiffusionNitscheMatrix3_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix3_7( &
+    testCellElemsd, trialCellElemsd, facetElemsd, alpha, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws` and `thickness` are used
+    REAL(DFP), INTENT(IN) :: alpha(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(alpha)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix3_7
+END INTERFACE DiffusionNitscheMatrix3_
+
+!----------------------------------------------------------------------------
+!                                           DiffusionNitscheMatrix3_@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Scale and add the penalty matrix from cell and facet shape data,
+!   constant alpha
+!
+! Adds the penalty matrix of one face of a cell to `ans`. The penalty
+! matrix `M` is the matrix of [[DiffusionNitscheMatrix3_4]].
+!
+! - If `addContribution` is true, `ans = ansCoeff * ans + scale * M`.
+! - If `addContribution` is false, `ans = scale * M`. The method ignores
+!   `ansCoeff` and the old values of `ans`.
+!
+! The number of test and trial functions can differ. The matrix has
+! `testCellElemsd%nns` rows and `trialCellElemsd%nns` columns.
+!
+! The method changes only `ans(1:nrow, 1:ncol)`. It does not allocate.
+! Set `ans` before the call if `addContribution` is true.
+!
+! Formula:
+!   $$ A_{ab} \leftarrow c \, A_{ab} + s \, M_{ab} $$
+!
+!   $$ M_{ab} = \alpha \int_{\Gamma_e} N_a \, N_b \, \mathrm{d}s
+!   \approx \alpha \sum_q W_q \, N_a(x_q) \, N_b(x_q) $$
+!
+! Here \(A\) is `ans`, \(c\) is `ansCoeff` and \(s\) is `scale`.
+!
+! Examples
+!
+! - [test 5](|base|DiffusionNitscheMatrix/examples/DiffusionNitscheMatrix3__test_5.F90)
+!   with unequal numbers of test and trial functions
+!
+! See also: [[DiffusionNitscheMatrix3_4]], [[DiffusionNitscheMatrix3_7]]
+
+INTERFACE DiffusionNitscheMatrix3_
+  MODULE PURE SUBROUTINE DiffusionNitscheMatrix3_8( &
+    testCellElemsd, trialCellElemsd, facetElemsd, alpha, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: testCellElemsd
+    !! shape data of the test functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: trialCellElemsd
+    !! shape data of the trial functions of the cell at the face points,
+    !! `nns` and `N` are used
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! shape data of the face, `nips`, `js`, `ws` and `thickness` are used
+    REAL(DFP), INTENT(IN) :: alpha
+    !! penalty on the face
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old `ans`, used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! factor of the penalty matrix, always used
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, add to `ansCoeff * ans`; if false, overwrite `ans`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! matrix to update, at least `testCellElemsd%nns` rows and
+    !! `trialCellElemsd%nns` columns
+    INTEGER(I4B), INTENT(OUT) :: nrow, ncol
+    !! number of rows and columns written in `ans`;
+    !! `nrow` is `testCellElemsd%nns`, `ncol` is `trialCellElemsd%nns`
+  END SUBROUTINE DiffusionNitscheMatrix3_8
 END INTERFACE DiffusionNitscheMatrix3_
 
 END MODULE DiffusionNitscheMatrix_Method
