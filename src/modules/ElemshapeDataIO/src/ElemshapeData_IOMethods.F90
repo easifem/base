@@ -72,12 +72,12 @@ PUBLIC :: MdEncode
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Display_test_1.F90)
-! - [test 3](|base|ElemshapeData/examples/Display_test_3.F90)
+! - [test 1](|base|ElemshapeDataIO/examples/Display_test_1.F90)
+! - [test 3](|base|ElemshapeDataIO/examples/Display_test_3.F90)
 !   arrays that are not allocated, and the number of time nodes
-! - [test 4](|base|ElemshapeData/examples/Display_test_4.F90)
+! - [test 4](|base|ElemshapeDataIO/examples/Display_test_4.F90)
 !   plain text, cards and hidden points
-! - [test 5](|base|ElemshapeData/examples/Display_test_5.F90)
+! - [test 5](|base|ElemshapeDataIO/examples/Display_test_5.F90)
 !   arrays larger than the stored data
 !
 ! See also: [[obj_Display2]]
@@ -116,12 +116,12 @@ END INTERFACE Display
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/MdEncode_test_1.F90)
-! - [test 2](|base|ElemshapeData/examples/MdEncode_test_2.F90)
+! - [test 1](|base|ElemshapeDataIO/examples/MdEncode_test_1.F90)
+! - [test 2](|base|ElemshapeDataIO/examples/MdEncode_test_2.F90)
 ! table titles and `Not ALLOCATED` messages
-! - [test 3](|base|ElemshapeData/examples/MdEncode_test_3.F90)
+! - [test 3](|base|ElemshapeDataIO/examples/MdEncode_test_3.F90)
 ! `ws`, `coord` and `NLaplacian` tables
-! - [test 5](|base|ElemshapeData/examples/Display_test_5.F90)
+! - [test 5](|base|ElemshapeDataIO/examples/Display_test_5.F90)
 ! arrays larger than the stored data
 
 INTERFACE MdEncode
@@ -151,7 +151,7 @@ END INTERFACE MdEncode
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/Display_test_2.F90)
+! - [test 2](|base|ElemshapeDataIO/examples/Display_test_2.F90)
 !
 ! See also: [[obj_Display1]]
 
