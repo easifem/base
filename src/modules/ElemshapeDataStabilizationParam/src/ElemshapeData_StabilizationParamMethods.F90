@@ -44,7 +44,7 @@ PUBLIC :: GetSUGN3Param_Takizawa2018
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_test_1.F90)
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_test_1.F90)
 !
 ! See also: [[obj_GetSUGN3Param2]], [[obj_GetSUGN3Param3]]
 
@@ -82,7 +82,7 @@ END INTERFACE GetSUGN3Param
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_test_2.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_test_2.F90)
 !
 ! See also: [[obj_GetSUGN3Param1]], [[obj_GetSUGN3Param4]]
 
@@ -120,7 +120,7 @@ END INTERFACE GetSUGN3Param
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_test_1.F90)
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_test_1.F90)
 !
 ! See also: [[obj_GetSUGN3Param1]], [[obj_GetSUGN3Param4]]
 
@@ -158,7 +158,7 @@ END INTERFACE GetSUGN3Param
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_test_2.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_test_2.F90)
 !
 ! See also: [[obj_GetSUGN3Param2]], [[obj_GetSUGN3Param3]]
 
@@ -202,7 +202,7 @@ END INTERFACE GetSUGN3Param
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
 !
 ! See also: [[obj_GetSUGN3Param_Takizawa2018_2]],
 ! [[obj_GetSUGN3Param_Takizawa2018_3]]
@@ -255,7 +255,7 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
 !
 ! See also: [[obj_GetSUGN3Param_Takizawa2018_1]],
 ! [[obj_GetSUGN3Param_Takizawa2018_4]]
@@ -308,7 +308,7 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_Takizawa2018_test_1.F90)
 !
 ! See also: [[obj_GetSUGN3Param_Takizawa2018_1]],
 ! [[obj_GetSUGN3Param_Takizawa2018_4]]
@@ -362,7 +362,7 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUGN3Param_Takizawa2018_test_2.F90)
 !
 ! See also: [[obj_GetSUGN3Param_Takizawa2018_2]],
 ! [[obj_GetSUGN3Param_Takizawa2018_3]]
@@ -435,10 +435,10 @@ END INTERFACE GetSUGN3Param_Takizawa2018
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUPGParam_test_1.F90)
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_1.F90)
 !
-! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
-! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+! - [test 5](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetSUPGParam2]]
@@ -515,11 +515,11 @@ END INTERFACE GetSUPGParam
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUPGParam_test_2.F90)
-! - [test 3](|base|ElemshapeData/examples/GetSUPGParam_test_3.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_2.F90)
+! - [test 3](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_3.F90)
 !
-! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
-! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+! - [test 5](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetSUPGParam1]]
@@ -596,14 +596,14 @@ END INTERFACE GetSUPGParam
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetSUPGParam_test_1.F90)
-! - [test 2](|base|ElemshapeData/examples/GetSUPGParam_test_2.F90) with
-!   one space-time shape data
+! - [test 1](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_1.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_2.F90)
+!   with one space-time shape data
 !
-! - [test 4](|base|ElemshapeData/examples/GetSUPGParam_test_4.F90)
+! - [test 4](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_4.F90)
 !
-! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
-! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+! - [test 5](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetSUPGParam1]], [[obj_GetSUPGParam4]]
@@ -683,11 +683,11 @@ END INTERFACE GetSUPGParam
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetSUPGParam_test_2.F90)
-! - [test 3](|base|ElemshapeData/examples/GetSUPGParam_test_3.F90)
+! - [test 2](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_2.F90)
+! - [test 3](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_3.F90)
 !
-! - [test 5](|base|ElemshapeData/examples/GetSUPGParam_test_5.F90)
-! - [test 6](|base|ElemshapeData/examples/GetSUPGParam_test_6.F90),
+! - [test 5](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_5.F90)
+! - [test 6](|base|ElemshapeDataStabilizationParam/examples/GetSUPGParam_test_6.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetSUPGParam2]], [[obj_GetSUPGParam3]]
