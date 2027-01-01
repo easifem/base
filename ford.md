@@ -72,6 +72,7 @@ src_dir: src/modules/Utility/src/
          src/modules/ElemshapeDataDivergence/src/
          src/modules/ElemshapeDataGet/src/
          src/modules/ElemshapeDataGradient/src/
+         src/modules/ElemshapeDataHminHmax/src/
          src/modules/CSRSparsity/src/
          src/modules/MaterialJacobian/src/
          src/modules/VoigtRank2Tensor/src/

@@ -59,9 +59,9 @@ PUBLIC :: GetHminHmax
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetHminHmax_test_1.F90)
-! - [test 5](|base|ElemshapeData/examples/GetHminHmax_test_5.F90)
-! - [test 6](|base|ElemshapeData/examples/GetHminHmax_test_6.F90),
+! - [test 1](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_1.F90)
+! - [test 5](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_5.F90)
+! - [test 6](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_6.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetHminHmax2]], [[obj_GetHminHmax3]]
@@ -111,7 +111,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetHminHmax_test_2.F90)
+! - [test 2](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_2.F90)
 !
 ! See also: [[obj_GetHminHmax1]], [[obj_GetHminHmax6]]
 
@@ -144,7 +144,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetHminHmax_test_1.F90)
+! - [test 1](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_1.F90)
 !
 ! See also: [[obj_GetHminHmax1]]
 
@@ -177,7 +177,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetHminHmax_test_2.F90)
+! - [test 2](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_2.F90)
 !
 ! See also: [[obj_GetHminHmax2]]
 
@@ -210,7 +210,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 3](|base|ElemshapeData/examples/GetHminHmax_test_3.F90)
+! - [test 3](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_3.F90)
 !
 ! See also: [[obj_GetHminHmax1]], [[obj_GetHminHmax5]]
 
@@ -245,7 +245,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 4](|base|ElemshapeData/examples/GetHminHmax_test_4.F90)
+! - [test 4](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_4.F90)
 !
 ! See also: [[obj_GetHminHmax2]], [[obj_GetHminHmax8]]
 
@@ -280,7 +280,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 3](|base|ElemshapeData/examples/GetHminHmax_test_3.F90)
+! - [test 3](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_3.F90)
 !
 ! See also: [[obj_GetHminHmax4]]
 
@@ -313,7 +313,7 @@ END INTERFACE GetHminHmax
 !
 ! Examples
 !
-! - [test 4](|base|ElemshapeData/examples/GetHminHmax_test_4.F90)
+! - [test 4](|base|ElemshapeDataHminHmax/examples/GetHminHmax_test_4.F90)
 !
 ! See also: [[obj_GetHminHmax7]]
 
