@@ -17,8 +17,8 @@
 
 SUBMODULE(CFDFacetMatrix_Method) CFDFacetMatrix2Methods
 USE ConvertUtility, ONLY: Convert
-USE ElemshapeData_ProjectionMethods, ONLY: GetProjectionOfdNdXt
-USE ElemshapeData_ScalarInterpolMethods, ONLY: GetInterpolation
+USE ElemshapeDataProjection_Method, ONLY: GetProjectionOfdNdXt
+USE ElemshapeDataScalarInterpol_Method, ONLY: GetInterpolation
 USE EyeUtility, ONLY: Eye
 USE ProductUtility, ONLY: OuterProd
 USE ReallocateUtility, ONLY: Reallocate

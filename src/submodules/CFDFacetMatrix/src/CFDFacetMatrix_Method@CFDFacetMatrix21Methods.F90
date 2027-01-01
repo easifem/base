@@ -16,8 +16,8 @@
 !
 
 SUBMODULE(CFDFacetMatrix_Method) CFDFacetMatrix21Methods
-USE ElemshapeData_ProjectionMethods, ONLY: GetProjectionOfdNdXt
-USE ElemshapeData_ScalarInterpolMethods, ONLY: GetInterpolation
+USE ElemshapeDataProjection_Method, ONLY: GetProjectionOfdNdXt
+USE ElemshapeDataScalarInterpol_Method, ONLY: GetInterpolation
 USE ProductUtility, ONLY: OuterProd
 IMPLICIT NONE
 CONTAINS

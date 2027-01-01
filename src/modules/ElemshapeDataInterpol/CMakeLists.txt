@@ -18,7 +18,7 @@
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
-  PRIVATE ${src_path}/ElemshapeData_InterpolMethods.F90
-          ${src_path}/ElemshapeData_ScalarInterpolMethods.F90
-          ${src_path}/ElemshapeData_VectorInterpolMethods.F90
-          ${src_path}/ElemshapeData_MatrixInterpolMethods.F90)
+  PRIVATE ${src_path}/ElemshapeDataInterpol_Method.F90
+          ${src_path}/ElemshapeDataScalarInterpol_Method.F90
+          ${src_path}/ElemshapeDataVectorInterpol_Method.F90
+          ${src_path}/ElemshapeDataMatrixInterpol_Method.F90)
