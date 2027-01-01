@@ -32,6 +32,9 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   `<Name>_<Category>Methods.F90` modules, and `<Name>_Method` USEs them all.
   Examples: CSRMatrix, DOF, RealVector, IntVector, FEVariable,
   ElemshapeData, Lapack.
+  For ElemshapeData, each category has its own directory, for example
+  `ElemshapeDataCurl/src/ElemshapeData_CurlMethods.F90`. The four
+  interpolation modules share `ElemshapeDataInterpol/`.
 - **Submodule:** `src/submodules/<Dir>/src/<ParentModule>@<Category>.F90`,
   for example `QuadraturePoint_Method@ConstructorMethods.F90`. Each
   `<X>Utility` directory has one `<X>Utility@Methods.F90`.

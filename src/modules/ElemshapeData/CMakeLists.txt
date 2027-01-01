@@ -18,26 +18,4 @@
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
-  PRIVATE ${src_path}/ElemshapeData_Method.F90
-          ${src_path}/ElemshapeData_ConstructorMethods.F90
-          ${src_path}/ElemshapeData_CurlMethods.F90
-          ${src_path}/ElemshapeData_DivergenceMethods.F90
-          ${src_path}/ElemshapeData_GradientMethods.F90
-          ${src_path}/ElemshapeData_GetMethods.F90
-          ${src_path}/ElemshapeData_Lagrange.F90
-          ${src_path}/ElemshapeData_Hierarchical.F90
-          ${src_path}/ElemshapeData_Orthogonal.F90
-          ${src_path}/ElemshapeData_HminHmaxMethods.F90
-          ${src_path}/ElemshapeData_HRGNParamMethods.F90
-          ${src_path}/ElemshapeData_HRQIParamMethods.F90
-          ${src_path}/ElemshapeData_InterpolMethods.F90
-          ${src_path}/ElemshapeData_ScalarInterpolMethods.F90
-          ${src_path}/ElemshapeData_VectorInterpolMethods.F90
-          ${src_path}/ElemshapeData_MatrixInterpolMethods.F90
-          ${src_path}/ElemshapeData_IOMethods.F90
-          ${src_path}/ElemshapeData_LocalDivergenceMethods.F90
-          ${src_path}/ElemshapeData_LocalGradientMethods.F90
-          ${src_path}/ElemshapeData_ProjectionMethods.F90
-          ${src_path}/ElemshapeData_SetMethods.F90
-          ${src_path}/ElemshapeData_StabilizationParamMethods.F90
-          ${src_path}/ElemshapeData_UnitNormalMethods.F90)
+  PRIVATE ${src_path}/ElemshapeData_Method.F90)

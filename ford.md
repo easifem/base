@@ -67,6 +67,25 @@ src_dir: src/modules/Utility/src/
          src/modules/IntVector/src/
          src/modules/FEVariable/src/
          src/modules/ElemshapeData/src/
+         src/modules/ElemshapeDataCurl/src/
+         src/modules/ElemshapeDataConstructor/src/
+         src/modules/ElemshapeDataDivergence/src/
+         src/modules/ElemshapeDataGet/src/
+         src/modules/ElemshapeDataGradient/src/
+         src/modules/ElemshapeDataHminHmax/src/
+         src/modules/ElemshapeDataHRGNParam/src/
+         src/modules/ElemshapeDataHRQIParam/src/
+         src/modules/ElemshapeDataInterpol/src/
+         src/modules/ElemshapeDataIO/src/
+         src/modules/ElemshapeDataLocalDivergence/src/
+         src/modules/ElemshapeDataLocalGradient/src/
+         src/modules/ElemshapeDataProjection/src/
+         src/modules/ElemshapeDataSet/src/
+         src/modules/ElemshapeDataStabilizationParam/src/
+         src/modules/ElemshapeDataUnitNormal/src/
+         src/modules/ElemshapeDataLagrange/src/
+         src/modules/ElemshapeDataHierarchical/src/
+         src/modules/ElemshapeDataOrthogonal/src/
          src/modules/CSRSparsity/src/
          src/modules/MaterialJacobian/src/
          src/modules/VoigtRank2Tensor/src/
