@@ -71,11 +71,11 @@ PUBLIC :: Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/LagrangeElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataLagrange/examples/LagrangeElemShapeData_test_1.F90)
 ! first three blocks: line, quadratic line, quadrangle
-! - [test 2](|base|ElemshapeData/examples/LagrangeElemShapeData_test_2.F90)
+! - [test 2](|base|ElemshapeDataLagrange/examples/LagrangeElemShapeData_test_2.F90)
 ! with `coeff` and `firstCall`
-! - [test 4](|base|ElemshapeData/examples/LagrangeElemShapeData_test_4.F90)
+! - [test 4](|base|ElemshapeDataLagrange/examples/LagrangeElemShapeData_test_4.F90)
 ! oversized and undersized `coeff`
 !
 ! See also: [[obj_LagrangeElemShapeData2]], [[LagrangeFacetElemShapeData]]
@@ -137,7 +137,7 @@ END INTERFACE LagrangeElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/LagrangeElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataLagrange/examples/LagrangeElemShapeData_test_1.F90)
 ! fourth block, from `ReferenceLine`
 !
 ! See also: [[obj_LagrangeElemShapeData1]]
@@ -189,7 +189,7 @@ END INTERFACE LagrangeElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/LagrangeElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataLagrange/examples/LagrangeElemShapeData_test_1.F90)
 ! fourth block, with `Initiate`
 !
 ! See also: [[obj_LagrangeElemShapeData2]]
@@ -259,9 +259,9 @@ END INTERFACE Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/LagrangeFacetElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataLagrange/examples/LagrangeFacetElemShapeData_test_1.F90)
 ! quadrangle and its first face
-! - [test 2](|base|ElemshapeData/examples/LagrangeFacetElemShapeData_test_2.F90)
+! - [test 2](|base|ElemshapeDataLagrange/examples/LagrangeFacetElemShapeData_test_2.F90)
 ! hexahedron and one quadrangle face
 !
 ! See also: [[obj_LagrangeElemShapeData1]]
