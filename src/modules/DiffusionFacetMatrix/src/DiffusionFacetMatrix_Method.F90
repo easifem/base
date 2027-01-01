@@ -21,6 +21,7 @@ USE BaseType, ONLY: ElemshapeData_
 USE BaseType, ONLY: FEVariable_
 USE BaseType, ONLY: FEVariableScalar_
 USE BaseType, ONLY: FEVariableMatrix_
+USE BaseType, ONLY: JumpFEWorkData_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 IMPLICIT NONE
@@ -35,7 +36,7 @@ PUBLIC :: DiffusionFacetMatrix2_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-12
-! summary: Calculate facet matrix for DGFEM for diffusion.
+! summary: Calculate facet matrix for DGFEM for diffusion without any coefficients.
 !
 ! Returns the jump-jump matrix of an internal face.
 ! A master cell and a slave cell share the face.
@@ -56,8 +57,10 @@ PUBLIC :: DiffusionFacetMatrix2_
 ! @endnote
 !
 ! Formula:
+!
+!
 !$$
-!\left\langle \jump{\delta u},\jump{u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!], [\![ u ]\!]\right\rangle {}_{\Gamma_{e}}
 !$$
 !
 ! Examples
@@ -71,13 +74,13 @@ INTERFACE DiffusionFacetMatrix1_
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
-    !! Master test function
+    !!  test function on master cell
     TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
-    !! slave test function
+    !! test function on slave cell
     TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
-    !! master trial function
+    !! trial function on master cell
     TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
-    !! slave trial function
+    !! trial function on slave cell
     TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
     !! facetElemsd is used for extracting ws, js, thickness
     !! It can be geoFacetElemsd if ws, js, thickness are stored in it.
@@ -98,7 +101,7 @@ END INTERFACE DiffusionFacetMatrix1_
 
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-12
-! summary: Calculate facet matrix for DGFEM for diffusion.
+! summary: Facet matrix for DGFEM with $\tau$ on quad points.
 !
 ! Returns the jump-jump matrix of an internal face, weighted by `tau`.
 ! The array `tau` gives one value at each quadrature point of the face.
@@ -109,32 +112,35 @@ END INTERFACE DiffusionFacetMatrix1_
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
+!
 !$$
-!\left\langle \jump{\delta u}, \tau \jump{u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!], \tau [\![ u ]\!]\right\rangle _{\Gamma_{e}}
 !$$
+!
 !
 ! Examples
 !
 ! - [test 2](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_2.F90)
 !
-! See also: [[DiffusionFacetMatrix1_1]], [[DiffusionFacetMatrix1_3]]
+! See also: [[DiffusionFacetMatrix1_1]], [[DiffusionFacetMatrix1_3]],
+! [[DiffusionFacetMatrix1_4]]
 
 INTERFACE DiffusionFacetMatrix1_
   MODULE PURE SUBROUTINE DiffusionFacetMatrix1_2( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, tau, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
-    !! Master test function
+    !! test function on master cell
     TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
-    !! slave test function
+    !! test function on slave cell
     TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
-    !! master trial function
+    !! trial function on master cell
     TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
-    !! slave trial function
+    !! trial function on slave cell
     TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
     !! facet shape data, gives ws, js and thickness of the face
     REAL(DFP), INTENT(IN) :: tau(:)
-    !! scalar variable defined on space quadrature
+    !! scalar variable defined on space quadrature points on facet
     !! Length should be nips
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! facet matrix, at least `nrow` by `ncol`
@@ -171,8 +177,9 @@ END INTERFACE DiffusionFacetMatrix1_
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
+!
 !$$
-!\left\langle \jump{\delta u}, \jump{\tau u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!], [\![ \tau u ]\!]\right\rangle _{\Gamma_{e}}
 !$$
 !
 ! Examples
@@ -213,6 +220,55 @@ INTERFACE DiffusionFacetMatrix1_
 END INTERFACE DiffusionFacetMatrix1_
 
 !----------------------------------------------------------------------------
+!                                              DiffusionFacetMatrix1@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-30
+! summary: Penalty matrix of an internal face from `JumpFEWorkData_`
+!
+! Returns the jump-jump matrix of an internal face, weighted by `tau`.
+! It is the matrix of [[DiffusionFacetMatrix1_2]] for the face in `obj`.
+!
+! The test and trial functions are the same.
+! They are `obj%master%elemsd` and `obj%slave%elemsd`.
+! The face data comes from `obj%master%facetElemsd`.
+! The method does not use `obj%slave%facetElemsd`.
+!
+! Formula:
+!$$
+!\left\langle [\![ \delta u ]\!], \tau [\![ u ]\!]\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 4](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_4.F90)
+!   with face data set by hand
+!
+! See also: [[DiffusionFacetMatrix1_2]], [[DiffusionFacetMatrix2_6]]
+
+INTERFACE DiffusionFacetMatrix1_
+  MODULE PURE SUBROUTINE DiffusionFacetMatrix1_4(obj, tau, ans, nrow, ncol)
+    TYPE(JumpFEWorkData_), INTENT(IN) :: obj
+    !! data of the internal face.
+    !! `elemsd` of `obj%master` and `obj%slave` has the cell shape
+    !! functions at the face points.
+    !! `obj%master%facetElemsd` has `ws`, `js`, `thickness`
+    REAL(DFP), INTENT(IN) :: tau(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(tau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! facet matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+  END SUBROUTINE DiffusionFacetMatrix1_4
+END INTERFACE DiffusionFacetMatrix1_
+
+!----------------------------------------------------------------------------
 !                                              DiffusionFacetMatrix2@Methods
 !----------------------------------------------------------------------------
 
@@ -246,8 +302,10 @@ END INTERFACE DiffusionFacetMatrix1_
 ! @endnote
 !
 ! Formula:
+!
 !$$
-!\left\langle \jump{\delta u},\avg{\nabla u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
 !$$
 !
 ! Examples
@@ -300,7 +358,8 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Formula:
 !$$
-!\left\langle \jump{\delta u},\tau \avg{\nabla u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!],
+! \tau \{\!\{ \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
 !$$
 !
 ! Examples
@@ -358,14 +417,16 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Formula:
 !$$
-!\left\langle \jump{\delta u}, \avg{\tau \nabla u}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
 !$$
 !
 ! Examples
 !
 ! - [test 2](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_2.F90)
 !
-! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_4]]
+! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_4]],
+! [[DiffusionFacetMatrix2_5]]
 
 INTERFACE DiffusionFacetMatrix2_
   MODULE PURE SUBROUTINE DiffusionFacetMatrix2_3( &
@@ -425,8 +486,8 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Formula:
 !$$
-!\left\langle \jump{\delta u}_{i}, \avg{\tau_{ij}
-! \frac{\partial u}{\partial x_{j}}}\right\rangle _{\Gamma_{e}}
+!\left\langle [\![ \delta u ]\!]_{i}, \{\!\{ \tau_{ij}
+! \frac{\partial u}{\partial x_{j}} \}\!\}\right\rangle _{\Gamma_{e}}
 !$$
 !
 ! Examples
@@ -464,6 +525,192 @@ INTERFACE DiffusionFacetMatrix2_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
   END SUBROUTINE DiffusionFacetMatrix2_4
+END INTERFACE DiffusionFacetMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionFacetMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-30
+! summary: Flux matrix of an internal face, tau of each side at the points
+!
+! Returns the jump-average matrix of an internal face with a scalar `tau`
+! on each side.
+! The arrays give one value at each quadrature point of the face.
+! The average is half of `masterTau` times the master gradient plus
+! `slaveTau` times the slave gradient.
+!
+! It is the matrix of [[DiffusionFacetMatrix2_3]] without `FEVariable_`.
+!
+! The layout, the signs and the normal are the same as in
+! [[DiffusionFacetMatrix2_1]].
+! The face weights come from `facetElemsd`.
+!
+! Formula:
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 3](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_3.F90)
+!   with a different `tau` on each side
+!
+! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_3]],
+! [[DiffusionFacetMatrix2_6]], [[DiffusionFacetMatrix2_7]]
+
+INTERFACE DiffusionFacetMatrix2_
+  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_5( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, slaveTau, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: masterTau(:)
+    !! scalar of the master cell at the quadrature points of the face,
+    !! `SIZE(masterTau)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: slaveTau(:)
+    !! scalar of the slave cell at the same points,
+    !! `SIZE(slaveTau)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! facet matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionFacetMatrix2_5
+END INTERFACE DiffusionFacetMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionFacetMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-30
+! summary: Flux matrix of an internal face from `JumpFEWorkData_`
+!
+! Returns the jump-average matrix of an internal face with a scalar `tau`
+! on each side.
+! It is the matrix of [[DiffusionFacetMatrix2_5]] for the face in `obj`.
+!
+! The test and trial functions are the same.
+! They are `obj%master%elemsd` and `obj%slave%elemsd`.
+! The face data comes from `obj%master%facetElemsd`.
+! The method does not use `obj%slave%facetElemsd`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 3](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_3.F90)
+!   with face data set by hand
+!
+! See also: [[DiffusionFacetMatrix2_5]], [[DiffusionFacetMatrix1_4]]
+
+INTERFACE DiffusionFacetMatrix2_
+  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_6( &
+    obj, masterTau, slaveTau, ans, nrow, ncol)
+    TYPE(JumpFEWorkData_), INTENT(IN) :: obj
+    !! data of the internal face.
+    !! `elemsd` of `obj%master` and `obj%slave` has the cell shape
+    !! functions at the face points.
+    !! `obj%master%facetElemsd` has `ws`, `js`, `thickness` and
+    !! the outward normal of the master
+    REAL(DFP), INTENT(IN) :: masterTau(:)
+    !! scalar of the master cell at the quadrature points of the face,
+    !! `SIZE(masterTau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: slaveTau(:)
+    !! scalar of the slave cell at the same points,
+    !! `SIZE(slaveTau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! facet matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+  END SUBROUTINE DiffusionFacetMatrix2_6
+END INTERFACE DiffusionFacetMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionFacetMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2026-12-30
+! summary: Flux matrix of an internal face, constant tau on each side
+!
+! Returns the jump-average matrix of an internal face with a constant
+! scalar `tau` on each side.
+! The average is half of `masterTau` times the master gradient plus
+! `slaveTau` times the slave gradient.
+!
+! It is the matrix of [[DiffusionFacetMatrix2_5]] with the same `tau` at
+! all quadrature points.
+! For one shared `tau`, pass the same value as `masterTau` and `slaveTau`.
+!
+! The layout, the signs and the normal are the same as in
+! [[DiffusionFacetMatrix2_1]].
+! The face weights come from `facetElemsd`.
+!
+! Formula:
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 4](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_4.F90)
+!   with a different constant `tau` on each side
+!
+! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_3]],
+! [[DiffusionFacetMatrix2_5]], [[DiffusionFacetMatrix2_6]]
+
+INTERFACE DiffusionFacetMatrix2_
+  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_7( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, slaveTau, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: masterTau
+    !! constant scalar of the master cell
+    REAL(DFP), INTENT(IN) :: slaveTau
+    !! constant scalar of the slave cell
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! facet matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionFacetMatrix2_7
 END INTERFACE DiffusionFacetMatrix2_
 
 END MODULE DiffusionFacetMatrix_Method
