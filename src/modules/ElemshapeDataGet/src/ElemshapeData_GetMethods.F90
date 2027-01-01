@@ -50,7 +50,7 @@ PUBLIC :: GetSumEffectiveWeight
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) first block
+! - [test 1](|base|ElemshapeDataGet/examples/GetNormal_test_1.F90) first block
 !
 ! See also: [[obj_GetNormal2]], [[obj_GetNormal3]]
 
@@ -80,7 +80,8 @@ END INTERFACE GetNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) second block
+! - [test 1](|base|ElemshapeDataGet/examples/GetNormal_test_1.F90) second
+! block
 !
 ! See also: [[obj_GetNormal1]]
 
@@ -117,7 +118,7 @@ END INTERFACE GetNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetNormal_test_1.F90) third block
+! - [test 1](|base|ElemshapeDataGet/examples/GetNormal_test_1.F90) third block
 !
 ! See also: [[obj_GetNormal1]]
 
@@ -154,7 +155,7 @@ END INTERFACE GetNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
+! - [test 1](|base|ElemshapeDataGet/examples/GetEffectiveWeight__test_1.F90)
 !
 ! See also: [[obj_GetSumEffectiveWeight]]
 
@@ -186,7 +187,7 @@ END INTERFACE GetEffectiveWeight_
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetEffectiveWeight__test_1.F90)
+! - [test 1](|base|ElemshapeDataGet/examples/GetEffectiveWeight__test_1.F90)
 !
 ! See also: [[obj_GetEffectiveWeight_]]
 
