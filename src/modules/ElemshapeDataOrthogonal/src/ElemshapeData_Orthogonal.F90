@@ -64,8 +64,8 @@ PUBLIC :: Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
-! - [test 2](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_2.F90)
+! - [test 1](|base|ElemshapeDataOrthogonal/examples/OrthogonalElemShapeData_test_1.F90)
+! - [test 2](|base|ElemshapeDataOrthogonal/examples/OrthogonalElemShapeData_test_2.F90)
 !   with more coordinates than `xidim`
 !
 ! See also: [[obj_OrthogonalElemShapeData2]], [[obj_OrthogonalElemShapeData3]]
@@ -113,7 +113,7 @@ END INTERFACE OrthogonalElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataOrthogonal/examples/OrthogonalElemShapeData_test_1.F90)
 !
 ! See also: [[obj_OrthogonalElemShapeData1]]
 
@@ -156,7 +156,7 @@ END INTERFACE OrthogonalElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/OrthogonalElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataOrthogonal/examples/OrthogonalElemShapeData_test_1.F90)
 !
 ! See also: [[obj_OrthogonalElemShapeData1]], [[obj_OrthogonalElemShapeData2]]
 

@@ -250,7 +250,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/QuadraturePoint/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/FEVariable/CMakeLists.txt)
 
 # ElemShapeData
-include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeData/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataCurl/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataConstructor/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataDivergence/CMakeLists.txt)
@@ -269,6 +268,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataStabilizationParam/CMakeLists.txt
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataUnitNormal/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataLagrange/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHierarchical/CMakeLists.txt)
+include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataOrthogonal/CMakeLists.txt)
 
 # CellFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)
