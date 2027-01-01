@@ -93,7 +93,7 @@ PUBLIC :: SetdNdXt
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetNormal_test_1.F90) bottom and
+! - [test 1](|base|ElemshapeDataSet/examples/SetNormal_test_1.F90) bottom and
 ! right edges of a rectangle
 !
 
@@ -121,9 +121,9 @@ END INTERFACE SetNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetThickness_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetThickness_test_1.F90)
 ! first block
-! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetThickness_test_2.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_SetThickness2]]
@@ -157,9 +157,9 @@ END INTERFACE SetThickness
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetThickness_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetThickness_test_1.F90)
 ! second block
-! - [test 2](|base|ElemshapeData/examples/SetThickness_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetThickness_test_2.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_SetThickness1]]
@@ -200,10 +200,10 @@ END INTERFACE SetThickness
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetBarycentricCoord_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetBarycentricCoord_test_1.F90)
 ! first block
 !
-! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetBarycentricCoord_test_2.F90)
 !
 ! See also: [[obj_SetBarycentricCoord2]]
 
@@ -240,10 +240,10 @@ END INTERFACE SetBarycentricCoord
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetBarycentricCoord_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetBarycentricCoord_test_1.F90)
 ! second block
 !
-! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetBarycentricCoord_test_2.F90)
 !
 ! See also: [[obj_SetBarycentricCoord1]]
 
@@ -273,7 +273,7 @@ END INTERFACE SetBarycentricCoord
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetJs_test_1.F90) first and
+! - [test 1](|base|ElemshapeDataSet/examples/SetJs_test_1.F90) first and
 ! second blocks, cell and facet
 !
 ! See also: [[obj_SetJs2]]
@@ -306,9 +306,9 @@ END INTERFACE SetJs
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetJs_test_1.F90) third block,
+! - [test 1](|base|ElemshapeDataSet/examples/SetJs_test_1.F90) third block,
 ! surface in 3D
-! - [test 2](|base|ElemshapeData/examples/SetJs_test_2.F90) point facet
+! - [test 2](|base|ElemshapeDataSet/examples/SetJs_test_2.F90) point facet
 !
 ! See also: [[obj_SetJs1]]
 
@@ -340,7 +340,7 @@ END INTERFACE SetJs
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetdNdXt_test_1.F90) first and
+! - [test 1](|base|ElemshapeDataSet/examples/SetdNdXt_test_1.F90) first and
 ! second blocks, cell and facet
 !
 ! See also: [[obj_SetdNdXt2]], [[obj_SetJacobian1]]
@@ -370,7 +370,7 @@ END INTERFACE SetdNdXt
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetdNdXt_test_1.F90) third block
+! - [test 1](|base|ElemshapeDataSet/examples/SetdNdXt_test_1.F90) third block
 !
 ! See also: [[obj_SetdNdXt1]]
 
@@ -411,7 +411,7 @@ END INTERFACE SetdNdXt
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetJacobian_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetJacobian_test_1.F90)
 ! first and second blocks, cell and facet
 !
 ! See also: [[obj_SetJacobian2]]
@@ -441,7 +441,8 @@ END INTERFACE SetJacobian
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetJacobian_test_1.F90) third block
+! - [test 1](|base|ElemshapeDataSet/examples/SetJacobian_test_1.F90) third
+! block
 !
 ! See also: [[obj_SetJacobian1]]
 
@@ -484,9 +485,9 @@ END INTERFACE SetJacobian
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetdNTdt_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetdNTdt_test_1.F90)
 ! fixed mesh
-! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetdNTdXt_test_2.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_SetdNTdXt]]
@@ -521,9 +522,9 @@ END INTERFACE SetdNTdt
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/SetdNTdXt_test_1.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/SetdNTdXt_test_1.F90)
 ! line element in space and time
-! - [test 2](|base|ElemshapeData/examples/SetdNTdXt_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/SetdNTdXt_test_2.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_SetdNTdt]]
@@ -554,8 +555,8 @@ END INTERFACE SetdNTdXt
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Set_test_1.F90) first block
-! - [test 2](|base|ElemshapeData/examples/SetBarycentricCoord_test_2.F90)
+! - [test 1](|base|ElemshapeDataSet/examples/Set_test_1.F90) first block
+! - [test 2](|base|ElemshapeDataSet/examples/SetBarycentricCoord_test_2.F90)
 !
 ! See also: [[obj_Set2]], [[obj_Set4]]
 
@@ -603,8 +604,8 @@ END INTERFACE Set
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Set_test_1.F90) second block
-! - [test 3](|base|ElemshapeData/examples/Set_test_3.F90) end points of a
+! - [test 1](|base|ElemshapeDataSet/examples/Set_test_1.F90) second block
+! - [test 3](|base|ElemshapeDataSet/examples/Set_test_3.F90) end points of a
 ! line
 !
 ! See also: [[obj_Set1]], [[obj_Set3]]
@@ -646,7 +647,7 @@ END INTERFACE Set
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/Set_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/Set_test_2.F90)
 ! master and slave cells
 !
 ! See also: [[obj_Set2]]
@@ -719,7 +720,7 @@ END INTERFACE Set
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/Set_test_2.F90)
+! - [test 2](|base|ElemshapeDataSet/examples/Set_test_2.F90)
 ! second block, space-time
 !
 ! See also: [[obj_Set1]]
