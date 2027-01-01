@@ -95,6 +95,8 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   their `ST*` (space-time) versions: element matrices. `FEMatrix` is their umbrella.
 - `ForceVector`, `STForceVector`: element vectors. `FEVector` is their
   umbrella.
+- `DiffusionNitscheVector`: element vectors of a Dirichlet face (Nitsche
+  method). Not part of `FEVector`; use the module directly.
 - `DOF`, `CSRSparsity`, `CSRMatrix`: degree-of-freedom maps and sparse
   storage.
 - `Lapack`, `BLAS95`: dense linear algebra and eigensolvers.

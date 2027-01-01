@@ -356,6 +356,9 @@ include(${CMAKE_CURRENT_LIST_DIR}/ElasticNitscheMatrix/CMakeLists.txt)
 # DiffusionNitscheMatrix
 include(${CMAKE_CURRENT_LIST_DIR}/DiffusionNitscheMatrix/CMakeLists.txt)
 
+# DiffusionNitscheVector
+include(${CMAKE_CURRENT_LIST_DIR}/DiffusionNitscheVector/CMakeLists.txt)
+
 # CFDFacetMatrix
 include(${CMAKE_CURRENT_LIST_DIR}/CFDFacetMatrix/CMakeLists.txt)
 
