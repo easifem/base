@@ -26,9 +26,7 @@ USE BaseType, ONLY: FEVariableScalar_
 USE BaseType, ONLY: FEVariableVector_
 USE BaseType, ONLY: FEVariableMatrix_
 USE GlobalData, ONLY: DFP, I4B, LGT
-
 IMPLICIT NONE
-
 PRIVATE
 
 PUBLIC :: MassMatrix
@@ -62,7 +60,7 @@ PUBLIC :: ViscousBoundaryMassMatrix
 ! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PURE FUNCTION MassMatrix_1(test, trial, opt) RESULT(ans)
+  MODULE PURE FUNCTION obj_MassMatrix1(test, trial, opt) RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
@@ -71,7 +69,7 @@ INTERFACE MassMatrix
     !! Number of diagonal copies of the matrix, default 1
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Mass matrix, size `nns * opt` by `nns * opt`
-  END FUNCTION MassMatrix_1
+  END FUNCTION obj_MassMatrix1
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -98,10 +96,10 @@ END INTERFACE MassMatrix
 !
 ! - [test 1](|base|MassMatrix/examples/MassMatrix__test_1.F90)
 !
-! See also: [[MassMatrix:MassMatrix_1]]
+! See also: [[MassMatrix:obj_MassMatrix1]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix1_(test, trial, ans, nrow, ncol, opt)
+  MODULE PURE SUBROUTINE obj_MassMatrix_1(test, trial, ans, nrow, ncol, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
     CLASS(ElemshapeData_), INTENT(IN) :: trial
@@ -112,7 +110,7 @@ INTERFACE MassMatrix_
     !! Number of rows and columns written in `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! Number of diagonal copies of the matrix, default 1
-  END SUBROUTINE MassMatrix1_
+  END SUBROUTINE obj_MassMatrix_1
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -142,7 +140,7 @@ END INTERFACE MassMatrix_
 ! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PURE FUNCTION MassMatrix_2(test, trial, rho, rhorank, opt) &
+  MODULE PURE FUNCTION obj_MassMatrix2(test, trial, rho, rhorank, opt) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -156,7 +154,7 @@ INTERFACE MassMatrix
     !! Number of diagonal copies of the matrix, default 1
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Mass matrix, size `nns * opt` by `nns * opt`
-  END FUNCTION MassMatrix_2
+  END FUNCTION obj_MassMatrix2
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -183,10 +181,10 @@ END INTERFACE MassMatrix
 !
 ! - [test 1](|base|MassMatrix/examples/MassMatrix__test_1.F90)
 !
-! See also: [[MassMatrix:MassMatrix_2]]
+! See also: [[MassMatrix:obj_MassMatrix2]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix2_(test, trial, rho, rhorank, &
+  MODULE PURE SUBROUTINE obj_MassMatrix_2(test, trial, rho, rhorank, &
                                       ans, nrow, ncol, opt)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -202,7 +200,7 @@ INTERFACE MassMatrix_
     !! Number of rows and columns written in `ans`
     INTEGER(I4B), OPTIONAL, INTENT(IN) :: opt
     !! Number of diagonal copies of the matrix, default 1
-  END SUBROUTINE MassMatrix2_
+  END SUBROUTINE obj_MassMatrix_2
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -241,7 +239,7 @@ END INTERFACE MassMatrix_
 ! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PURE FUNCTION MassMatrix_3(test, trial, rho, rhorank, opt) &
+  MODULE PURE FUNCTION obj_MassMatrix3(test, trial, rho, rhorank, opt) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -255,7 +253,7 @@ INTERFACE MassMatrix
     !! Layout of the matrix, from 1 to 4
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Mass matrix
-  END FUNCTION MassMatrix_3
+  END FUNCTION obj_MassMatrix3
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -268,7 +266,7 @@ END INTERFACE MassMatrix
 !
 ! Writes the mass matrix into `ans` for a vector `FEVariable_` density.
 ! The argument `opt` selects the layout of the matrix.
-! See [[MassMatrix:MassMatrix_3]] for the four layouts.
+! See [[MassMatrix:obj_MassMatrix3]] for the four layouts.
 !
 ! The routine writes only `ans(1:nrow, 1:ncol)`.
 ! If `opt` is not from 1 to 4, it sets `nrow` and `ncol` to 0.
@@ -280,10 +278,10 @@ END INTERFACE MassMatrix
 !
 ! - [test 5](|base|MassMatrix/examples/MassMatrix__test_5.F90)
 !
-! See also: [[MassMatrix:MassMatrix_3]]
+! See also: [[MassMatrix:obj_MassMatrix3]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix3_(test, trial, rho, rhorank, opt, &
+  MODULE PURE SUBROUTINE obj_MassMatrix_3(test, trial, rho, rhorank, opt, &
                                       nrow, ncol, ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -299,7 +297,7 @@ INTERFACE MassMatrix_
     !! Number of rows and columns written in `ans`
     REAL(DFP), INTENT(INOUT) :: ans(:, :)
     !! Mass matrix, at least `nrow` by `ncol`
-  END SUBROUTINE MassMatrix3_
+  END SUBROUTINE obj_MassMatrix_3
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -327,7 +325,7 @@ END INTERFACE MassMatrix_
 ! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PURE FUNCTION MassMatrix_4(test, trial, rho, rhorank) &
+  MODULE PURE FUNCTION obj_MassMatrix4(test, trial, rho, rhorank) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -339,7 +337,7 @@ INTERFACE MassMatrix
     !! Rank tag: `rho` is a matrix variable
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Mass matrix, size `nns * nr` by `nns * nc`
-  END FUNCTION MassMatrix_4
+  END FUNCTION obj_MassMatrix4
 END INTERFACE MassMatrix
 
 !----------------------------------------------------------------------------
@@ -367,7 +365,7 @@ END INTERFACE MassMatrix
 ! See also: [[MassMatrix]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix4_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_4( &
     test, trial, rho, rhorank, m4, ans, nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
     !! Shape data for the test function
@@ -383,7 +381,7 @@ INTERFACE MassMatrix_
     !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix4_
+  END SUBROUTINE obj_MassMatrix_4
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -422,7 +420,7 @@ END INTERFACE MassMatrix_
 ! See also: [[MassMatrix_]]
 
 INTERFACE MassMatrix
-  MODULE PURE FUNCTION MassMatrix_5(test, trial, lambda, mu, rho, &
+  MODULE PURE FUNCTION obj_MassMatrix5(test, trial, lambda, mu, rho, &
                                     lambdaRank, muRank, rhoRank) &
     RESULT(ans)
     CLASS(ElemshapeData_), INTENT(IN) :: test
@@ -439,11 +437,11 @@ INTERFACE MassMatrix
     !! Rank tags: `lambda`, `mu` and `rho` are scalar variables
     REAL(DFP), ALLOCATABLE :: ans(:, :)
     !! Mass matrix, size `nsd * test%nns` by `nsd * trial%nns`
-  END FUNCTION MassMatrix_5
+  END FUNCTION obj_MassMatrix5
 END INTERFACE MassMatrix
 
 INTERFACE ViscousBoundaryMassMatrix
-  MODULE PROCEDURE MassMatrix_5
+  MODULE PROCEDURE obj_MassMatrix5
 END INTERFACE ViscousBoundaryMassMatrix
 
 !----------------------------------------------------------------------------
@@ -455,7 +453,7 @@ END INTERFACE ViscousBoundaryMassMatrix
 ! summary: Mass matrix of a viscous boundary, without allocation
 !
 ! Writes the mass matrix of a viscous boundary into `ans`.
-! See [[MassMatrix:MassMatrix_5]] for the formula.
+! See [[MassMatrix:obj_MassMatrix5]] for the formula.
 !
 ! The routine writes only `ans(1:nrow, 1:ncol)`.
 ! On return, `nrow` is `nsd * test%nns` and `ncol` is `nsd * trial%nns`.
@@ -468,10 +466,10 @@ END INTERFACE ViscousBoundaryMassMatrix
 !
 ! - [test 6](|base|MassMatrix/examples/MassMatrix__test_6.F90)
 !
-! See also: [[MassMatrix:MassMatrix_5]]
+! See also: [[MassMatrix:obj_MassMatrix5]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix5_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_5( &
     test, trial, lambda, mu, rho, lambdaRank, muRank, rhoRank, ans, &
     nrow, ncol)
     CLASS(ElemshapeData_), INTENT(IN) :: test
@@ -490,7 +488,7 @@ INTERFACE MassMatrix_
     !! Mass matrix, at least `nsd * test%nns` by `nsd * trial%nns`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix5_
+  END SUBROUTINE obj_MassMatrix_5
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -515,10 +513,10 @@ END INTERFACE MassMatrix_
 !
 ! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
 !
-! See also: [[MassMatrix:MassMatrix7_]], [[MassMatrix:MassMatrix10_]]
+! See also: [[MassMatrix:obj_MassMatrix_7]], [[MassMatrix:obj_MassMatrix_10]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix6_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_6( &
     N, M, js, ws, thickness, nips, nns1, nns2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: N(:, :)
     !! Test function values, `N(I, k)` at integration point `k`
@@ -538,7 +536,7 @@ INTERFACE MassMatrix_
     !! Mass matrix, at least `nns1` by `nns2`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix6_
+  END SUBROUTINE obj_MassMatrix_6
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -550,7 +548,7 @@ END INTERFACE MassMatrix_
 ! summary: Mass matrix from shape function arrays, can skip vertices
 !
 ! Writes the mass matrix into `ans` from arrays of shape function values.
-! It works like [[MassMatrix:MassMatrix6_]].
+! It works like [[MassMatrix:obj_MassMatrix_6]].
 !
 ! If `skipVertices` is false, it computes the full matrix.
 ! The result has `nns1` rows and `nns2` columns.
@@ -565,10 +563,10 @@ END INTERFACE MassMatrix_
 !
 ! - [test 2](|base|MassMatrix/examples/MassMatrix__test_2.F90)
 !
-! See also: [[MassMatrix:MassMatrix6_]]
+! See also: [[MassMatrix:obj_MassMatrix_6]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix7_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_7( &
     N, M, js, ws, thickness, nips, nns1, nns2, skipVertices, tVertices, &
     ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: N(:, :)
@@ -594,7 +592,7 @@ INTERFACE MassMatrix_
     !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix7_
+  END SUBROUTINE obj_MassMatrix_7
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -628,10 +626,10 @@ END INTERFACE MassMatrix_
 !
 ! - [test 3](|base|MassMatrix/examples/MassMatrix__test_3.F90)
 !
-! See also: [[MassMatrix:MassMatrix9_]]
+! See also: [[MassMatrix:obj_MassMatrix_9]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix8_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_8( &
     spaceN, spaceM, timeN, timeM, js, ws, jt, wt, spaceThickness, &
     timeThickness, nips, nns1, nns2, nipt, nnt1, nnt2, ans, nrow, ncol)
     REAL(DFP), INTENT(IN) :: spaceN(:, :), spaceM(:, :)
@@ -657,7 +655,7 @@ INTERFACE MassMatrix_
     !! Mass matrix, at least `nnt1 * nns1` by `nnt2 * nns2`
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix8_
+  END SUBROUTINE obj_MassMatrix_8
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -669,7 +667,7 @@ END INTERFACE MassMatrix_
 ! summary: Space-time mass matrix, can skip vertices
 !
 ! Writes the space-time mass matrix into `ans`, without allocation.
-! It works like [[MassMatrix:MassMatrix8_]].
+! It works like [[MassMatrix:obj_MassMatrix_8]].
 !
 ! If `skipVertices` is false, it computes the full matrix.
 !
@@ -683,10 +681,10 @@ END INTERFACE MassMatrix_
 !
 ! - [test 3](|base|MassMatrix/examples/MassMatrix__test_3.F90)
 !
-! See also: [[MassMatrix:MassMatrix8_]]
+! See also: [[MassMatrix:obj_MassMatrix_8]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix9_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_9( &
     spaceN, spaceM, timeN, timeM, js, ws, jt, wt, spaceThickness, &
     timeThickness, nips, nns1, nns2, nipt, nnt1, nnt2, &
     skipVertices, tSpaceVertices, tTimeVertices, ans, nrow, ncol)
@@ -718,7 +716,7 @@ INTERFACE MassMatrix_
     !! Mass matrix
     INTEGER(I4B), INTENT(OUT) :: nrow, ncol
     !! Number of rows and columns written in `ans`
-  END SUBROUTINE MassMatrix9_
+  END SUBROUTINE obj_MassMatrix_9
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------
@@ -731,9 +729,9 @@ END INTERFACE MassMatrix_
 !
 ! Updates the mass matrix in `ans` from arrays of shape function values.
 ! The new value is `ansCoeff * ans + scale * M`.
-! Here `M` is the mass matrix of [[MassMatrix:MassMatrix6_]].
+! Here `M` is the mass matrix of [[MassMatrix:obj_MassMatrix_6]].
 !
-! Unlike `MassMatrix6_`, this routine does not zero `ans` first.
+! Unlike `obj_MassMatrix_6`, this routine does not zero `ans` first.
 ! The block `ans(1:nns1, 1:nns2)` must hold valid values on entry.
 !
 ! On return, `nrow` is `nns1` and `ncol` is `nns2`.
@@ -747,10 +745,10 @@ END INTERFACE MassMatrix_
 ! - [test 4](|base|MassMatrix/examples/MassMatrix__test_4.F90)
 !   with `ansCoeff` 0.5 and 0
 !
-! See also: [[MassMatrix:MassMatrix6_]]
+! See also: [[MassMatrix:obj_MassMatrix_6]]
 
 INTERFACE MassMatrix_
-  MODULE PURE SUBROUTINE MassMatrix10_( &
+  MODULE PURE SUBROUTINE obj_MassMatrix_10( &
     N, M, js, ws, thickness, nips, nns1, nns2, ans, nrow, ncol, &
     ansCoeff, scale)
     REAL(DFP), INTENT(IN) :: N(:, :)
@@ -774,7 +772,7 @@ INTERFACE MassMatrix_
     REAL(DFP), INTENT(IN) :: ansCoeff, scale
     !! `ansCoeff` multiplies the old values of `ans`.
     !! `scale` multiplies the new contribution
-  END SUBROUTINE MassMatrix10_
+  END SUBROUTINE obj_MassMatrix_10
 END INTERFACE MassMatrix_
 
 !----------------------------------------------------------------------------

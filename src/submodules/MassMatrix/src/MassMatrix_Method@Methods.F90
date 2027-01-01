@@ -28,15 +28,15 @@ USE ProductUtility, ONLY: OuterProd_
 USE ReallocateUtility, ONLY: Reallocate
 USE RealMatrix_Method, ONLY: MakeDiagonalCopies
 USE RealMatrix_Method, ONLY: MakeDiagonalCopies_
-
 IMPLICIT NONE
+
 CONTAINS
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix_1
+MODULE PROCEDURE obj_MassMatrix1
 INTEGER(I4B) :: nrow, ncol, opt0
 
 opt0 = Input(option=opt, default=math%one_i)
@@ -45,13 +45,13 @@ ncol = trial%nns * opt0
 CALL Reallocate(ans, nrow, ncol)
 CALL MassMatrix_(test=test, trial=trial, ans=ans, nrow=nrow, ncol=ncol, &
                  opt=opt0)
-END PROCEDURE MassMatrix_1
+END PROCEDURE obj_MassMatrix1
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix1_
+MODULE PROCEDURE obj_MassMatrix_1
 REAL(DFP) :: realval
 INTEGER(I4B) :: ii, jj, ips, opt0
 LOGICAL(LGT) :: isok
@@ -59,7 +59,7 @@ LOGICAL(LGT) :: isok
 nrow = test%nns
 ncol = trial%nns
 opt0 = Input(default=math%one_i, option=opt)
-ans(1:nrow * opt0, 1:ncol * opt0) = 0.0
+ans(1:nrow * opt0, 1:ncol * opt0) = math%zero
 
 DO ips = 1, trial%nips
   realval = trial%js(ips) * trial%ws(ips) * trial%thickness(ips)
@@ -75,13 +75,13 @@ IF (isok) THEN
   nrow = opt0 * nrow
   ncol = opt0 * ncol
 END IF
-END PROCEDURE MassMatrix1_
+END PROCEDURE obj_MassMatrix_1
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix_2
+MODULE PROCEDURE obj_MassMatrix2
 INTEGER(I4B) :: nrow, ncol, opt0
 
 opt0 = Input(option=opt, default=math%one_i)
@@ -90,13 +90,13 @@ ncol = trial%nns * opt0
 CALL Reallocate(ans, nrow, ncol)
 CALL MassMatrix_(test=test, trial=trial, ans=ans, nrow=nrow, ncol=ncol, &
                  opt=opt0, rho=rho, rhorank=rhorank)
-END PROCEDURE MassMatrix_2
+END PROCEDURE obj_MassMatrix2
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix2_
+MODULE PROCEDURE obj_MassMatrix_2
 INTEGER(I4B) :: ips, i1, i2, opt0
 REAL(DFP) :: realval, rhobar, T(0)
 LOGICAL(LGT) :: isok
@@ -109,7 +109,7 @@ ans(1:nrow * opt0, 1:ncol * opt0) = math%zero
 DO ips = 1, test%nips
 
   CALL FEVariableGetInterpolation_( &
-    obj=rho, rank=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
+    obj=rho, RANK=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=rhobar)
 
@@ -126,13 +126,13 @@ IF (isok) THEN
   nrow = opt0 * nrow
   ncol = opt0 * ncol
 END IF
-END PROCEDURE MassMatrix2_
+END PROCEDURE obj_MassMatrix_2
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix_3
+MODULE PROCEDURE obj_MassMatrix3
 INTEGER(I4B) :: nrow, ncol, tcomp, trow, tcol
 
 tcomp = FEVariableSize(obj=rho, dim=1)
@@ -140,13 +140,13 @@ CALL MassMatrix3BlockSize(opt=opt, tcomp=tcomp, trow=trow, tcol=tcol)
 CALL Reallocate(ans, test%nns * trow, trial%nns * tcol)
 CALL MassMatrix_(test=test, trial=trial, rho=rho, rhorank=rhorank, &
                  opt=opt, ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE MassMatrix_3
+END PROCEDURE obj_MassMatrix3
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix3_
+MODULE PROCEDURE obj_MassMatrix_3
 INTEGER(I4B) :: ips, ii, jj, i1, i2, r1, c1, tcomp, trow, tcol, nns1, nns2
 REAL(DFP) :: realval, coeff, T(0), vbar(rho%s(1))
 LOGICAL(LGT) :: isok
@@ -166,7 +166,7 @@ IF (.NOT. isok) RETURN
 DO ips = 1, test%nips
 
   CALL FEVariableGetInterpolation_( &
-    obj=rho, rank=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
+    obj=rho, RANK=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=vbar, tsize=i1)
 
@@ -198,13 +198,13 @@ DO ips = 1, test%nips
     END DO
   END DO
 END DO
-END PROCEDURE MassMatrix3_
+END PROCEDURE obj_MassMatrix_3
 
 !----------------------------------------------------------------------------
 !                                                      MassMatrix3BlockSize
 !----------------------------------------------------------------------------
 
-! Number of block rows and columns for each opt of MassMatrix3_.
+! Number of block rows and columns for each opt of obj_MassMatrix_3.
 ! Both are zero if opt is not valid.
 PURE SUBROUTINE MassMatrix3BlockSize(opt, tcomp, trow, tcol)
   INTEGER(I4B), INTENT(IN) :: opt
@@ -236,7 +236,7 @@ END SUBROUTINE MassMatrix3BlockSize
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix_4
+MODULE PROCEDURE obj_MassMatrix4
 INTEGER(I4B) :: rhobar_i, rhobar_j, nns1, nns2
 REAL(DFP), ALLOCATABLE :: m4(:, :, :, :)
 
@@ -253,13 +253,13 @@ CALL MassMatrix_(test=test, trial=trial, rho=rho, rhorank=rhorank, &
 ! nns1 and nns2 are dummary values here as we dont use them
 
 DEALLOCATE (m4)
-END PROCEDURE MassMatrix_4
+END PROCEDURE obj_MassMatrix4
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix4_
+MODULE PROCEDURE obj_MassMatrix_4
 INTEGER(I4B) :: ips, rhobar_i, rhobar_j, nns1, nns2
 INTEGER(I4B) :: i1, i2, i3, i4
 REAL(DFP) :: realval, T(0), &
@@ -280,7 +280,7 @@ m4(1:nns1, 1:nns2, 1:rhobar_i, 1:rhobar_j) = math%zero
 DO ips = 1, test%nips
 
   CALL FEVariableGetInterpolation_( &
-    obj=rho, rank=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
+    obj=rho, RANK=rhorank, N=test%N, nns=test%nns, spaceIndx=ips, &
     timeIndx=math%one_i, T=T, nnt=math%zero_i, scale=math%one, &
     addContribution=math%no, ans=rhobar, nrow=i1, ncol=i2)
 
@@ -294,13 +294,13 @@ END DO
 
 CALL Convert_(from=m4(1:nns1, 1:nns2, 1:rhobar_i, 1:rhobar_j), &
               to=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE MassMatrix4_
+END PROCEDURE obj_MassMatrix_4
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix_5
+MODULE PROCEDURE obj_MassMatrix5
 INTEGER(I4B) :: nrow, ncol
 
 nrow = test%nns * trial%nsd
@@ -309,13 +309,13 @@ CALL Reallocate(ans, nrow, ncol)
 CALL MassMatrix_(test=test, trial=trial, lambda=lambda, mu=mu, rho=rho, &
                  lambdaRank=lambdaRank, muRank=muRank, rhoRank=rhoRank, &
                  ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE MassMatrix_5
+END PROCEDURE obj_MassMatrix5
 
 !----------------------------------------------------------------------------
 !                                                                MassMatrix_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix5_
+MODULE PROCEDURE obj_MassMatrix_5
 INTEGER(I4B) :: ips, ii, jj, i1, i2, r1, c1, nsd, nns1, nns2
 REAL(DFP) :: realval, lambdaBar, muBar, rhoBar, acoeff, bcoeff, coeff
 
@@ -366,13 +366,13 @@ DO ips = 1, trial%nips
     END DO
   END DO
 END DO
-END PROCEDURE MassMatrix5_
+END PROCEDURE obj_MassMatrix_5
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix6_
+MODULE PROCEDURE obj_MassMatrix_6
 REAL(DFP) :: realval
 INTEGER(I4B) :: ii, jj, ips
 
@@ -387,13 +387,13 @@ DO ips = 1, nips
     a=N(1:nrow, ips), b=M(1:ncol, ips), nrow=ii, ncol=jj, &
     ans=ans, scale=realval, anscoeff=math%one)
 END DO
-END PROCEDURE MassMatrix6_
+END PROCEDURE obj_MassMatrix_6
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix7_
+MODULE PROCEDURE obj_MassMatrix_7
 LOGICAL(LGT) :: isok
 INTEGER(I4B) :: a, b, c, d, mynns1, mynns2
 
@@ -421,13 +421,13 @@ mynns2 = nns2 - tVertices
 CALL MassMatrix_( &
   N=N(a:b, :), M=M(c:d, :), js=js, ws=ws, thickness=thickness, &
   nips=nips, nns1=mynns1, nns2=mynns2, ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE MassMatrix7_
+END PROCEDURE obj_MassMatrix_7
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix8_
+MODULE PROCEDURE obj_MassMatrix_8
 INTEGER(I4B) :: ips, ipt
 REAL(DFP) :: realval
 
@@ -447,13 +447,13 @@ DO ipt = 1, nipt
 
   END DO
 END DO
-END PROCEDURE MassMatrix8_
+END PROCEDURE obj_MassMatrix_8
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix9_
+MODULE PROCEDURE obj_MassMatrix_9
 LOGICAL(LGT) :: donothing
 INTEGER(I4B) :: a, b, c, d, e, f, g, h, mynns1, mynns2, mynnt1, mynnt2
 
@@ -498,13 +498,13 @@ CALL MassMatrix_( &
   nns1=mynns1, nns2=mynns2, nipt=nipt, nnt1=mynnt1, nnt2=mynnt2, ans=ans, &
   nrow=nrow, ncol=ncol)
 
-END PROCEDURE MassMatrix9_
+END PROCEDURE obj_MassMatrix_9
 
 !----------------------------------------------------------------------------
 !
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE MassMatrix10_
+MODULE PROCEDURE obj_MassMatrix_10
 REAL(DFP) :: realval
 INTEGER(I4B) :: ii, jj, ips
 
@@ -519,7 +519,7 @@ DO ips = 1, nips
     a=N(1:nrow, ips), b=M(1:ncol, ips), nrow=ii, ncol=jj, &
     ans=ans, scale=realval, anscoeff=math%one)
 END DO
-END PROCEDURE MassMatrix10_
+END PROCEDURE obj_MassMatrix_10
 
 !----------------------------------------------------------------------------
 !
