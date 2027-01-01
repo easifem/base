@@ -68,13 +68,13 @@ PUBLIC :: GetHRGNParam
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetHRGNParam_test_1.F90)
+! - [test 1](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_1.F90)
 !   with an [[ElemshapeData_]]
-! - [test 2](|base|ElemshapeData/examples/GetHRGNParam_test_2.F90)
+! - [test 2](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_2.F90)
 !   with an [[STElemshapeData_]]
-! - [test 3](|base|ElemshapeData/examples/GetHRGNParam_test_3.F90)
+! - [test 3](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_3.F90)
 !   with a matrix `val`
-! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
+! - [test 5](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_5.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetHRGNParam2]], [[obj_GetHRGNParam3]]
@@ -112,7 +112,7 @@ END INTERFACE GetHRGNParam
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetHRGNParam_test_1.F90)
+! - [test 1](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_1.F90)
 !   fourth block
 !
 ! See also: [[obj_GetHRGNParam1]]
@@ -157,11 +157,11 @@ END INTERFACE GetHRGNParam
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetHRGNParam_test_2.F90)
+! - [test 2](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_2.F90)
 !   second block
-! - [test 4](|base|ElemshapeData/examples/GetHRGNParam_test_4.F90)
+! - [test 4](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_4.F90)
 !   empty `obj`
-! - [test 5](|base|ElemshapeData/examples/GetHRGNParam_test_5.F90),
+! - [test 5](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_5.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetHRGNParam1]], [[obj_GetHRGNParam4]]
@@ -199,7 +199,7 @@ END INTERFACE GetHRGNParam
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetHRGNParam_test_2.F90)
+! - [test 2](|base|ElemshapeDataHRGNParam/examples/GetHRGNParam_test_2.F90)
 !   third block
 !
 ! See also: [[obj_GetHRGNParam3]]
