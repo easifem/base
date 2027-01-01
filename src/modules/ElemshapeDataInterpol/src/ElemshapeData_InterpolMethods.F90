@@ -82,15 +82,15 @@ PUBLIC :: Interpolation
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetInterpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_1.F90)
 ! first block, scalar
-! - [test 1](|base|ElemshapeData/examples/GetInterpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_1.F90)
 ! second block, vector
-! - [test 9](|base|ElemshapeData/examples/GetInterpolation_test_9.F90)
+! - [test 9](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_9.F90)
 ! constant and quadrature `val`
-! - [test 10](|base|ElemshapeData/examples/GetInterpolation_test_10.F90)
+! - [test 10](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_10.F90)
 ! second block, space-time `val`
-! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
+! - [test 20](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_20.F90)
 ! second block, space-time `val` and shape data
 !
 ! See also: [[obj_GetInterpolation_1]], [[obj_Interpolation1]]
@@ -126,9 +126,9 @@ END INTERFACE GetInterpolation
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/GetInterpolation_test_5.F90)
+! - [test 5](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_5.F90)
 ! first block
-! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
+! - [test 20](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_20.F90)
 ! first block, space-time `val` and shape data
 !
 ! See also: [[obj_GetInterpolation1]], [[obj_GetInterpolation_2]]
@@ -161,9 +161,9 @@ END INTERFACE GetInterpolation_
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetInterpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_1.F90)
 ! first block, with `scale = 0.5`
-! - [test 10](|base|ElemshapeData/examples/GetInterpolation_test_10.F90)
+! - [test 10](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_10.F90)
 ! first block, space-time shape data
 !
 ! See also: [[obj_GetInterpolation_1]]
@@ -213,9 +213,9 @@ END INTERFACE GetInterpolation_
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetInterpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_1.F90)
 ! third block
-! - [test 9](|base|ElemshapeData/examples/GetInterpolation_test_9.F90)
+! - [test 9](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_9.F90)
 ! fourth block, space `val`
 !
 ! See also: [[obj_GetInterpolation_3]]
@@ -249,7 +249,7 @@ END INTERFACE GetInterpolation
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/GetInterpolation_test_5.F90)
+! - [test 5](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_5.F90)
 ! second block
 !
 ! See also: [[obj_GetInterpolation2]], [[obj_GetInterpolation_4]]
@@ -280,7 +280,7 @@ END INTERFACE GetInterpolation_
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/GetInterpolation_test_5.F90)
+! - [test 5](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_5.F90)
 ! third block
 !
 ! See also: [[obj_GetInterpolation_3]]
@@ -315,11 +315,11 @@ END INTERFACE GetInterpolation_
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetInterpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_1.F90)
 ! first block
-! - [test 9](|base|ElemshapeData/examples/GetInterpolation_test_9.F90)
+! - [test 9](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_9.F90)
 ! second block, constant vector
-! - [test 20](|base|ElemshapeData/examples/GetInterpolation_test_20.F90)
+! - [test 20](|base|ElemshapeDataInterpol/examples/GetInterpolation_test_20.F90)
 ! third block, space-time `val` and shape data
 !
 ! See also: [[obj_GetInterpolation1]]
@@ -350,7 +350,7 @@ END INTERFACE Interpolation
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Interpolation_test_1.F90)
+! - [test 1](|base|ElemshapeDataInterpol/examples/Interpolation_test_1.F90)
 !
 ! See also: [[obj_GetInterpolation2]], [[obj_Interpolation1]]
 

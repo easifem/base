@@ -259,6 +259,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataGradient/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHminHmax/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHRGNParam/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHRQIParam/CMakeLists.txt)
+include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataInterpol/CMakeLists.txt)
 
 # CellFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)
