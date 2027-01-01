@@ -18,4 +18,4 @@
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
-  PRIVATE ${src_path}/ElemshapeData_HRQIParamMethods.F90)
+  PRIVATE ${src_path}/ElemshapeDataHRQIParam_Method.F90)
