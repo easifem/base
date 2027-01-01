@@ -73,8 +73,8 @@ PUBLIC :: GetCurl
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Curl_test_1.F90) in 2D
-! - [test 2](|base|ElemshapeData/examples/Curl_test_2.F90) in 3D
+! - [test 1](|base|ElemshapeDataCurl/examples/Curl_test_1.F90) in 2D
+! - [test 2](|base|ElemshapeDataCurl/examples/Curl_test_2.F90) in 3D
 !
 ! See also: [[obj_Curl1]], [[obj_GetCurl2]]
 
@@ -121,7 +121,7 @@ END INTERFACE GetCurl
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Curl_test_1.F90) in 2D,
+! - [test 1](|base|ElemshapeDataCurl/examples/Curl_test_1.F90) in 2D,
 ! space-time blocks
 !
 ! See also: [[obj_Curl2]], [[obj_GetCurl1]]
@@ -151,8 +151,8 @@ END INTERFACE GetCurl
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Curl_test_1.F90) in 2D
-! - [test 2](|base|ElemshapeData/examples/Curl_test_2.F90) in 3D
+! - [test 1](|base|ElemshapeDataCurl/examples/Curl_test_1.F90) in 2D
+! - [test 2](|base|ElemshapeDataCurl/examples/Curl_test_2.F90) in 3D
 !
 ! See also: [[obj_GetCurl1]]
 
@@ -181,7 +181,7 @@ END INTERFACE Curl
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Curl_test_1.F90) in 2D,
+! - [test 1](|base|ElemshapeDataCurl/examples/Curl_test_1.F90) in 2D,
 ! space-time blocks
 !
 ! See also: [[obj_GetCurl2]]

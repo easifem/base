@@ -20,7 +20,6 @@ target_sources(
   ${PROJECT_NAME}
   PRIVATE ${src_path}/ElemshapeData_Method.F90
           ${src_path}/ElemshapeData_ConstructorMethods.F90
-          ${src_path}/ElemshapeData_CurlMethods.F90
           ${src_path}/ElemshapeData_DivergenceMethods.F90
           ${src_path}/ElemshapeData_GradientMethods.F90
           ${src_path}/ElemshapeData_GetMethods.F90
