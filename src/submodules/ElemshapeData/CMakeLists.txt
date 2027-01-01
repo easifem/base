@@ -18,8 +18,7 @@
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
-  PRIVATE ${src_path}/ElemshapeData_ConstructorMethods@Methods.F90
-          ${src_path}/ElemshapeData_DivergenceMethods@Methods.F90
+  PRIVATE ${src_path}/ElemshapeData_DivergenceMethods@Methods.F90
           ${src_path}/ElemshapeData_GetMethods@Methods.F90
           ${src_path}/ElemshapeData_GradientMethods@Methods.F90
           ${src_path}/ElemshapeData_HminHmaxMethods@Methods.F90

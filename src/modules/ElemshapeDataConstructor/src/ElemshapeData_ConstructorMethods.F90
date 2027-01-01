@@ -64,7 +64,7 @@ PUBLIC :: ASSIGNMENT(=)
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/ALLOCATE_test_1.F90)
+! - [test 1](|base|ElemshapeDataConstructor/examples/ALLOCATE_test_1.F90)
 ! for `ElemShapeData_`, `STElemShapeData_` and `DEALLOCATE`
 !
 ! See also: [[obj_Deallocate]]
@@ -120,7 +120,7 @@ END INTERFACE Initiate
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/Initiate_test_5.F90)
+! - [test 5](|base|ElemshapeDataConstructor/examples/Initiate_test_5.F90)
 !
 ! See also: [[obj_LagrangeElemShapeData2]], [[obj_LagrangeElemShapeData3]],
 ! [[obj_HierarchicalElemShapeData3]]
@@ -172,16 +172,16 @@ END INTERFACE Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Initiate_test_1.F90) copies with
-! `Initiate` and with `=`
-! - [test 2](|base|ElemshapeData/examples/Initiate_test_2.F90) copies a
-! `STElemShapeData_`
-! - [test 3](|base|ElemshapeData/examples/Initiate_test_3.F90) copies a
-! `STElemShapeData_` without `dNTdt` and `dNTdXt`
-! - [test 4](|base|ElemshapeData/examples/Initiate_test_4.F90) copies
-! `NLaplacian`
-! - [test 6](|base|ElemshapeData/examples/Initiate_test_6.F90) copies an
-! `ElemShapeData_` into a `STElemShapeData_`
+! - [test 1](|base|ElemshapeDataConstructor/examples/Initiate_test_1.F90)
+! copies with `Initiate` and with `=`
+! - [test 2](|base|ElemshapeDataConstructor/examples/Initiate_test_2.F90)
+! copies a `STElemShapeData_`
+! - [test 3](|base|ElemshapeDataConstructor/examples/Initiate_test_3.F90)
+! copies a `STElemShapeData_` without `dNTdt` and `dNTdXt`
+! - [test 4](|base|ElemshapeDataConstructor/examples/Initiate_test_4.F90)
+! copies `NLaplacian`
+! - [test 6](|base|ElemshapeDataConstructor/examples/Initiate_test_6.F90)
+! copies an `ElemShapeData_` into a `STElemShapeData_`
 !
 ! See also: [[obj_Allocate]]
 
@@ -223,8 +223,8 @@ END INTERFACE
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/Initiate_test_1.F90) second block,
-! from a `Line2` time element
+! - [test 1](|base|ElemshapeDataConstructor/examples/Initiate_test_1.F90)
+! second block, from a `Line2` time element
 
 INTERFACE Initiate
   MODULE PURE SUBROUTINE obj_Initiate3(obj, elemsd)
@@ -252,7 +252,8 @@ END INTERFACE Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/ALLOCATE_test_1.F90) third block
+! - [test 1](|base|ElemshapeDataConstructor/examples/ALLOCATE_test_1.F90)
+! third block
 !
 ! See also: [[obj_Allocate]]
 
