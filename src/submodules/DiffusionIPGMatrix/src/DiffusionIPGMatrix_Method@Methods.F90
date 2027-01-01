@@ -30,52 +30,10 @@ CONTAINS
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionIPGMatrix1_1
-INTEGER(I4B) :: i1, i2, j1, j2
-
-nrow = masterTest%nns + slaveTest%nns
-ncol = masterTrial%nns + slaveTrial%nns
-
-ans(1:nrow, 1:ncol) = math%zero
-
-i1 = 0
-j1 = 0
-
-! masterTest-masterTrial
-CALL MassMatrix_(N=masterTest%N, M=masterTrial%N, js=facetElemsd%js, &
-                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
-                 nips=facetElemsd%nips, nns1=masterTest%nns, &
-                 nns2=masterTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
-                 nrow=i2, ncol=j2)
-
-j1 = j1 + j2
-
-! masterTest-slaveTrial
-CALL MassMatrix_(N=masterTest%N, M=slaveTrial%N, js=facetElemsd%js, &
-                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
-                 nips=facetElemsd%nips, nns1=masterTest%nns, &
-                 nns2=slaveTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
-                 nrow=i2, ncol=j2, ansCoeff=math%zero, &
-                 scale=math%minus_one)
-
-i1 = i1 + i2
-j1 = 0
-
-! slaveTest-masterTrial
-CALL MassMatrix_(N=slaveTest%N, M=masterTrial%N, js=facetElemsd%js, &
-                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
-                 nips=facetElemsd%nips, nns1=slaveTest%nns, &
-                 nns2=masterTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
-                 nrow=i2, ncol=j2, ansCoeff=math%zero, &
-                 scale=math%minus_one)
-
-j1 = j1 + j2
-! slaveTest-slaveTrial
-CALL MassMatrix_(N=slaveTest%N, M=slaveTrial%N, js=facetElemsd%js, &
-                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
-                 nips=facetElemsd%nips, nns1=slaveTest%nns, &
-                 nns2=slaveTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
-                 nrow=i2, ncol=j2)
-
+CALL DiffusionIPGMatrix1_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, ans=ans, nrow=nrow, &
+  ncol=ncol, ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionIPGMatrix1_1
 
 !----------------------------------------------------------------------------
@@ -83,22 +41,11 @@ END PROCEDURE DiffusionIPGMatrix1_1
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionIPGMatrix1_2
-INTEGER(I4B) :: ips
-REAL(DFP) :: realval
-
-nrow = masterTest%nns + slaveTest%nns
-ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
-
-DO ips = 1, facetElemsd%nips
-  realval = facetElemsd%js(ips) * facetElemsd%ws(ips) &
-    *facetElemsd%thickness(ips) * tau(ips)
-
-  CALL JumpJumpAtPoint( &
-    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
-    slaveTrial=slaveTrial, ips=ips, masterScale=realval, &
-    slaveScale=realval, ans=ans)
-END DO
+CALL DiffusionIPGMatrix1_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, tau=tau, ans=ans, &
+  nrow=nrow, ncol=ncol, ansCoeff=math%zero, scale=math%one, &
+  addContribution=math%no)
 END PROCEDURE DiffusionIPGMatrix1_2
 
 !----------------------------------------------------------------------------
@@ -106,33 +53,12 @@ END PROCEDURE DiffusionIPGMatrix1_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionIPGMatrix1_3
-INTEGER(I4B) :: ips
-REAL(DFP) :: realval, masterTaubar, slaveTaubar, T(0)
-
-nrow = masterTest%nns + slaveTest%nns
-ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
-
-DO ips = 1, facetElemsd%nips
-  CALL FEVariableGetInterpolation_( &
-    obj=masterTau, RANK=masterTauRank, N=masterTest%N, &
-    nns=masterTest%nns, spaceIndx=ips, timeIndx=math%one_i, T=T, &
-    nnt=math%zero_i, scale=math%one, addContribution=math%no, &
-    ans=masterTaubar)
-
-  CALL FEVariableGetInterpolation_( &
-    obj=slaveTau, RANK=slaveTauRank, N=slaveTest%N, nns=slaveTest%nns, &
-    spaceIndx=ips, timeIndx=math%one_i, T=T, nnt=math%zero_i, &
-    scale=math%one, addContribution=math%no, ans=slaveTaubar)
-
-  realval = facetElemsd%js(ips) * facetElemsd%ws(ips) &
-    *facetElemsd%thickness(ips)
-
-  CALL JumpJumpAtPoint( &
-    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
-    slaveTrial=slaveTrial, ips=ips, masterScale=realval * masterTaubar, &
-    slaveScale=realval * slaveTaubar, ans=ans)
-END DO
+CALL DiffusionIPGMatrix1_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, masterTau=masterTau, &
+  masterTauRank=masterTauRank, slaveTau=slaveTau, &
+  slaveTauRank=slaveTauRank, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionIPGMatrix1_3
 
 !----------------------------------------------------------------------------
@@ -144,24 +70,251 @@ CALL DiffusionIPGMatrix1_( &
   masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
   masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
   facetElemsd=obj%master%facetElemsd, tau=tau, &
-  ans=ans, nrow=nrow, ncol=ncol)
+  ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionIPGMatrix1_4
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix1
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix1_5
+INTEGER(I4B) :: i1, i2, j1, j2
+
+nrow = masterTest%nns + slaveTest%nns
+ncol = masterTrial%nns + slaveTrial%nns
+
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
+
+i1 = 0
+j1 = 0
+
+! masterTest-masterTrial
+CALL MassMatrix_(N=masterTest%N, M=masterTrial%N, js=facetElemsd%js, &
+                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
+                 nips=facetElemsd%nips, nns1=masterTest%nns, &
+                 nns2=masterTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
+                 nrow=i2, ncol=j2, ansCoeff=math%one, &
+                 scale=scale)
+
+j1 = j1 + j2
+
+! masterTest-slaveTrial
+CALL MassMatrix_(N=masterTest%N, M=slaveTrial%N, js=facetElemsd%js, &
+                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
+                 nips=facetElemsd%nips, nns1=masterTest%nns, &
+                 nns2=slaveTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
+                 nrow=i2, ncol=j2, ansCoeff=math%one, &
+                 scale=-scale)
+
+i1 = i1 + i2
+j1 = 0
+
+! slaveTest-masterTrial
+CALL MassMatrix_(N=slaveTest%N, M=masterTrial%N, js=facetElemsd%js, &
+                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
+                 nips=facetElemsd%nips, nns1=slaveTest%nns, &
+                 nns2=masterTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
+                 nrow=i2, ncol=j2, ansCoeff=math%one, &
+                 scale=-scale)
+
+j1 = j1 + j2
+! slaveTest-slaveTrial
+CALL MassMatrix_(N=slaveTest%N, M=slaveTrial%N, js=facetElemsd%js, &
+                 ws=facetElemsd%ws, thickness=facetElemsd%thickness, &
+                 nips=facetElemsd%nips, nns1=slaveTest%nns, &
+                 nns2=slaveTrial%nns, ans=ans(i1 + 1:, j1 + 1:), &
+                 nrow=i2, ncol=j2, ansCoeff=math%one, &
+                 scale=scale)
+END PROCEDURE DiffusionIPGMatrix1_5
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix1
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix1_6
+INTEGER(I4B) :: ips
+REAL(DFP) :: realval
+
+nrow = masterTest%nns + slaveTest%nns
+ncol = masterTrial%nns + slaveTrial%nns
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
+
+DO ips = 1, facetElemsd%nips
+  realval = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+    *facetElemsd%thickness(ips) * tau(ips)
+
+  CALL JumpJumpAtPoint( &
+    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+    slaveTrial=slaveTrial, ips=ips, masterScale=realval, &
+    slaveScale=realval, ans=ans)
+END DO
+END PROCEDURE DiffusionIPGMatrix1_6
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix1
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix1_7
+INTEGER(I4B) :: ips
+REAL(DFP) :: realval, masterTaubar, slaveTaubar, T(0)
+
+nrow = masterTest%nns + slaveTest%nns
+ncol = masterTrial%nns + slaveTrial%nns
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
+
+DO ips = 1, facetElemsd%nips
+  CALL FEVariableGetInterpolation_( &
+    obj=masterTau, RANK=masterTauRank, N=masterTest%N, &
+    nns=masterTest%nns, spaceIndx=ips, timeIndx=math%one_i, T=T, &
+    nnt=math%zero_i, scale=math%one, addContribution=math%no, &
+    ans=masterTaubar)
+
+  CALL FEVariableGetInterpolation_( &
+    obj=slaveTau, RANK=slaveTauRank, N=slaveTest%N, nns=slaveTest%nns, &
+    spaceIndx=ips, timeIndx=math%one_i, T=T, nnt=math%zero_i, &
+    scale=math%one, addContribution=math%no, ans=slaveTaubar)
+
+  realval = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+    *facetElemsd%thickness(ips)
+
+  CALL JumpJumpAtPoint( &
+    masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+    slaveTrial=slaveTrial, ips=ips, masterScale=realval * masterTaubar, &
+    slaveScale=realval * slaveTaubar, ans=ans)
+END DO
+END PROCEDURE DiffusionIPGMatrix1_7
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix1
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix1_8
+CALL DiffusionIPGMatrix1_( &
+  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
+  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
+  facetElemsd=obj%master%facetElemsd, tau=tau, &
+  ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionIPGMatrix1_8
 
 !----------------------------------------------------------------------------
 !                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionIPGMatrix2_1
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, ans=ans, nrow=nrow, &
+  ncol=ncol, ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_1
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_2
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, tau=tau, ans=ans, &
+  nrow=nrow, ncol=ncol, ansCoeff=math%zero, scale=math%one, &
+  addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_2
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_3
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, masterTau=masterTau, &
+  masterTauRank=masterTauRank, slaveTau=slaveTau, &
+  slaveTauRank=slaveTauRank, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_3
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_4
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, masterTau=masterTau, &
+  masterTauRank=masterTauRank, slaveTau=slaveTau, &
+  slaveTauRank=slaveTauRank, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_4
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_5
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, masterTau=masterTau, &
+  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol, ansCoeff=math%zero, &
+  scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_5
+
+!----------------------------------------------------------------------------
+!                                                        DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_7
+CALL DiffusionIPGMatrix2_( &
+  masterTest=masterTest, slaveTest=slaveTest, masterTrial=masterTrial, &
+  slaveTrial=slaveTrial, facetElemsd=facetElemsd, masterTau=masterTau, &
+  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol, ansCoeff=math%zero, &
+  scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_7
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_6
+CALL DiffusionIPGMatrix2_( &
+  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
+  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
+  facetElemsd=obj%master%facetElemsd, masterTau=masterTau, &
+  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionIPGMatrix2_6
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_8
 INTEGER(I4B) :: ips, nsd
 REAL(DFP) :: realval, vec(3)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 nsd = facetElemsd%nsd
 
 DO ips = 1, facetElemsd%nips
-  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+  realval = math%half * scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
     *facetElemsd%thickness(ips)
 
   vec(1:nsd) = realval * facetElemsd%normal(1:nsd, ips)
@@ -171,23 +324,27 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=vec(1:nsd), &
     slaveVec=vec(1:nsd), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_1
+END PROCEDURE DiffusionIPGMatrix2_8
 
 !----------------------------------------------------------------------------
 !                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionIPGMatrix2_2
+MODULE PROCEDURE DiffusionIPGMatrix2_9
 INTEGER(I4B) :: ips, nsd
 REAL(DFP) :: realval, vec(3)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 nsd = facetElemsd%nsd
 
 DO ips = 1, facetElemsd%nips
-  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+  realval = math%half * scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
     *facetElemsd%thickness(ips) * tau(ips)
 
   vec(1:nsd) = realval * facetElemsd%normal(1:nsd, ips)
@@ -197,20 +354,24 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=vec(1:nsd), &
     slaveVec=vec(1:nsd), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_2
+END PROCEDURE DiffusionIPGMatrix2_9
 
 !----------------------------------------------------------------------------
 !                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionIPGMatrix2_3
+MODULE PROCEDURE DiffusionIPGMatrix2_10
 INTEGER(I4B) :: ips, nsd
 REAL(DFP) :: realval, masterTaubar, slaveTaubar, T(0), masterVec(3), &
              slaveVec(3)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 nsd = facetElemsd%nsd
 
 DO ips = 1, facetElemsd%nips
@@ -225,7 +386,7 @@ DO ips = 1, facetElemsd%nips
     spaceIndx=ips, timeIndx=math%one_i, T=T, nnt=math%zero_i, &
     scale=math%one, addContribution=math%no, ans=slaveTaubar)
 
-  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+  realval = math%half * scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
     *facetElemsd%thickness(ips)
 
   masterVec(1:nsd) = (realval * masterTaubar) &
@@ -238,23 +399,27 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd), &
     slaveVec=slaveVec(1:nsd), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_3
+END PROCEDURE DiffusionIPGMatrix2_10
 
 !----------------------------------------------------------------------------
 !                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionIPGMatrix2_4
+MODULE PROCEDURE DiffusionIPGMatrix2_11
 INTEGER(I4B) :: ips, ii, jj, kk, nsd1, nsd2
 REAL(DFP) :: realval, T(0), masterVec(3), slaveVec(3), &
              taubar(fevaropt%defaultMatrixSize, fevaropt%defaultMatrixSize)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+  realval = math%half * scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
     *facetElemsd%thickness(ips)
 
   ! n_i tau_ij d/dx_j: the vector is (tau^T n)_j
@@ -287,23 +452,27 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd1), &
     slaveVec=slaveVec(1:nsd2), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_4
+END PROCEDURE DiffusionIPGMatrix2_11
 
 !----------------------------------------------------------------------------
 !                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionIPGMatrix2_5
+MODULE PROCEDURE DiffusionIPGMatrix2_12
 INTEGER(I4B) :: ips, nsd
 REAL(DFP) :: realval, masterVec(3), slaveVec(3)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 nsd = facetElemsd%nsd
 
 DO ips = 1, facetElemsd%nips
-  realval = math%half * facetElemsd%js(ips) * facetElemsd%ws(ips) &
+  realval = math%half * scale * facetElemsd%js(ips) * facetElemsd%ws(ips) &
     *facetElemsd%thickness(ips)
 
   masterVec(1:nsd) = (realval * masterTau(ips)) &
@@ -316,23 +485,40 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd), &
     slaveVec=slaveVec(1:nsd), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_5
+END PROCEDURE DiffusionIPGMatrix2_12
 
 !----------------------------------------------------------------------------
-!                                                        DiffusionIPGMatrix2
+!                                                     DiffusionIPGMatrix2
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionIPGMatrix2_7
+MODULE PROCEDURE DiffusionIPGMatrix2_13
+CALL DiffusionIPGMatrix2_( &
+  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
+  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
+  facetElemsd=obj%master%facetElemsd, masterTau=masterTau, &
+  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionIPGMatrix2_13
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionIPGMatrix2
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionIPGMatrix2_14
 INTEGER(I4B) :: ips, nsd
 REAL(DFP) :: realval, masterVec(3), slaveVec(3)
 
 nrow = masterTest%nns + slaveTest%nns
 ncol = masterTrial%nns + slaveTrial%nns
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 nsd = facetElemsd%nsd
 
 DO ips = 1, facetElemsd%nips
-  realval = math%half * facetElemsd%js(ips) * &
+  realval = math%half * scale * facetElemsd%js(ips) * &
     facetElemsd%ws(ips) * facetElemsd%thickness(ips)
 
   masterVec(1:nsd) = (realval * masterTau) * facetElemsd%normal(1:nsd, ips)
@@ -344,19 +530,7 @@ DO ips = 1, facetElemsd%nips
     slaveTrial=slaveTrial, ips=ips, masterVec=masterVec(1:nsd), &
     slaveVec=slaveVec(1:nsd), ans=ans)
 END DO
-END PROCEDURE DiffusionIPGMatrix2_7
-
-!----------------------------------------------------------------------------
-!                                                     DiffusionIPGMatrix2
-!----------------------------------------------------------------------------
-
-MODULE PROCEDURE DiffusionIPGMatrix2_6
-CALL DiffusionIPGMatrix2_( &
-  masterTest=obj%master%elemsd, slaveTest=obj%slave%elemsd, &
-  masterTrial=obj%master%elemsd, slaveTrial=obj%slave%elemsd, &
-  facetElemsd=obj%master%facetElemsd, masterTau=masterTau, &
-  slaveTau=slaveTau, ans=ans, nrow=nrow, ncol=ncol)
-END PROCEDURE DiffusionIPGMatrix2_6
+END PROCEDURE DiffusionIPGMatrix2_14
 
 !----------------------------------------------------------------------------
 !                                                            JumpJumpAtPoint
