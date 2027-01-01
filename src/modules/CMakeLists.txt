@@ -321,6 +321,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/FEVariable/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeData/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataCurl/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataConstructor/CMakeLists.txt)
+include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataDivergence/CMakeLists.txt)
 
 # CellFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)
