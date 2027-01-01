@@ -22,7 +22,6 @@ target_sources(
           ${src_path}/ElemshapeData_Lagrange.F90
           ${src_path}/ElemshapeData_Hierarchical.F90
           ${src_path}/ElemshapeData_Orthogonal.F90
-          ${src_path}/ElemshapeData_ProjectionMethods.F90
           ${src_path}/ElemshapeData_SetMethods.F90
           ${src_path}/ElemshapeData_StabilizationParamMethods.F90
           ${src_path}/ElemshapeData_UnitNormalMethods.F90)

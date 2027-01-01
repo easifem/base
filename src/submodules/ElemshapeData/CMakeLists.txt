@@ -18,8 +18,7 @@
 set(src_path "${CMAKE_CURRENT_LIST_DIR}/src/")
 target_sources(
   ${PROJECT_NAME}
-  PRIVATE ${src_path}/ElemshapeData_ProjectionMethods@Methods.F90
-          ${src_path}/ElemshapeData_SetMethods@Methods.F90
+  PRIVATE ${src_path}/ElemshapeData_SetMethods@Methods.F90
           ${src_path}/ElemshapeData_StabilizationParamMethods@SUGN3.F90
           ${src_path}/ElemshapeData_StabilizationParamMethods@SUPG.F90
           ${src_path}/ElemshapeData_StabilizationParamMethods@Takizawa2018.F90
