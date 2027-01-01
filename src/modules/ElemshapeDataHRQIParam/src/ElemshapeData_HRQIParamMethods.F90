@@ -74,16 +74,16 @@ PUBLIC :: GetHRQIParam
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetHRQIParam_test_1.F90)
-! - [test 5](|base|ElemshapeData/examples/GetHRQIParam_test_5.F90),
+! - [test 1](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_1.F90)
+! - [test 5](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_5.F90),
 !   shape data with no quadrature points
-! - [test 6](|base|ElemshapeData/examples/GetHRQIParam_test_6.F90),
+! - [test 6](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_6.F90),
 !   line element in 2D
-! - [test 7](|base|ElemshapeData/examples/GetHRQIParam_test_7.F90),
+! - [test 7](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_7.F90),
 !   matrix `val`
-! - [test 8](|base|ElemshapeData/examples/GetHRQIParam_test_8.F90),
+! - [test 8](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_8.F90),
 !   UNIT reference element with `refLength`
-! - [test 9](|base|ElemshapeData/examples/GetHRQIParam_test_9.F90),
+! - [test 9](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_9.F90),
 !   arrays larger than the stored data
 !
 ! See also: [[obj_GetHRQIParam2]], [[obj_GetHRQIParam3]]
@@ -129,7 +129,7 @@ END INTERFACE GetHRQIParam
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetHRQIParam_test_2.F90)
+! - [test 2](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_2.F90)
 !
 ! See also: [[obj_GetHRQIParam1]]
 
@@ -173,7 +173,7 @@ END INTERFACE GetHRQIParam
 !
 ! Examples
 !
-! - [test 3](|base|ElemshapeData/examples/GetHRQIParam_test_3.F90)
+! - [test 3](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_3.F90)
 !
 ! See also: [[obj_GetHRQIParam1]], [[obj_GetHRQIParam4]]
 
@@ -219,7 +219,7 @@ END INTERFACE GetHRQIParam
 !
 ! Examples
 !
-! - [test 4](|base|ElemshapeData/examples/GetHRQIParam_test_4.F90)
+! - [test 4](|base|ElemshapeDataHRQIParam/examples/GetHRQIParam_test_4.F90)
 !
 ! See also: [[obj_GetHRQIParam3]]
 
