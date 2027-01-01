@@ -33,7 +33,8 @@ CONTAINS
 MODULE PROCEDURE DiffusionNitscheMatrix1_1
 CALL DiffusionNitscheMatrix1_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix1_1
 
 !----------------------------------------------------------------------------
@@ -43,7 +44,8 @@ END PROCEDURE DiffusionNitscheMatrix1_1
 MODULE PROCEDURE DiffusionNitscheMatrix1_2
 CALL DiffusionNitscheMatrix1_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix1_2
 
 !----------------------------------------------------------------------------
@@ -51,6 +53,50 @@ END PROCEDURE DiffusionNitscheMatrix1_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionNitscheMatrix1_3
+CALL DiffusionNitscheMatrix1_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix1_3
+
+!----------------------------------------------------------------------------
+!                                                     DiffusionNitscheMatrix1_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix1_4
+CALL DiffusionNitscheMatrix1_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix1_4
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix1_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix1_5
+CALL DiffusionNitscheMatrix1_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix1_5
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix1_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix1_6
+CALL DiffusionNitscheMatrix1_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix1_6
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix1_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix1_7
 INTEGER(I4B) :: ips, ii, nsd
 REAL(DFP) :: areal, areal2
 
@@ -58,10 +104,14 @@ nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 nsd = trialCellElemsd%nsd
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * k(ips)
 
   DO ii = 1, ncol
@@ -71,13 +121,13 @@ DO ips = 1, facetElemsd%nips
     ans(1:nrow, ii) = ans(1:nrow, ii) + areal2 * testCellElemsd%N(1:nrow, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix1_3
+END PROCEDURE DiffusionNitscheMatrix1_7
 
 !----------------------------------------------------------------------------
-!                                                     DiffusionNitscheMatrix1_
+!                                                    DiffusionNitscheMatrix1_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionNitscheMatrix1_4
+MODULE PROCEDURE DiffusionNitscheMatrix1_8
 INTEGER(I4B) :: ips, ii, nsd
 REAL(DFP) :: areal, areal2
 
@@ -85,10 +135,14 @@ nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 nsd = trialCellElemsd%nsd
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * k
 
   DO ii = 1, ncol
@@ -98,7 +152,7 @@ DO ips = 1, facetElemsd%nips
     ans(1:nrow, ii) = ans(1:nrow, ii) + areal2 * testCellElemsd%N(1:nrow, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix1_4
+END PROCEDURE DiffusionNitscheMatrix1_8
 
 !----------------------------------------------------------------------------
 !                                                    DiffusionNitscheMatrix2_
@@ -107,7 +161,8 @@ END PROCEDURE DiffusionNitscheMatrix1_4
 MODULE PROCEDURE DiffusionNitscheMatrix2_1
 CALL DiffusionNitscheMatrix2_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix2_1
 
 !----------------------------------------------------------------------------
@@ -117,7 +172,8 @@ END PROCEDURE DiffusionNitscheMatrix2_1
 MODULE PROCEDURE DiffusionNitscheMatrix2_2
 CALL DiffusionNitscheMatrix2_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix2_2
 
 !----------------------------------------------------------------------------
@@ -125,6 +181,50 @@ END PROCEDURE DiffusionNitscheMatrix2_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionNitscheMatrix2_3
+CALL DiffusionNitscheMatrix2_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix2_3
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix2_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix2_4
+CALL DiffusionNitscheMatrix2_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix2_4
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix2_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix2_5
+CALL DiffusionNitscheMatrix2_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix2_5
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix2_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix2_6
+CALL DiffusionNitscheMatrix2_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, k=k, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix2_6
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix2_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix2_7
 INTEGER(I4B) :: ips, ii, nsd
 REAL(DFP) :: areal, areal2
 
@@ -132,10 +232,14 @@ nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 nsd = testCellElemsd%nsd
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * k(ips)
 
   DO ii = 1, nrow
@@ -146,13 +250,13 @@ DO ips = 1, facetElemsd%nips
                       + areal2 * trialCellElemsd%N(1:ncol, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix2_3
+END PROCEDURE DiffusionNitscheMatrix2_7
 
 !----------------------------------------------------------------------------
 !                                                    DiffusionNitscheMatrix2_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionNitscheMatrix2_4
+MODULE PROCEDURE DiffusionNitscheMatrix2_8
 INTEGER(I4B) :: ips, ii, nsd
 REAL(DFP) :: areal, areal2
 
@@ -160,10 +264,14 @@ nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 nsd = testCellElemsd%nsd
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * k
 
   DO ii = 1, nrow
@@ -174,7 +282,7 @@ DO ips = 1, facetElemsd%nips
                       + areal2 * trialCellElemsd%N(1:ncol, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix2_4
+END PROCEDURE DiffusionNitscheMatrix2_8
 
 !----------------------------------------------------------------------------
 !                                                    DiffusionNitscheMatrix3_
@@ -183,7 +291,8 @@ END PROCEDURE DiffusionNitscheMatrix2_4
 MODULE PROCEDURE DiffusionNitscheMatrix3_1
 CALL DiffusionNitscheMatrix3_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix3_1
 
 !----------------------------------------------------------------------------
@@ -193,7 +302,8 @@ END PROCEDURE DiffusionNitscheMatrix3_1
 MODULE PROCEDURE DiffusionNitscheMatrix3_2
 CALL DiffusionNitscheMatrix3_( &
   testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
-  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol)
+  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
 END PROCEDURE DiffusionNitscheMatrix3_2
 
 !----------------------------------------------------------------------------
@@ -201,16 +311,64 @@ END PROCEDURE DiffusionNitscheMatrix3_2
 !----------------------------------------------------------------------------
 
 MODULE PROCEDURE DiffusionNitscheMatrix3_3
+CALL DiffusionNitscheMatrix3_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix3_3
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix3_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix3_4
+CALL DiffusionNitscheMatrix3_( &
+  testCellElemsd=testCellElemsd, trialCellElemsd=trialCellElemsd, &
+  facetElemsd=facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=math%zero, scale=math%one, addContribution=math%no)
+END PROCEDURE DiffusionNitscheMatrix3_4
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix3_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix3_5
+CALL DiffusionNitscheMatrix3_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix3_5
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix3_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix3_6
+CALL DiffusionNitscheMatrix3_( &
+  testCellElemsd=obj%elemsd, trialCellElemsd=obj%elemsd, &
+  facetElemsd=obj%facetElemsd, alpha=alpha, ans=ans, nrow=nrow, ncol=ncol, &
+  ansCoeff=ansCoeff, scale=scale, addContribution=addContribution)
+END PROCEDURE DiffusionNitscheMatrix3_6
+
+!----------------------------------------------------------------------------
+!                                                    DiffusionNitscheMatrix3_
+!----------------------------------------------------------------------------
+
+MODULE PROCEDURE DiffusionNitscheMatrix3_7
 INTEGER(I4B) :: ips, ii
 REAL(DFP) :: areal, areal2
 
 nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * alpha(ips)
 
   DO ii = 1, ncol
@@ -219,23 +377,27 @@ DO ips = 1, facetElemsd%nips
     ans(1:nrow, ii) = ans(1:nrow, ii) + areal2 * testCellElemsd%N(1:nrow, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix3_3
+END PROCEDURE DiffusionNitscheMatrix3_7
 
 !----------------------------------------------------------------------------
 !                                                    DiffusionNitscheMatrix3_
 !----------------------------------------------------------------------------
 
-MODULE PROCEDURE DiffusionNitscheMatrix3_4
+MODULE PROCEDURE DiffusionNitscheMatrix3_8
 INTEGER(I4B) :: ips, ii
 REAL(DFP) :: areal, areal2
 
 nrow = testCellElemsd%nns
 ncol = trialCellElemsd%nns
 
-ans(1:nrow, 1:ncol) = math%zero
+IF (.NOT. addContribution) THEN
+  ans(1:nrow, 1:ncol) = math%zero
+ELSE
+  ans(1:nrow, 1:ncol) = ansCoeff * ans(1:nrow, 1:ncol)
+END IF
 
 DO ips = 1, facetElemsd%nips
-  areal = facetElemsd%js(ips) * facetElemsd%ws(ips) * &
+  areal = scale * facetElemsd%js(ips) * facetElemsd%ws(ips) * &
           facetElemsd%thickness(ips) * alpha
 
   DO ii = 1, ncol
@@ -244,6 +406,6 @@ DO ips = 1, facetElemsd%nips
     ans(1:nrow, ii) = ans(1:nrow, ii) + areal2 * testCellElemsd%N(1:nrow, ips)
   END DO
 END DO
-END PROCEDURE DiffusionNitscheMatrix3_4
+END PROCEDURE DiffusionNitscheMatrix3_8
 
 END SUBMODULE Methods

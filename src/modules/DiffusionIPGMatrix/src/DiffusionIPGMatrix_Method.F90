@@ -24,6 +24,7 @@ USE BaseType, ONLY: FEVariableMatrix_
 USE BaseType, ONLY: JumpFEWorkData_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
+USE GlobalData, ONLY: LGT
 IMPLICIT NONE
 PRIVATE
 
@@ -67,7 +68,8 @@ PUBLIC :: DiffusionIPGMatrix2_
 !
 ! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_1.F90)
 !
-! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix1_3]]
+! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix1_3]],
+! [[DiffusionIPGMatrix1_5]]
 
 INTERFACE DiffusionIPGMatrix1_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix1_1( &
@@ -123,7 +125,8 @@ END INTERFACE DiffusionIPGMatrix1_
 ! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_2.F90)
 !
 ! See also: [[DiffusionIPGMatrix1_1]], [[DiffusionIPGMatrix1_3]],
-! [[DiffusionIPGMatrix1_4]]
+! [[DiffusionIPGMatrix1_4]],
+! [[DiffusionIPGMatrix1_6]]
 
 INTERFACE DiffusionIPGMatrix1_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix1_2( &
@@ -186,7 +189,8 @@ END INTERFACE DiffusionIPGMatrix1_
 !
 ! - [test 3](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_3.F90)
 !
-! See also: [[DiffusionIPGMatrix1_2]]
+! See also: [[DiffusionIPGMatrix1_2]],
+! [[DiffusionIPGMatrix1_7]]
 
 INTERFACE DiffusionIPGMatrix1_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix1_3( &
@@ -245,7 +249,8 @@ END INTERFACE DiffusionIPGMatrix1_
 ! - [test 4](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_4.F90)
 !   with face data set by hand
 !
-! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix2_6]]
+! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix2_6]],
+! [[DiffusionIPGMatrix1_8]]
 
 INTERFACE DiffusionIPGMatrix1_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix1_4(obj, tau, ans, nrow, ncol)
@@ -266,6 +271,287 @@ INTERFACE DiffusionIPGMatrix1_
     !! number of columns written to ans
     !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
   END SUBROUTINE DiffusionIPGMatrix1_4
+END INTERFACE DiffusionIPGMatrix1_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix1@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-jump matrix
+!
+! Updates `ans` with the jump-jump matrix of an internal face.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix1_1]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix1_1]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!], [\![ u ]\!]\right\rangle {}_{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix1_1]]
+
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_5( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, ansCoeff, &
+    scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !!  test function on master cell
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! test function on slave cell
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! trial function on master cell
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! trial function on slave cell
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! `facetElemsd` is used for extracting ws, js, thickness
+    !! It can be `geoFacetElemsd` if ws, js, thickness are stored in it.
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionIPGMatrix1_5
+END INTERFACE DiffusionIPGMatrix1_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix1@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-jump matrix,
+!   tau at the face points
+!
+! Updates `ans` with the jump-jump matrix of an internal face.
+! The array `tau` weights it at the quadrature points of the face.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix1_2]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix1_2]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!], \tau [\![ u ]\!]\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix1_2]]
+
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_6( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, tau, &
+    ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! test function on master cell
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! test function on slave cell
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! trial function on master cell
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! trial function on slave cell
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js and thickness of the face
+    REAL(DFP), INTENT(IN) :: tau(:)
+    !! scalar variable defined on space quadrature points on facet
+    !! Length should be nips
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+  END SUBROUTINE DiffusionIPGMatrix1_6
+END INTERFACE DiffusionIPGMatrix1_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix1@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-jump matrix,
+!   tau of each side
+!
+! Updates `ans` with the jump-jump matrix of an internal face.
+! The master cell and the slave cell each have their own scalar `tau`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix1_3]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix1_3]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!], [\![ \tau u ]\!]\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix1_3]]
+
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_7( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, masterTauRank, slaveTau, slaveTauRank, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! Master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js and thickness of the face
+    TYPE(FEVariable_), INTENT(IN) :: masterTau
+    !! scalar FE variable on master cell
+    TYPE(FEVariableScalar_), INTENT(IN) :: masterTauRank
+    !! Scalar FEVariable
+    TYPE(FEVariable_), INTENT(IN) :: slaveTau
+    !! scalar FE variable on slave cell
+    TYPE(FEVariableScalar_), INTENT(IN) :: slaveTauRank
+    !! Scalar FEVariable
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+  END SUBROUTINE DiffusionIPGMatrix1_7
+END INTERFACE DiffusionIPGMatrix1_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix1@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-jump matrix,
+!   from `JumpFEWorkData_`
+!
+! Updates `ans` with the jump-jump matrix of an internal face.
+! The array `tau` weights it at the quadrature points of the face.
+! The face data comes from `obj`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix1_4]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix1_4]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!], \tau [\![ u ]\!]\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix1_4]]
+
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_8( &
+    obj, tau, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(JumpFEWorkData_), INTENT(IN) :: obj
+    !! data of the internal face.
+    !! `elemsd` of `obj%master` and `obj%slave` has the cell shape
+    !! functions at the face points.
+    !! `obj%master%facetElemsd` has `ws`, `js`, `thickness`
+    REAL(DFP), INTENT(IN) :: tau(:)
+    !! penalty at the quadrature points of the face,
+    !! `SIZE(tau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+  END SUBROUTINE DiffusionIPGMatrix1_8
 END INTERFACE DiffusionIPGMatrix1_
 
 !----------------------------------------------------------------------------
@@ -313,7 +599,8 @@ END INTERFACE DiffusionIPGMatrix1_
 ! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_1.F90)
 !
 ! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
-! [[DiffusionIPGMatrix2_4]]
+! [[DiffusionIPGMatrix2_4]],
+! [[DiffusionIPGMatrix2_8]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_1( &
@@ -366,7 +653,8 @@ END INTERFACE DiffusionIPGMatrix2_
 !
 ! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_1.F90)
 !
-! See also: [[DiffusionIPGMatrix2_1]], [[DiffusionIPGMatrix2_3]]
+! See also: [[DiffusionIPGMatrix2_1]], [[DiffusionIPGMatrix2_3]],
+! [[DiffusionIPGMatrix2_9]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_2( &
@@ -426,7 +714,8 @@ END INTERFACE DiffusionIPGMatrix2_
 ! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_2.F90)
 !
 ! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_4]],
-! [[DiffusionIPGMatrix2_5]]
+! [[DiffusionIPGMatrix2_5]],
+! [[DiffusionIPGMatrix2_10]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_3( &
@@ -494,7 +783,8 @@ END INTERFACE DiffusionIPGMatrix2_
 !
 ! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_2.F90)
 !
-! See also: [[DiffusionIPGMatrix2_3]]
+! See also: [[DiffusionIPGMatrix2_3]],
+! [[DiffusionIPGMatrix2_11]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_4( &
@@ -559,7 +849,8 @@ END INTERFACE DiffusionIPGMatrix2_
 !   with a different `tau` on each side
 !
 ! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
-! [[DiffusionIPGMatrix2_6]], [[DiffusionIPGMatrix2_7]]
+! [[DiffusionIPGMatrix2_6]], [[DiffusionIPGMatrix2_7]],
+! [[DiffusionIPGMatrix2_12]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_5( &
@@ -621,7 +912,8 @@ END INTERFACE DiffusionIPGMatrix2_
 ! - [test 3](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_3.F90)
 !   with face data set by hand
 !
-! See also: [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix1_4]]
+! See also: [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix1_4]],
+! [[DiffusionIPGMatrix2_13]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_6( &
@@ -682,7 +974,8 @@ END INTERFACE DiffusionIPGMatrix2_
 !   with a different constant `tau` on each side
 !
 ! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
-! [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix2_6]]
+! [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix2_6]],
+! [[DiffusionIPGMatrix2_14]]
 
 INTERFACE DiffusionIPGMatrix2_
   MODULE PURE SUBROUTINE DiffusionIPGMatrix2_7( &
@@ -711,6 +1004,524 @@ INTERFACE DiffusionIPGMatrix2_
     !! number of columns written to ans
     !! It is `masterTrial%nns + slaveTrial%nns`
   END SUBROUTINE DiffusionIPGMatrix2_7
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_1]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_1]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_1]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_8( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, ansCoeff, &
+    scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! Master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionIPGMatrix2_8
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   tau at the face points
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The array `tau` weights it at the quadrature points of the face.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_2]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_2]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \tau \{\!\{ \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_2]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_9( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, tau, &
+    ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! Master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: tau(:)
+    !! scalar variable defined on space quadrature
+    !! Length should be nips
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+  END SUBROUTINE DiffusionIPGMatrix2_9
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   scalar tau of each side
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The master cell and the slave cell each have their own scalar `tau`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_3]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_3]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_3]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_10( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, masterTauRank, slaveTau, slaveTauRank, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! Master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    TYPE(FEVariable_), INTENT(IN) :: masterTau
+    !! scalar variable defined on master cell
+    TYPE(FEVariableScalar_), INTENT(IN) :: masterTauRank
+    !! Scalar FEVariable
+    TYPE(FEVariable_), INTENT(IN) :: slaveTau
+    !! scalar variable defined on slave cell
+    TYPE(FEVariableScalar_), INTENT(IN) :: slaveTauRank
+    !! Scalar FEVariable
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+  END SUBROUTINE DiffusionIPGMatrix2_10
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   matrix tau of each side
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The master cell and the slave cell each have their own matrix `tau`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_4]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_4]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!]_{i}, \{\!\{ \tau_{ij}
+! \frac{\partial u}{\partial x_{j}} \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_4]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_11( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, masterTauRank, slaveTau, slaveTauRank, ansCoeff, scale, &
+    addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! Master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    TYPE(FEVariable_), INTENT(IN) :: masterTau
+    !! matrix variable defined on master cell
+    TYPE(FEVariableMatrix_), INTENT(IN) :: masterTauRank
+    !! Matrix FEVariable
+    TYPE(FEVariable_), INTENT(IN) :: slaveTau
+    !! matrix variable defined on slave cell
+    TYPE(FEVariableMatrix_), INTENT(IN) :: slaveTauRank
+    !! Matrix FEVariable
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+  END SUBROUTINE DiffusionIPGMatrix2_11
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   tau of each side at the points
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The master cell and the slave cell each have their own scalar `tau`.
+! The arrays give one value at each quadrature point of the face.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_5]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_5]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_5]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_12( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, slaveTau, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: masterTau(:)
+    !! scalar of the master cell at the quadrature points of the face,
+    !! `SIZE(masterTau)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: slaveTau(:)
+    !! scalar of the slave cell at the same points,
+    !! `SIZE(slaveTau)` is at least `facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionIPGMatrix2_12
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   from `JumpFEWorkData_`
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The master cell and the slave cell each have their own scalar `tau`.
+! The arrays give one value at each quadrature point of the face.
+! The face data comes from `obj`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_6]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_6]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_6]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_13( &
+    obj, masterTau, slaveTau, ansCoeff, scale, addContribution, ans, nrow, &
+    ncol)
+    TYPE(JumpFEWorkData_), INTENT(IN) :: obj
+    !! data of the internal face.
+    !! `elemsd` of `obj%master` and `obj%slave` has the cell shape
+    !! functions at the face points.
+    !! `obj%master%facetElemsd` has `ws`, `js`, `thickness` and
+    !! the outward normal of the master
+    REAL(DFP), INTENT(IN) :: masterTau(:)
+    !! scalar of the master cell at the quadrature points of the face,
+    !! `SIZE(masterTau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: slaveTau(:)
+    !! scalar of the slave cell at the same points,
+    !! `SIZE(slaveTau)` is at least `obj%master%facetElemsd%nips`
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
+  END SUBROUTINE DiffusionIPGMatrix2_13
+END INTERFACE DiffusionIPGMatrix2_
+
+!----------------------------------------------------------------------------
+!                                              DiffusionIPGMatrix2@Methods
+!----------------------------------------------------------------------------
+
+!> author: Vikas Sharma, Ph. D.
+! date: 2027-01-01
+! summary: Update a matrix with the jump-average matrix,
+!   constant tau of each side
+!
+! Updates `ans` with the jump-average matrix of an internal face.
+! The master cell and the slave cell each have their own constant `tau`.
+!
+! If `addContribution` is true, the new value is
+! `ansCoeff * ans + scale * M`. Here `M` is the matrix of
+! [[DiffusionIPGMatrix2_7]]. The block `ans(1:nrow, 1:ncol)` must
+! hold valid values on entry.
+!
+! If `addContribution` is false, the new value is `scale * M`. The method
+! ignores `ansCoeff` and the old values of `ans`.
+!
+! The layout, the signs and the face data are the same as in
+! [[DiffusionIPGMatrix2_7]].
+! The method changes only `ans(1:nrow, 1:ncol)`.
+!
+! Formula:
+!
+!$$
+!\left\langle [\![ \delta u ]\!],
+! \{\!\{ \tau \nabla u \}\!\}\right\rangle _{\Gamma_{e}}
+!$$
+!
+! Examples
+!
+! - [test 5](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_5.F90)
+!
+! See also: [[DiffusionIPGMatrix2_7]]
+
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_14( &
+    masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
+    masterTau, slaveTau, ansCoeff, scale, addContribution, ans, nrow, ncol)
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTest
+    !! master test function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTest
+    !! slave test function
+    TYPE(ElemShapeData_), INTENT(IN) :: masterTrial
+    !! master trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: slaveTrial
+    !! slave trial function
+    TYPE(ElemShapeData_), INTENT(IN) :: facetElemsd
+    !! facet shape data, gives ws, js, thickness and the master normal
+    REAL(DFP), INTENT(IN) :: masterTau
+    !! constant scalar of the master cell
+    REAL(DFP), INTENT(IN) :: slaveTau
+    !! constant scalar of the slave cell
+    REAL(DFP), INTENT(IN) :: ansCoeff
+    !! coefficient of the old values of `ans`,
+    !! used only if `addContribution` is true
+    REAL(DFP), INTENT(IN) :: scale
+    !! scale factor of the facet matrix
+    LOGICAL(LGT), INTENT(IN) :: addContribution
+    !! if true, `ans` is `ansCoeff * ans + scale * M`;
+    !! if false, `ans` is `scale * M`
+    REAL(DFP), INTENT(INOUT) :: ans(:, :)
+    !! updated matrix, at least `nrow` by `ncol`
+    INTEGER(I4B), INTENT(OUT) :: nrow
+    !! number of rows written to ans
+    !! It is `masterTest%nns + slaveTest%nns`
+    INTEGER(I4B), INTENT(OUT) :: ncol
+    !! number of columns written to ans
+    !! It is `masterTrial%nns + slaveTrial%nns`
+  END SUBROUTINE DiffusionIPGMatrix2_14
 END INTERFACE DiffusionIPGMatrix2_
 
 END MODULE DiffusionIPGMatrix_Method
