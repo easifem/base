@@ -65,9 +65,9 @@ PUBLIC :: Initiate
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
-! - [test 2](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_2.F90)
-! - [test 4](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_4.F90)
+! - [test 1](|base|ElemshapeDataHierarchical/examples/HierarchicalElemShapeData_test_1.F90)
+! - [test 2](|base|ElemshapeDataHierarchical/examples/HierarchicalElemShapeData_test_2.F90)
+! - [test 4](|base|ElemshapeDataHierarchical/examples/HierarchicalElemShapeData_test_4.F90)
 !   with more coordinates than `xidim`
 !
 ! See also: [[obj_HierarchicalElemShapeData2]],
@@ -125,7 +125,7 @@ END INTERFACE HierarchicalElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataHierarchical/examples/HierarchicalElemShapeData_test_1.F90)
 !
 ! See also: [[obj_HierarchicalElemShapeData1]]
 
@@ -180,7 +180,7 @@ END INTERFACE HierarchicalElemShapeData
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/HierarchicalElemShapeData_test_1.F90)
+! - [test 1](|base|ElemshapeDataHierarchical/examples/HierarchicalElemShapeData_test_1.F90)
 ! test 6, with `Initiate`
 !
 ! See also: [[obj_HierarchicalElemShapeData2]]
