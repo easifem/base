@@ -21,5 +21,4 @@ target_sources(
   PRIVATE ${src_path}/ElemshapeData_Method.F90
           ${src_path}/ElemshapeData_Lagrange.F90
           ${src_path}/ElemshapeData_Hierarchical.F90
-          ${src_path}/ElemshapeData_Orthogonal.F90
-          ${src_path}/ElemshapeData_UnitNormalMethods.F90)
+          ${src_path}/ElemshapeData_Orthogonal.F90)

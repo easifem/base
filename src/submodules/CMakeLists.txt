@@ -266,6 +266,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataLocalGradient/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataProjection/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataSet/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataStabilizationParam/CMakeLists.txt)
+include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataUnitNormal/CMakeLists.txt)
 
 # CellFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)

@@ -82,6 +82,7 @@ src_dir: src/modules/Utility/src/
          src/modules/ElemshapeDataProjection/src/
          src/modules/ElemshapeDataSet/src/
          src/modules/ElemshapeDataStabilizationParam/src/
+         src/modules/ElemshapeDataUnitNormal/src/
          src/modules/CSRSparsity/src/
          src/modules/MaterialJacobian/src/
          src/modules/VoigtRank2Tensor/src/

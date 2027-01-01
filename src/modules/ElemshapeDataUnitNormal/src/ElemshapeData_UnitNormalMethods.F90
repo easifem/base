@@ -56,12 +56,12 @@ PUBLIC :: GetUnitNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetUnitNormal_test_1.F90)
+! - [test 1](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_1.F90)
 !   first block, level set `p = y - 1/2`
-! - [test 2](|base|ElemshapeData/examples/GetUnitNormal_test_2.F90)
+! - [test 2](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_2.F90)
 !   first and second blocks, constant `p` gives `R = 0`
 !
-! - [test 3](|base|ElemshapeData/examples/GetUnitNormal_test_3.F90)
+! - [test 3](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_3.F90)
 !
 ! See also: [[obj_GetUnitNormal2]], [[obj_GetUnitNormal3]]
 
@@ -105,14 +105,14 @@ END INTERFACE GetUnitNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetUnitNormal_test_1.F90)
+! - [test 1](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_1.F90)
 !   second block, field `(x, 0)`
-! - [test 2](|base|ElemshapeData/examples/GetUnitNormal_test_2.F90)
+! - [test 2](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_2.F90)
 !   third to fifth blocks, fields `(x, y)`, `(x, y, 0)` and zero
 !
-! - [test 3](|base|ElemshapeData/examples/GetUnitNormal_test_3.F90)
+! - [test 3](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_3.F90)
 !
-! - [test 4](|base|ElemshapeData/examples/GetUnitNormal_test_4.F90)
+! - [test 4](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_4.F90)
 !
 ! See also: [[obj_GetUnitNormal1]]
 
@@ -158,14 +158,14 @@ END INTERFACE GetUnitNormal
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetUnitNormal_test_1.F90)
+! - [test 1](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_1.F90)
 !   both blocks, with `NodalVariable`
-! - [test 2](|base|ElemshapeData/examples/GetUnitNormal_test_2.F90)
+! - [test 2](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_2.F90)
 !   third block (vector) and sixth block (matrix, `R` does not change)
 !
-! - [test 3](|base|ElemshapeData/examples/GetUnitNormal_test_3.F90)
+! - [test 3](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_3.F90)
 !
-! - [test 4](|base|ElemshapeData/examples/GetUnitNormal_test_4.F90)
+! - [test 4](|base|ElemshapeDataUnitNormal/examples/GetUnitNormal_test_4.F90)
 !
 ! See also: [[obj_GetUnitNormal1]], [[obj_GetUnitNormal2]]
 
