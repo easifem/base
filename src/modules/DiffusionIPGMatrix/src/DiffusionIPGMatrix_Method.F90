@@ -16,7 +16,7 @@
 ! along with this program.  If not, see <https: //www.gnu.org/licenses/>
 !
 
-MODULE DiffusionFacetMatrix_Method
+MODULE DiffusionIPGMatrix_Method
 USE BaseType, ONLY: ElemshapeData_
 USE BaseType, ONLY: FEVariable_
 USE BaseType, ONLY: FEVariableScalar_
@@ -27,11 +27,11 @@ USE GlobalData, ONLY: I4B
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: DiffusionFacetMatrix1_
-PUBLIC :: DiffusionFacetMatrix2_
+PUBLIC :: DiffusionIPGMatrix1_
+PUBLIC :: DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix1@Methods
+!                                              DiffusionIPGMatrix1@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -65,12 +65,12 @@ PUBLIC :: DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 1](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_1.F90)
+! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_1.F90)
 !
-! See also: [[DiffusionFacetMatrix1_2]], [[DiffusionFacetMatrix1_3]]
+! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix1_3]]
 
-INTERFACE DiffusionFacetMatrix1_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix1_1( &
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_1( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -92,11 +92,11 @@ INTERFACE DiffusionFacetMatrix1_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `masterTrial%nns + slaveTrial%nns`
-  END SUBROUTINE DiffusionFacetMatrix1_1
-END INTERFACE DiffusionFacetMatrix1_
+  END SUBROUTINE DiffusionIPGMatrix1_1
+END INTERFACE DiffusionIPGMatrix1_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix1@Methods
+!                                              DiffusionIPGMatrix1@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -108,7 +108,7 @@ END INTERFACE DiffusionFacetMatrix1_
 ! With `tau` equal to the penalty, this is the penalty matrix.
 !
 ! The layout and the signs are the same as in
-! [[DiffusionFacetMatrix1_1]].
+! [[DiffusionIPGMatrix1_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -120,13 +120,13 @@ END INTERFACE DiffusionFacetMatrix1_
 !
 ! Examples
 !
-! - [test 2](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_2.F90)
+! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_2.F90)
 !
-! See also: [[DiffusionFacetMatrix1_1]], [[DiffusionFacetMatrix1_3]],
-! [[DiffusionFacetMatrix1_4]]
+! See also: [[DiffusionIPGMatrix1_1]], [[DiffusionIPGMatrix1_3]],
+! [[DiffusionIPGMatrix1_4]]
 
-INTERFACE DiffusionFacetMatrix1_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix1_2( &
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_2( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, tau, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -148,11 +148,11 @@ INTERFACE DiffusionFacetMatrix1_
     !! number of rows written to ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
-  END SUBROUTINE DiffusionFacetMatrix1_2
-END INTERFACE DiffusionFacetMatrix1_
+  END SUBROUTINE DiffusionIPGMatrix1_2
+END INTERFACE DiffusionIPGMatrix1_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix1@Methods
+!                                              DiffusionIPGMatrix1@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -173,7 +173,7 @@ END INTERFACE DiffusionFacetMatrix1_
 ! A nodal `slaveTau` uses the slave test functions in the same way.
 !
 ! The layout and the signs are the same as in
-! [[DiffusionFacetMatrix1_1]].
+! [[DiffusionIPGMatrix1_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -184,12 +184,12 @@ END INTERFACE DiffusionFacetMatrix1_
 !
 ! Examples
 !
-! - [test 3](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_3.F90)
+! - [test 3](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_3.F90)
 !
-! See also: [[DiffusionFacetMatrix1_2]]
+! See also: [[DiffusionIPGMatrix1_2]]
 
-INTERFACE DiffusionFacetMatrix1_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix1_3( &
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_3( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
     masterTau, masterTauRank, slaveTau, slaveTauRank, ans, nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -216,11 +216,11 @@ INTERFACE DiffusionFacetMatrix1_
     !! number of rows written to ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
-  END SUBROUTINE DiffusionFacetMatrix1_3
-END INTERFACE DiffusionFacetMatrix1_
+  END SUBROUTINE DiffusionIPGMatrix1_3
+END INTERFACE DiffusionIPGMatrix1_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix1@Methods
+!                                              DiffusionIPGMatrix1@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -228,7 +228,7 @@ END INTERFACE DiffusionFacetMatrix1_
 ! summary: Penalty matrix of an internal face from `JumpFEWorkData_`
 !
 ! Returns the jump-jump matrix of an internal face, weighted by `tau`.
-! It is the matrix of [[DiffusionFacetMatrix1_2]] for the face in `obj`.
+! It is the matrix of [[DiffusionIPGMatrix1_2]] for the face in `obj`.
 !
 ! The test and trial functions are the same.
 ! They are `obj%master%elemsd` and `obj%slave%elemsd`.
@@ -242,13 +242,13 @@ END INTERFACE DiffusionFacetMatrix1_
 !
 ! Examples
 !
-! - [test 4](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix1__test_4.F90)
+! - [test 4](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix1__test_4.F90)
 !   with face data set by hand
 !
-! See also: [[DiffusionFacetMatrix1_2]], [[DiffusionFacetMatrix2_6]]
+! See also: [[DiffusionIPGMatrix1_2]], [[DiffusionIPGMatrix2_6]]
 
-INTERFACE DiffusionFacetMatrix1_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix1_4(obj, tau, ans, nrow, ncol)
+INTERFACE DiffusionIPGMatrix1_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix1_4(obj, tau, ans, nrow, ncol)
     TYPE(JumpFEWorkData_), INTENT(IN) :: obj
     !! data of the internal face.
     !! `elemsd` of `obj%master` and `obj%slave` has the cell shape
@@ -265,11 +265,11 @@ INTERFACE DiffusionFacetMatrix1_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
-  END SUBROUTINE DiffusionFacetMatrix1_4
-END INTERFACE DiffusionFacetMatrix1_
+  END SUBROUTINE DiffusionIPGMatrix1_4
+END INTERFACE DiffusionIPGMatrix1_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -310,13 +310,13 @@ END INTERFACE DiffusionFacetMatrix1_
 !
 ! Examples
 !
-! - [test 1](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_1.F90)
+! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_1.F90)
 !
-! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_3]],
-! [[DiffusionFacetMatrix2_4]]
+! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
+! [[DiffusionIPGMatrix2_4]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_1( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_1( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -337,11 +337,11 @@ INTERFACE DiffusionFacetMatrix2_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `masterTrial%nns + slaveTrial%nns`
-  END SUBROUTINE DiffusionFacetMatrix2_1
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_1
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -353,7 +353,7 @@ END INTERFACE DiffusionFacetMatrix2_
 ! Both sides use the same `tau`.
 !
 ! The layout, the signs and the normal are the same as in
-! [[DiffusionFacetMatrix2_1]].
+! [[DiffusionIPGMatrix2_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -364,12 +364,12 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 1](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_1.F90)
+! - [test 1](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_1.F90)
 !
-! See also: [[DiffusionFacetMatrix2_1]], [[DiffusionFacetMatrix2_3]]
+! See also: [[DiffusionIPGMatrix2_1]], [[DiffusionIPGMatrix2_3]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_2( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_2( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, tau, ans, &
     nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -391,11 +391,11 @@ INTERFACE DiffusionFacetMatrix2_
     !! number of rows written to ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
-  END SUBROUTINE DiffusionFacetMatrix2_2
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_2
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -412,7 +412,7 @@ END INTERFACE DiffusionFacetMatrix2_
 ! A nodal `slaveTau` uses the slave test functions in the same way.
 !
 ! The layout, the signs and the normal are the same as in
-! [[DiffusionFacetMatrix2_1]].
+! [[DiffusionIPGMatrix2_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -423,13 +423,13 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 2](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_2.F90)
+! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_2.F90)
 !
-! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_4]],
-! [[DiffusionFacetMatrix2_5]]
+! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_4]],
+! [[DiffusionIPGMatrix2_5]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_3( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_3( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
     masterTau, masterTauRank, slaveTau, slaveTauRank, ans, nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -456,11 +456,11 @@ INTERFACE DiffusionFacetMatrix2_
     !! number of rows written to ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
-  END SUBROUTINE DiffusionFacetMatrix2_3
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_3
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -481,7 +481,7 @@ END INTERFACE DiffusionFacetMatrix2_
 ! A nodal `slaveTau` uses the slave test functions in the same way.
 !
 ! The layout, the signs and the normal are the same as in
-! [[DiffusionFacetMatrix2_1]].
+! [[DiffusionIPGMatrix2_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -492,12 +492,12 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 2](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_2.F90)
+! - [test 2](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_2.F90)
 !
-! See also: [[DiffusionFacetMatrix2_3]]
+! See also: [[DiffusionIPGMatrix2_3]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_4( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_4( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
     masterTau, masterTauRank, slaveTau, slaveTauRank, ans, nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -524,11 +524,11 @@ INTERFACE DiffusionFacetMatrix2_
     !! number of rows written to ans
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
-  END SUBROUTINE DiffusionFacetMatrix2_4
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_4
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -541,10 +541,10 @@ END INTERFACE DiffusionFacetMatrix2_
 ! The average is half of `masterTau` times the master gradient plus
 ! `slaveTau` times the slave gradient.
 !
-! It is the matrix of [[DiffusionFacetMatrix2_3]] without `FEVariable_`.
+! It is the matrix of [[DiffusionIPGMatrix2_3]] without `FEVariable_`.
 !
 ! The layout, the signs and the normal are the same as in
-! [[DiffusionFacetMatrix2_1]].
+! [[DiffusionIPGMatrix2_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -555,14 +555,14 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 3](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_3.F90)
+! - [test 3](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_3.F90)
 !   with a different `tau` on each side
 !
-! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_3]],
-! [[DiffusionFacetMatrix2_6]], [[DiffusionFacetMatrix2_7]]
+! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
+! [[DiffusionIPGMatrix2_6]], [[DiffusionIPGMatrix2_7]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_5( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_5( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
     masterTau, slaveTau, ans, nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -589,11 +589,11 @@ INTERFACE DiffusionFacetMatrix2_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `masterTrial%nns + slaveTrial%nns`
-  END SUBROUTINE DiffusionFacetMatrix2_5
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_5
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -602,7 +602,7 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Returns the jump-average matrix of an internal face with a scalar `tau`
 ! on each side.
-! It is the matrix of [[DiffusionFacetMatrix2_5]] for the face in `obj`.
+! It is the matrix of [[DiffusionIPGMatrix2_5]] for the face in `obj`.
 !
 ! The test and trial functions are the same.
 ! They are `obj%master%elemsd` and `obj%slave%elemsd`.
@@ -618,13 +618,13 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 3](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_3.F90)
+! - [test 3](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_3.F90)
 !   with face data set by hand
 !
-! See also: [[DiffusionFacetMatrix2_5]], [[DiffusionFacetMatrix1_4]]
+! See also: [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix1_4]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_6( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_6( &
     obj, masterTau, slaveTau, ans, nrow, ncol)
     TYPE(JumpFEWorkData_), INTENT(IN) :: obj
     !! data of the internal face.
@@ -646,11 +646,11 @@ INTERFACE DiffusionFacetMatrix2_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `obj%master%elemsd%nns + obj%slave%elemsd%nns`
-  END SUBROUTINE DiffusionFacetMatrix2_6
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_6
+END INTERFACE DiffusionIPGMatrix2_
 
 !----------------------------------------------------------------------------
-!                                              DiffusionFacetMatrix2@Methods
+!                                              DiffusionIPGMatrix2@Methods
 !----------------------------------------------------------------------------
 
 !> author: Vikas Sharma, Ph. D.
@@ -662,12 +662,12 @@ END INTERFACE DiffusionFacetMatrix2_
 ! The average is half of `masterTau` times the master gradient plus
 ! `slaveTau` times the slave gradient.
 !
-! It is the matrix of [[DiffusionFacetMatrix2_5]] with the same `tau` at
+! It is the matrix of [[DiffusionIPGMatrix2_5]] with the same `tau` at
 ! all quadrature points.
 ! For one shared `tau`, pass the same value as `masterTau` and `slaveTau`.
 !
 ! The layout, the signs and the normal are the same as in
-! [[DiffusionFacetMatrix2_1]].
+! [[DiffusionIPGMatrix2_1]].
 ! The face weights come from `facetElemsd`.
 !
 ! Formula:
@@ -678,14 +678,14 @@ END INTERFACE DiffusionFacetMatrix2_
 !
 ! Examples
 !
-! - [test 4](|base|DiffusionFacetMatrix/examples/DiffusionFacetMatrix2__test_4.F90)
+! - [test 4](|base|DiffusionIPGMatrix/examples/DiffusionIPGMatrix2__test_4.F90)
 !   with a different constant `tau` on each side
 !
-! See also: [[DiffusionFacetMatrix2_2]], [[DiffusionFacetMatrix2_3]],
-! [[DiffusionFacetMatrix2_5]], [[DiffusionFacetMatrix2_6]]
+! See also: [[DiffusionIPGMatrix2_2]], [[DiffusionIPGMatrix2_3]],
+! [[DiffusionIPGMatrix2_5]], [[DiffusionIPGMatrix2_6]]
 
-INTERFACE DiffusionFacetMatrix2_
-  MODULE PURE SUBROUTINE DiffusionFacetMatrix2_7( &
+INTERFACE DiffusionIPGMatrix2_
+  MODULE PURE SUBROUTINE DiffusionIPGMatrix2_7( &
     masterTest, slaveTest, masterTrial, slaveTrial, facetElemsd, &
     masterTau, slaveTau, ans, nrow, ncol)
     TYPE(ElemShapeData_), INTENT(IN) :: masterTest
@@ -710,7 +710,7 @@ INTERFACE DiffusionFacetMatrix2_
     INTEGER(I4B), INTENT(OUT) :: ncol
     !! number of columns written to ans
     !! It is `masterTrial%nns + slaveTrial%nns`
-  END SUBROUTINE DiffusionFacetMatrix2_7
-END INTERFACE DiffusionFacetMatrix2_
+  END SUBROUTINE DiffusionIPGMatrix2_7
+END INTERFACE DiffusionIPGMatrix2_
 
-END MODULE DiffusionFacetMatrix_Method
+END MODULE DiffusionIPGMatrix_Method

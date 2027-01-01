@@ -111,7 +111,7 @@ src_dir: src/modules/Utility/src/
          src/modules/DiffusionNitscheMatrix/src/
          src/modules/DiffusionNitscheVector/src/
          src/modules/DiffusionMatrix/src/
-         src/modules/DiffusionFacetMatrix/src/
+         src/modules/DiffusionIPGMatrix/src/
          src/modules/ForceVector/src/
          src/modules/CFDFacetMatrix/src/
          src/modules/STForceVector/src/

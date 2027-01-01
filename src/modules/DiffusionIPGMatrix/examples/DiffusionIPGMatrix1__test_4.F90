@@ -1,8 +1,8 @@
 !> author: Vikas Sharma, Ph. D.
 ! date: 2026-12-30
-! summary: DiffusionFacetMatrix1_ with JumpFEWorkData_
+! summary: DiffusionIPGMatrix1_ with JumpFEWorkData_
 !
-! The face data is the same as in DiffusionFacetMatrix2__test_1.
+! The face data is the same as in DiffusionIPGMatrix2__test_1.
 ! The face is x = 1, with y from 0 to 1.
 ! The penalty is tau = 1 + y at the face points.
 ! The face functions are 1 - y and y. Their weighted mass matrix is
@@ -16,7 +16,7 @@
 PROGRAM main
 USE BaseType, ONLY: ElemShapeData_
 USE BaseType, ONLY: JumpFEWorkData_
-USE DiffusionFacetMatrix_Method, ONLY: DiffusionFacetMatrix1_
+USE DiffusionIPGMatrix_Method, ONLY: DiffusionIPGMatrix1_
 USE GlobalData, ONLY: DFP
 USE GlobalData, ONLY: I4B
 USE Test_Method, ONLY: OK
@@ -37,7 +37,7 @@ obj%master%facetElemsd = facet
 ! On the face, y is the shape function of the master node (1,1)
 tau = 1.0_DFP + master%N(3, :)
 
-CALL DiffusionFacetMatrix1_(obj=obj, tau=tau, ans=ans, nrow=nrow, ncol=ncol)
+CALL DiffusionIPGMatrix1_(obj=obj, tau=tau, ans=ans, nrow=nrow, ncol=ncol)
 
 ! Test 1: exact matrix
 BLOCK
@@ -58,7 +58,7 @@ END BLOCK
 BLOCK
   REAL(DFP) :: ans1(8, 8)
 
-  CALL DiffusionFacetMatrix1_( &
+  CALL DiffusionIPGMatrix1_( &
     masterTest=master, slaveTest=slave, masterTrial=master, &
     slaveTrial=slave, facetElemsd=facet, tau=tau, ans=ans1, nrow=nrow, &
     ncol=ncol)

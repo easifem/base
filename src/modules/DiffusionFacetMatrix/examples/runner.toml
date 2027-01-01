@@ -1,3 +1,0 @@
-BuildType = "Debug"
-BuildDir = "/tmp/easifemBase/DiffusionFacetMatrix/"
-TargetLibs = ["easifemBase"]
