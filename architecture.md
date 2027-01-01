@@ -97,6 +97,8 @@ Each `src/modules/<Dir>/` has `CMakeLists.txt` and `src/`. Some also have
   umbrella.
 - `DiffusionNitscheVector`: element vectors of a Dirichlet face (Nitsche
   method). Not part of `FEVector`; use the module directly.
+- `InteriorPenaltyUtility`: penalty parameter and option codes of interior
+  penalty methods. Not part of `Utility`; use the module directly.
 - `DOF`, `CSRSparsity`, `CSRMatrix`: degree-of-freedom maps and sparse
   storage.
 - `Lapack`, `BLAS95`: dense linear algebra and eigensolvers.
