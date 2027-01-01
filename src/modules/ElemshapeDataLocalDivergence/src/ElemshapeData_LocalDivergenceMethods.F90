@@ -54,9 +54,9 @@ PUBLIC :: LocalDivergence
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! first block
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence3]], [[obj_LocalDivergence1]]
@@ -91,11 +91,11 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! third block
-! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
+! - [test 3](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_3.F90)
 ! plain `ElemShapeData_`, `lg` unchanged
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence1]]
@@ -135,9 +135,9 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! second block
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence1]], [[obj_GetLocalDivergence2]]
@@ -170,9 +170,9 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! first block
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence6]]
@@ -206,9 +206,9 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! third block
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence4]]
@@ -248,11 +248,11 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 2](|base|ElemshapeData/examples/GetLocalDivergence_test_2.F90)
+! - [test 2](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_2.F90)
 ! space and space-time
-! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
+! - [test 3](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_3.F90)
 ! constant matrix gives zero
-! - [test 6](|base|ElemshapeData/examples/GetLocalDivergence_test_6.F90)
+! - [test 6](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_6.F90)
 ! arrays larger than the stored data
 !
 ! See also: [[obj_GetLocalDivergence3]], [[obj_GetLocalDivergence4]]
@@ -299,10 +299,10 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/GetLocalDivergence_test_5.F90)
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 5](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_5.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! second block
-! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
+! - [test 3](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_3.F90)
 ! vector `val`, scalar `lg`
 !
 ! See also: [[obj_GetLocalDivergence3]], [[obj_GetLocalDivergence6]]
@@ -341,10 +341,10 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 4](|base|ElemshapeData/examples/GetLocalDivergence_test_4.F90)
-! - [test 1](|base|ElemshapeData/examples/GetLocalDivergence_test_1.F90)
+! - [test 4](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_4.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_1.F90)
 ! third block
-! - [test 3](|base|ElemshapeData/examples/GetLocalDivergence_test_3.F90)
+! - [test 3](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_3.F90)
 ! matrix `val`, vector `lg`
 !
 ! See also: [[obj_GetLocalDivergence7]], [[obj_LocalDivergence2]]
@@ -374,8 +374,8 @@ END INTERFACE GetLocalDivergence
 !
 ! Examples
 !
-! - [test 5](|base|ElemshapeData/examples/GetLocalDivergence_test_5.F90)
-! - [test 1](|base|ElemshapeData/examples/LocalDivergence_test_1.F90)
+! - [test 5](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_5.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/LocalDivergence_test_1.F90)
 ! first block
 !
 ! See also: [[obj_GetLocalDivergence7]]
@@ -405,8 +405,8 @@ END INTERFACE LocalDivergence
 !
 ! Examples
 !
-! - [test 4](|base|ElemshapeData/examples/GetLocalDivergence_test_4.F90)
-! - [test 1](|base|ElemshapeData/examples/LocalDivergence_test_1.F90)
+! - [test 4](|base|ElemshapeDataLocalDivergence/examples/GetLocalDivergence_test_4.F90)
+! - [test 1](|base|ElemshapeDataLocalDivergence/examples/LocalDivergence_test_1.F90)
 ! second block, space-time
 !
 ! See also: [[obj_GetLocalDivergence8]]

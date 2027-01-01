@@ -261,6 +261,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHRGNParam/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataHRQIParam/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataInterpol/CMakeLists.txt)
 include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataIO/CMakeLists.txt)
+include(${CMAKE_CURRENT_LIST_DIR}/ElemshapeDataLocalDivergence/CMakeLists.txt)
 
 # CellFEWorkData
 include(${CMAKE_CURRENT_LIST_DIR}/CellFEWorkData/CMakeLists.txt)

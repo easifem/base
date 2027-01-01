@@ -77,6 +77,7 @@ src_dir: src/modules/Utility/src/
          src/modules/ElemshapeDataHRQIParam/src/
          src/modules/ElemshapeDataInterpol/src/
          src/modules/ElemshapeDataIO/src/
+         src/modules/ElemshapeDataLocalDivergence/src/
          src/modules/CSRSparsity/src/
          src/modules/MaterialJacobian/src/
          src/modules/VoigtRank2Tensor/src/
